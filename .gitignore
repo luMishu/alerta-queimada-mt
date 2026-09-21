@@ -1,0 +1,21 @@
+# Arquivos locais e credenciais
+.env
+.env.*
+!.env.example
+*.local
+
+# Dependencias e saidas de ferramentas
+node_modules/
+dist/
+build/
+
+# Editor e sistema operacional
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+

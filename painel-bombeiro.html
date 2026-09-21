@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#e8622c" />
+  <title>Painel Operacional — Alerta Queimada MT</title>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="account-utils.js"></script>
+  <script src="session-guard.js"></script>
+  <script src="theme.js"></script>
+  <script src="user-menu.js"></script>
+  <script>
+    (function(){
+      const saved = localStorage.getItem("theme");
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
+    })();
+  </script>
+  <link rel="stylesheet" href="base.css" />
+  <link rel="stylesheet" href="painel.css" />
+</head>
+<body>
+  <div class="page">
+
+    <header>
+      <a href="index.html" class="brand">
+        <span class="brand-mark"><i data-lucide="flame"></i></span>
+        <span class="brand-title">Alerta<span>Queimada</span></span>
+        <span class="brand-tag">Operacional</span>
+      </a>
+      <nav id="mainNav">
+        <a href="painel-bombeiro.html" class="active">Ocorrências</a>
+        <a href="#">Mapa</a>
+        <a href="#">Relatórios</a>
+        <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+          <i data-lucide="moon"></i>
+        </button>
+        <span id="navUserSlot"></span>
+      </nav>
+      <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false">
+        <i data-lucide="menu"></i>
+      </button>
+    </header>
+
+    <main>
+      <div class="page-head">
+        <div>
+          <p class="page-label">Central de operações</p>
+          <h1 class="page-title">Painel Operacional</h1>
+          <p class="page-subtitle">Valide, priorize e encaminhe as denúncias de queimadas recebidas.</p>
+        </div>
+        <button class="btn btn-outline" id="refreshBtn">
+          <i data-lucide="refresh-cw"></i> Atualizar
+        </button>
+      </div>
+
+      <!-- STATS -->
+      <div class="stats">
+        <div class="stat-card">
+          <div class="stat-head"><span class="stat-icon"><i data-lucide="inbox"></i></span></div>
+          <span class="stat-label">Total</span>
+          <span class="stat-value" id="sTotal">0</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-head"><span class="stat-icon yellow"><i data-lucide="clock"></i></span></div>
+          <span class="stat-label">Pendentes</span>
+          <span class="stat-value" id="sPend">0</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-head"><span class="stat-icon blue"><i data-lucide="search"></i></span></div>
+          <span class="stat-label">Em análise</span>
+          <span class="stat-value" id="sAna">0</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-head"><span class="stat-icon purple"><i data-lucide="truck"></i></span></div>
+          <span class="stat-label">Em andamento</span>
+          <span class="stat-value" id="sAnd">0</span>
+        </div>
+        <div class="stat-card">
+          <div class="stat-head"><span class="stat-icon green"><i data-lucide="check-circle-2"></i></span></div>
+          <span class="stat-label">Concluídas</span>
+          <span class="stat-value" id="sConc">0</span>
+        </div>
+      </div>
+
+      <!-- ============ MAPA DE CALOR ============ -->
+      <div class="map-card" id="mapCard">
+        <div class="map-card-head">
+          <h3 class="map-card-title">
+            <i data-lucide="flame"></i> Mapa de calor das denúncias
+          </h3>
+          <div class="map-card-actions">
+            <div class="map-view-toggle">
+              <button class="map-view-btn active" data-view="heat">
+                <i data-lucide="flame"></i> Calor
+              </button>
+              <button class="map-view-btn" data-view="markers">
+                <i data-lucide="map-pin"></i> Pontos
+              </button>
+            </div>
+            <button class="map-toggle-btn" id="toggleMap" title="Recolher/expandir">
+              <i data-lucide="chevron-up"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="map-body">
+          <div id="heatmap"></div>
+          <div class="map-legend">
+            <div class="map-legend-gradient">
+              <span class="map-legend-label">Baixa</span>
+              <span class="map-legend-bar"></span>
+              <span class="map-legend-label">Alta</span>
+            </div>
+            <span class="map-legend-count" id="mapCount">
+              <i data-lucide="circle-dot"></i> 0 denúncias plotadas
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOOLBAR -->
+      <div class="toolbar">
+        <div class="search">
+          <i data-lucide="search"></i>
+          <input id="searchInput" placeholder="Buscar por protocolo, município ou descrição..." />
+        </div>
+        <select id="filterStatus">
+          <option value="">Todos os status</option>
+          <option value="pendente">Pendente</option>
+          <option value="analise">Em análise</option>
+          <option value="em_andamento">Em andamento</option>
+          <option value="concluida">Concluída</option>
+          <option value="invalida">Inválida</option>
+        </select>
+        <select id="filterSeverity">
+          <option value="">Todas as gravidades</option>
+          <option value="pequeno">Pequeno</option>
+          <option value="medio">Médio</option>
+          <option value="grande">Grande</option>
+          <option value="muito-grande">Muito grande</option>
+        </select>
+        <select id="sortBy">
+          <option value="recent">Mais recentes</option>
+          <option value="old">Mais antigas</option>
+          <option value="severity">Maior gravidade</option>
+        </select>
+      </div>
+
+      <!-- TABLE -->
+      <div class="table-wrap" id="tableWrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Protocolo</th>
+              <th>Ocorrência</th>
+              <th>Local</th>
+              <th>Gravidade</th>
+              <th>Status</th>
+              <th>Data</th>
+              <th style="text-align:right">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="empty" id="emptyState" style="display:none">
+        <div class="empty-icon"><i data-lucide="inbox"></i></div>
+        <h3>Nenhuma ocorrência encontrada</h3>
+        <p>Ajuste os filtros ou aguarde novas denúncias chegarem.</p>
+      </div>
+    </main>
+
+    <footer>
+      <div class="footer-bottom">
+        Emergência: <strong>ligue 193 (Corpo de Bombeiros)</strong>
+      </div>
+    </footer>
+  </div>
+
+  <!-- MODAL OCORRÊNCIA -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div>
+          <h3 class="modal-title">Detalhes da ocorrência</h3>
+          <p class="modal-sub" id="modalProtocol">—</p>
+        </div>
+        <button class="modal-close" id="modalClose" aria-label="Fechar"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" id="modalCloseBtn">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Google Maps + lib visualization -->
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCFvc0jdHgleTOb5kf-G6Wb4TLfNcbC1ms&libraries=visualization" async defer></script>
+
+  <script src="painel-bombeiro.js"></script>
+</body>
+</html>

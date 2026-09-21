@@ -1,0 +1,187 @@
+/* ==========================================================
+   base.css — Alerta Queimada MT
+   Design system compartilhado por todas as páginas:
+   variáveis de tema (claro/escuro), reset, header/nav, botões,
+   toggle de tema, chip de usuário, toast, modal e utilitários.
+   Carregado ANTES do CSS específico de cada página — o CSS da
+   página sempre vence em caso de conflito.
+   ========================================================== */
+
+:root{ --header-h:70px; }
+
+/* --- Tokens de tema (união de todas as páginas) --- */
+html[data-theme="light"]{
+  --bg:#f8f3ea;
+  --card-bg:#ffffff;
+  --card-soft:#fbf7ef;
+  --text:#231c14;
+  --muted:#847a6c;
+  --border:#eae2d3;
+  --border-soft:#f0e9db;
+  --orange:#e8622c;
+  --orange-dark:#c94f1f;
+  --orange-soft:#fdece1;
+  --footer-bg:#efe7d8;
+  --input-bg:#ffffff;
+  --input-border:#e4dbca;
+  --shadow:0 8px 24px rgba(50,38,20,.07);
+  --shadow-lg:0 20px 50px rgba(50,38,20,.10);
+  --toast-bg:#231c14;
+  --toast-text:#ffffff;
+  --success:#22c55e;
+  --success-soft:#dcfce7;
+  --warning:#f59e0b;
+  --warning-soft:#fef3c7;
+  --info:#3b82f6;
+  --info-soft:#dbeafe;
+  --danger:#dc2626;
+  --danger-soft:#fee2e2;
+  --purple:#8b5cf6;
+  --purple-soft:#ede9fe;
+  --orange-badge:#fdece1;
+}
+
+html[data-theme="dark"]{
+  --bg:#16120d;
+  --card-bg:#1f1912;
+  --card-soft:#241d15;
+  --text:#f4ede0;
+  --muted:#a89b86;
+  --border:#332a1e;
+  --border-soft:#2a2218;
+  --orange:#f0793f;
+  --orange-dark:#ffa063;
+  --orange-soft:#2e1f13;
+  --footer-bg:#110d09;
+  --input-bg:#241d15;
+  --input-border:#3a2f21;
+  --shadow:0 8px 24px rgba(0,0,0,.35);
+  --shadow-lg:0 20px 50px rgba(0,0,0,.5);
+  --toast-bg:#2e2013;
+  --toast-text:#ffffff;
+  --success:#22c55e;
+  --success-soft:#0f2b17;
+  --warning:#fbbf24;
+  --warning-soft:#2e2410;
+  --info:#60a5fa;
+  --info-soft:#102033;
+  --danger:#ef4444;
+  --danger-soft:#3a1313;
+  --purple:#a78bfa;
+  --purple-soft:#231b3a;
+  --orange-badge:#2e1f13;
+}
+
+*{box-sizing:border-box}
+
+button,a{font:inherit}
+
+button{cursor:pointer}
+
+.page{min-height:100vh;display:flex;flex-direction:column}
+
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--text);min-width:max-content}
+
+.brand-mark i{width:18px;height:18px}
+
+.brand-title span{color:var(--orange)}
+
+nav a{color:inherit;text-decoration:none;white-space:nowrap;padding:6px 4px;border-radius:6px;transition:color .15s}
+
+nav a:hover{color:var(--orange)}
+
+nav .btn{padding:8px 14px}
+
+.theme-toggle:hover{border-color:var(--orange);color:var(--orange);transform:scale(1.06)}
+
+.btn-primary:hover{background:var(--orange-dark)}
+
+.btn-outline:hover{background:var(--card-soft);color:var(--orange);border-color:var(--orange)}
+
+.menu-btn{display:none;border:0;background:transparent;color:var(--orange);padding:8px;border-radius:8px}
+
+.menu-btn i{width:22px;height:22px}
+
+.modal-overlay.open{display:flex}
+
+@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+
+.footer-bottom strong{color:var(--text);font-weight:700}
+
+.toast.show{opacity:1;transform:translateY(0)}
+
+@media (min-width:640px){.toast{left:auto;right:20px;bottom:20px}}
+
+nav a.active{color:var(--text);font-weight:700}
+
+.user-chip:hover{border-color:var(--orange)}
+
+html,body{margin:0;min-height:100%;overflow-x:hidden;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:var(--text); background:var(--bg);
+  transition:background .25s ease,color .25s ease;-webkit-text-size-adjust:100%}
+
+body{font-size:clamp(14px,1.6vw,16px);line-height:1.5}
+
+header{min-height:var(--header-h);background:var(--bg);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:12px 5%;gap:18px;
+  position:sticky;top:0;z-index:20;flex-wrap:wrap}
+
+.brand-mark{width:32px;height:32px;border-radius:8px;background:var(--orange);color:white;
+  display:grid;place-items:center;flex:none;box-shadow:0 3px 8px rgba(232,98,44,.25)}
+
+.brand-title{font-size:clamp(14px,1.3vw,15.5px);font-weight:800;letter-spacing:-.2px}
+
+nav{margin-left:auto;display:flex;align-items:center;gap:clamp(8px,1.2vw,16px);
+  font-size:clamp(13px,1.05vw,14px);color:var(--muted)}
+
+.theme-toggle{position:relative;width:38px;height:38px;display:grid;place-items:center;
+  border:1px solid var(--input-border);background:var(--card-bg);color:var(--text);
+  border-radius:50%;padding:0;flex:none;overflow:hidden;
+  transition:background .4s ease,border-color .4s ease,color .4s ease,transform .2s ease}
+
+.theme-toggle i,.theme-toggle svg{width:17px;height:17px;
+  transition:transform .45s cubic-bezier(.4,.0,.2,1),opacity .3s ease;transform-origin:center}
+
+.theme-toggle.switching i,.theme-toggle.switching svg{transform:rotate(180deg) scale(.4);opacity:0}
+
+.btn{border-radius:8px;padding:10px 16px;border:1px solid var(--border);
+  display:inline-flex;align-items:center;gap:6px;text-decoration:none;
+  font-size:clamp(13px,1.05vw,14px);font-weight:700;transition:all .15s ease;white-space:nowrap}
+
+.btn-primary{background:var(--orange);color:white;border-color:var(--orange);
+  box-shadow:0 3px 10px rgba(232,98,44,.25)}
+
+.btn-outline{background:var(--card-bg);color:var(--text);border-color:var(--input-border)}
+
+.btn i{width:15px;height:15px}
+
+.badge-pendente{background:var(--warning-soft);color:var(--warning);
+  border:1px solid color-mix(in srgb,var(--warning) 25%,transparent)}
+
+.badge-analise{background:var(--info-soft);color:var(--info);
+  border:1px solid color-mix(in srgb,var(--info) 25%,transparent)}
+
+.badge-andamento{background:var(--orange-soft);color:var(--orange);
+  border:1px solid color-mix(in srgb,var(--orange) 25%,transparent)}
+
+.badge-concluida{background:var(--success-soft);color:var(--success);
+  border:1px solid color-mix(in srgb,var(--success) 25%,transparent)}
+
+.badge-invalida{background:var(--danger-soft);color:var(--danger);
+  border:1px solid color-mix(in srgb,var(--danger) 25%,transparent)}
+
+.tl-item:last-child{padding-bottom:0}
+
+footer{border-top:1px solid var(--border);background:var(--footer-bg);
+  padding:clamp(24px,3vw,32px) 5% clamp(16px,2vw,22px)}
+
+.footer-bottom{width:min(1180px,100%);margin:auto;color:var(--muted);
+  font-size:clamp(11px,1vw,12.5px);text-align:center;line-height:1.6}
+
+.toast{position:fixed;right:16px;bottom:16px;left:16px;max-width:420px;margin-left:auto;
+  background:var(--toast-bg);color:var(--toast-text);border-radius:10px;padding:13px 16px;
+  font-size:clamp(13px,1.1vw,14px);box-shadow:0 8px 25px rgba(0,0,0,.25);
+  transform:translateY(20px);opacity:0;pointer-events:none;transition:.25s ease;z-index:60}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
