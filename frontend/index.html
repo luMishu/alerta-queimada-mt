@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#e8622c" />
+  <title>Alerta Queimada MT</title>
+
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="account-utils.js"></script>
+  <script src="session-guard.js"></script>
+  <script src="theme.js"></script>
+  <script src="user-menu.js"></script>
+
+  <script>
+    (function(){
+      const saved = localStorage.getItem("theme");
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
+    })();
+  </script>
+
+  <link rel="stylesheet" href="base.css" />
+  <link rel="stylesheet" href="home.css" />
+  <link rel="stylesheet" href="acessibilidade.css" />
+</head>
+
+<body>
+  <div class="page">
+
+    <header>
+      <a href="index.html" class="brand">
+        <span class="brand-mark"><i data-lucide="flame"></i></span>
+        <span class="brand-title">Alerta<span>Queimada</span></span>
+      </a>
+
+      <nav id="mainNav">
+        <a href="index.html" class="active">Início</a>
+        <a href="consulta.html">Acompanhar</a>
+        <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+          <i data-lucide="moon"></i>
+        </button>
+        <a href="login.html" class="btn btn-outline" id="loginBtn">Entrar</a>
+        <a href="denuncia.html" class="btn btn-primary">Denunciar agora</a>
+      </nav>
+
+      <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false">
+        <i data-lucide="menu"></i>
+      </button>
+    </header>
+
+    <main>
+      <aside class="emergency-notice" aria-label="Orientação de emergência">
+        <div><strong>Há perigo imediato? Ligue 193.</strong>
+        <p>Em caso de pessoas em risco ou fogo ameaçando casas, afaste-se para um local seguro e ligue para o Corpo de Bombeiros. Não se aproxime para fotografar.</p>
+        <p>Este formulário não substitui a ligação para o 193 e não garante atendimento emergencial.</p></div>
+        <a class="emergency-call" href="tel:193" aria-label="Ligar 193, Corpo de Bombeiros">Ligar 193</a>
+      </aside>
+      <p class="initial-location-status" id="initialLocationStatus" role="status" aria-live="polite"></p>
+
+      <!-- HERO -->
+      <section class="hero">
+
+        <div class="hero-text">
+          <span class="hero-badge">
+            <i data-lucide="shield-alert"></i>
+            Denúncia rápida, gratuita e anônima
+          </span>
+
+          <h1>Registre queimadas em Mato Grosso</h1>
+
+          <p class="hero-description">
+            Informe o local, envie fotos ou vídeos e receba um protocolo único para
+            acompanhar cada denúncia — tudo pelo celular, sem precisar criar conta.
+          </p>
+
+          <div class="actions">
+            <a href="denuncia.html" class="btn btn-primary">
+              <i data-lucide="flame" style="width:15px;height:15px"></i>
+              Registrar denúncia agora
+            </a>
+            <a href="consulta.html" class="btn btn-secondary">
+              Já denunciei, acompanhar
+            </a>
+          </div>
+
+          <div class="secure-note">
+            <i data-lucide="info"></i>
+            <span>Denunciar é livre. Para <strong>acompanhar</strong> o andamento é preciso entrar na sua conta.</span>
+          </div>
+        </div>
+
+        <!-- CARROSSEL -->
+        <div class="carousel" id="carousel" aria-label="Galeria de conscientização">
+          <div class="slides" id="slides">
+
+            <div class="slide active">
+              <img src="imagens/queimada1.jpg" alt="Queimada florestal" loading="lazy">
+              <div class="slide-overlay">
+                <span class="slide-tag"><i data-lucide="flame"></i> Alerta</span>
+                <p class="slide-caption">Cada denúncia pode salvar uma área de floresta.</p>
+              </div>
+            </div>
+
+            <div class="slide">
+              <img src="imagens/queimada2.jpg" alt="Fumaça sobre a mata" loading="lazy">
+              <div class="slide-overlay">
+                <span class="slide-tag"><i data-lucide="wind"></i> Impacto</span>
+                <p class="slide-caption">A fumaça afeta a saúde de toda a população.</p>
+              </div>
+            </div>
+
+            <div class="slide">
+              <img src="imagens/queimada3.jpeg" alt="Brigadista combatendo fogo" loading="lazy">
+              <div class="slide-overlay">
+                <span class="slide-tag"><i data-lucide="shield"></i> Combate</span>
+                <p class="slide-caption">O Corpo de Bombeiros precisa da sua informação.</p>
+              </div>
+            </div>
+
+            <div class="slide">
+              <img src="imagens/queimada4.webp" alt="Área de cerrado preservada" loading="lazy">
+              <div class="slide-overlay">
+                <span class="slide-tag"><i data-lucide="leaf"></i> Preservação</span>
+                <p class="slide-caption">Denunciar é proteger o futuro de Mato Grosso.</p>
+              </div>
+            </div>
+
+          </div>
+
+          <button class="carousel-btn prev" id="prevBtn" aria-label="Slide anterior">
+            <i data-lucide="chevron-left"></i>
+          </button>
+          <button class="carousel-btn next" id="nextBtn" aria-label="Próximo slide">
+            <i data-lucide="chevron-right"></i>
+          </button>
+
+          <div class="carousel-dots" id="dots"></div>
+        </div>
+
+      </section>
+
+      <!-- COMO FUNCIONA -->
+      <section class="how">
+        <h2 class="section-title">Como funciona</h2>
+        <p class="section-sub">Do registro ao acompanhamento, em três passos.</p>
+
+        <div class="steps">
+          <article class="step">
+            <div class="step-top">
+              <span class="step-icon"><i data-lucide="map-pin"></i></span>
+              <span class="step-num">01</span>
+            </div>
+            <h3 class="step-title">Descreva a queimada</h3>
+            <p>Informe o local por endereço ou GPS e anexe fotos e vídeos. Não é preciso ter conta.</p>
+          </article>
+
+          <article class="step">
+            <div class="step-top">
+              <span class="step-icon"><i data-lucide="clipboard-check"></i></span>
+              <span class="step-num">02</span>
+            </div>
+            <h3 class="step-title">Receba o protocolo</h3>
+            <p>O sistema gera um número único no formato GMS 2026 000123 para você consultar depois.</p>
+          </article>
+
+          <article class="step">
+            <div class="step-top">
+              <span class="step-icon"><i data-lucide="search"></i></span>
+              <span class="step-num">03</span>
+            </div>
+            <h3 class="step-title">Acompanhe com login</h3>
+            <p>Entre na sua conta para ver a situação da denúncia: pendente, em análise ou executada.</p>
+          </article>
+        </div>
+
+        <div class="audience">
+          <article class="audience-card">
+            <div class="audience-icon"><i data-lucide="users"></i></div>
+            <h3>Para cidadãos</h3>
+            <p>
+              Denuncie sem cadastro, com validação dos dados e proteção contra
+              informações maliciosas. Crie uma conta para guardar o histórico e
+              acompanhar cada caso.
+            </p>
+            <a href="denuncia.html" class="audience-link">
+              Fazer denúncia <i data-lucide="arrow-right"></i>
+            </a>
+          </article>
+
+          <article class="audience-card">
+            <div class="audience-icon"><i data-lucide="shield"></i></div>
+            <h3>Para o Corpo de Bombeiros</h3>
+            <p>
+              Painel com todas as ocorrências em tempo real, validação das informações,
+              atualização de status e histórico completo de cada ação.
+            </p>
+            <a href="login.html" class="audience-link" id="panelLink">
+              Acessar painel <i data-lucide="arrow-right"></i>
+            </a>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="footer-inner">
+        <div class="footer-main">
+          <div class="footer-brand">
+            <span class="brand-mark"><i data-lucide="flame"></i></span>
+            <span class="brand-title">Alerta<span>Queimada</span></span>
+          </div>
+          <p class="footer-copy">
+            Tecnologia a favor do meio ambiente e da segurança de Mato Grosso.
+            Projeto acadêmico de combate a queimadas.
+          </p>
+        </div>
+
+        <div class="footer-col">
+          <h3>Cidadão</h3>
+          <a href="denuncia.html">Registrar denúncia</a>
+          <a href="consulta.html">Acompanhar denúncias</a>
+          <a href="login.html">Entrar ou criar conta</a>
+        </div>
+
+        <div class="footer-col">
+          <h3>Bombeiros</h3>
+          <a href="#">Painel de ocorrências</a>
+          <a href="#">Validação de dados</a>
+          <a href="#">Histórico de ações</a>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        Emergência: <strong>ligue 193 (Corpo de Bombeiros)</strong>
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="localizacao-inicial.js"></script>
+  <script src="index.js"></script>
+  <script src="acessibilidade.js"></script>
+</body>
+</html>
