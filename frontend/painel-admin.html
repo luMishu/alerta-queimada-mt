@@ -7,6 +7,11 @@
   <title>Painel Administrativo — Alerta Queimada MT</title>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="account-utils.js"></script>
+  <script src="vendor/supabase-2.118.0.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="auth-client.js"></script>
+  <script src="reports-client.js"></script>
+  <script src="operations-client.js"></script>
   <script src="session-guard.js"></script>
   <script src="theme.js"></script>
   <script src="user-menu.js"></script>
@@ -19,6 +24,7 @@
     })();
   </script>
   <link rel="stylesheet" href="base.css" />
+  <link rel="stylesheet" href="operations.css" />
   <link rel="stylesheet" href="painel-admin.css" />
   <link rel="stylesheet" href="acessibilidade.css" />
 <link rel="stylesheet" href="relatorios.css">
@@ -54,7 +60,7 @@
           <h1 class="page-title">Painel Administrativo</h1>
           <p class="page-subtitle">Visão consolidada de denúncias, usuários internos e auditoria.</p>
         </div>
-        <button class="btn btn-outline" id="exportBtn">
+        <button class="btn btn-outline" id="exportBtn" disabled>
           <i data-lucide="download"></i> Exportar CSV
         </button>
       </div>
@@ -268,7 +274,8 @@
         </div>
         <div class="field">
           <label for="editUserEmail">E-mail <span class="req">*</span></label>
-          <input id="editUserEmail" type="email" placeholder="email@exemplo.com" />
+          <input id="editUserEmail" type="email" readonly aria-describedby="userEmailHint" />
+          <p id="userEmailHint">O e-mail de acesso não é editado por este painel.</p>
         </div>
         <div class="field-row">
           <div class="field">

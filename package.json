@@ -1,0 +1,32 @@
+{
+  "name": "fire-force",
+  "private": true,
+  "scripts": {
+    "supabase:start": "supabase start",
+    "supabase:status": "supabase status",
+    "supabase:stop": "supabase stop",
+    "db:new": "supabase migration new",
+    "db:reset": "supabase db reset --local",
+    "db:lint": "supabase db lint --local --level warning --fail-on error",
+    "db:test": "supabase test db --local",
+    "db:migrations": "supabase migration list",
+    "start": "node scripts/serve.cjs",
+    "test": "node scripts/test-schema.mjs && node scripts/test-auth.mjs && node scripts/test-reports.mjs && node scripts/test-operations.mjs && node scripts/test-status-emails.mjs",
+    "test:emails": "node scripts/test-status-emails.mjs",
+    "test:operations": "node scripts/test-operations.mjs",
+    "test:reports": "node scripts/test-reports.mjs",
+    "test:schema": "node scripts/test-schema.mjs",
+    "test:auth": "node scripts/test-auth.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.5.11",
+    "jsdom": "26.1.0",
+    "supabase": "2.117.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.118.0"
+  }
+}

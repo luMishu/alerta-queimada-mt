@@ -1,22 +1,28 @@
+(async function () {
+try { await AQ.authReady; } catch (error) {
+  const box = document.createElement("p"); box.setAttribute("role", "alert");
+  box.textContent = AQ.auth.message(error); document.body.prepend(box); return;
+}
 /* O botão original abre a configuração; nenhum arquivo é baixado ao abrir. */
 (() => {
   const dialog=document.getElementById('reportDialog'),trigger=document.getElementById('exportBtn');
   if(!dialog || !trigger || !window.AQReportData)return;
   const api=window.AQReportData,$=id=>document.getElementById(id);
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  function read(key,fallback){try{return JSON.parse(localStorage.getItem(key)||'null')??fallback}catch{return fallback}}
+  let exportRecords=[],opening=false,downloading=false;
   function role(){
     const mode=document.body.dataset.reportRole;
-    const session=mode==='admin'?read('admin',null):(read('operador',null)||read('admin',null));
+    const session=AQ.auth.current;
     if(!session || session.ativo===false)return null;
-    const list=read('internal_users',[]);
-    const fresh=Array.isArray(list)?list.find(u=>(session.id && u.id===session.id)||(session.email && u.email===session.email)):null;
-    if(Array.isArray(list) && list.length && (!fresh || fresh.ativo===false))return null;
-    const profile=fresh?.perfil||session.perfil;
+    const profile=AQ.auth.current?.perfil;
     if(mode==='admin')return profile==='admin'?'admin':null;
     return ['admin','bombeiro'].includes(profile)?'bombeiro':null;
   }
-  function records(){const items=read('reports',[]);return Array.isArray(items)?items:[]}
+  function records(){return exportRecords;}
+  function clearPreview(message=''){
+    exportRecords=[];$('reportError').textContent=message;$('reportSummary').textContent='';
+    $('reportPreviewHead').innerHTML='';$('reportPreviewBody').innerHTML='';$('reportDownload').disabled=true;
+  }
   const filters=()=>({start:$('reportStart').value,end:$('reportEnd').value,city:$('reportCity').value,status:$('reportStatus').value});
   const selected=()=>[...dialog.querySelectorAll('input[name="reportColumn"]:checked')].map(c=>c.value);
   let configuredRole=null;
@@ -38,33 +44,45 @@
       $('reportSummary').textContent=`${rows.length-1} ocorrência(s) • ${rows[0].length} campo(s) selecionado(s). Prévia de até 5 ocorrências.`;
       $('reportPreviewHead').innerHTML='<tr>'+rows[0].map(c=>`<th scope="col">${esc(c)}</th>`).join('')+'</tr>';
       $('reportPreviewBody').innerHTML=rows.length>1?rows.slice(1,6).map(row=>'<tr>'+row.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${rows[0].length}">Nenhuma ocorrência encontrada para estes filtros.</td></tr>`;
-      $('reportDownload').disabled=rows.length===1;
+      $('reportDownload').disabled=downloading||rows.length===1;
     }catch(e){$('reportError').textContent=e.message;$('reportSummary').textContent='';$('reportPreviewHead').innerHTML='';$('reportPreviewBody').innerHTML='';$('reportDownload').disabled=true;}
   }
-  function open(event){
-    event?.preventDefault();const current=role();
-    if(!current){if(typeof showToast==='function')showToast('Entre com um perfil autorizado para exportar relatórios.');return;}
+  async function open(event){
+    event?.preventDefault();
+    if(opening||downloading)return;opening=true;clearPreview();
+    try{
+    exportRecords=await AQ.operations.list();
+    const current=role();
+    if(!current)throw Error('Entre com um perfil autorizado para exportar relatórios.');
     configure(current);
     const previous=$('reportCity').value;
     const cities=[...new Set(records().map(r=>r.endereco?.municipio).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
     $('reportCity').innerHTML='<option value="">Todos os municípios</option>'+cities.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
     if(cities.includes(previous))$('reportCity').value=previous;
     preview();dialog.showModal();
+    }catch(error){clearPreview(error.message);dialog.showModal();}
+    finally{opening=false;}
   }
   trigger.addEventListener('click',open);
+  trigger.disabled=!role();
   document.querySelectorAll('[data-open-report]').forEach(button=>button.addEventListener('click',open));
   $('reportClose').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',()=>trigger.focus());
   dialog.addEventListener('change',preview);
   $('reportAll').addEventListener('click',()=>{dialog.querySelectorAll('input[name="reportColumn"]').forEach(c=>c.checked=true);preview()});
   $('reportDefault').addEventListener('click',()=>{const current=role();if(current)configure(current);preview()});
-  $('reportDownload').addEventListener('click',()=>{
+  $('reportDownload').addEventListener('click',async()=>{
+    if(downloading)return;downloading=true;$('reportDownload').disabled=true;
     try{
+      exportRecords=await AQ.operations.list();
       const rows=build();if(rows.length===1)throw Error('Nenhuma ocorrência para exportar.');
       const url=URL.createObjectURL(new Blob([api.csv(rows)],{type:'text/csv;charset=utf-8'}));
       const link=document.createElement('a');link.href=url;link.download=`ocorrencias-${api.dateKey(Date.now())}.csv`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       $('reportError').textContent='';$('reportSummary').textContent=`Relatório exportado: ${rows.length-1} ocorrência(s), com os campos selecionados.`;
-    }catch(e){$('reportError').textContent=e.message;preview()}
+    }catch(e){clearPreview(e.message);}
+    finally{downloading=false;try{$('reportDownload').disabled=build().length===1;}catch(_){$('reportDownload').disabled=true;}}
   });
-  window.addEventListener('storage',()=>{if(dialog.open)preview()});
+  window.addEventListener('aq-reports-updated',()=>{if(dialog.open){$('reportError').textContent='Ocorrências atualizadas. Reabra o relatório para atualizar a prévia.';}});
+})();
+
 })();

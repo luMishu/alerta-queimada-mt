@@ -1,0 +1,3 @@
+-- Dados exclusivamente fictícios para desenvolvimento local.
+-- O seed será preenchido depois que o schema remoto for importado como migration.
+-- Nunca copie dados pessoais ou dados de produção para este arquivo.

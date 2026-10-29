@@ -1,6 +1,6 @@
 /* Lista explícita dos campos exportáveis para cada perfil. */
 window.AQReportData = (() => {
-  const labels={pendente:'Pendente',analise:'Em análise',em_andamento:'Em andamento',concluida:'Concluída',invalida:'Inválida',queimada:'Queimada',fumaca:'Fumaça densa','fogo-controlado':'Fogo controlado',pequeno:'Pequeno',medio:'Médio',grande:'Grande','muito-grande':'Muito grande',sim:'Sim',nao:'Não','nao-sei':'Não sei'};
+  const labels={pendente:'Pendente',analise:'Em análise',em_andamento:'Em andamento',concluida:'Concluída',invalida:'Inválida',queimada:'Queimada',fumaca:'Fumaça densa','fogo-controlado':'Fogo controlado',pequeno:'Pequeno',medio:'Médio',grande:'Grande','muito-grande':'Muito grande',sim:'Sim',nao:'Não','nao-sei':'Não sei',facil:'Fácil acesso',moderado:'Acesso moderado',dificil:'Difícil acesso','apenas-a-pe':'Apenas a pé',ativo:'Fogo ativo',controlado:'Controlado',extinto:'Extinto'};
   const label=v=>labels[v]||v||'Não informado';
   const dateKey=value=>{
     if(value==null || value==='')return '';
@@ -21,9 +21,9 @@ window.AQReportData = (() => {
     {id:'latitude',title:'Latitude',get:r=>r.endereco?.coordenadas?.latitude},
     {id:'longitude',title:'Longitude',get:r=>r.endereco?.coordenadas?.longitude},
     {id:'risco',title:'Risco à vida',get:r=>r.riscoAVida===true?'Sim':label(r.riscoAVidaResposta)},
-    {id:'acesso',title:'Condição de acesso',get:r=>r.acesso},
+    {id:'acesso',title:'Condição de acesso',get:r=>label(r.acesso)},
     {id:'equipe',title:'Equipe no local',get:r=>label(r.equipeNoLocal)},
-    {id:'situacao',title:'Situação do fogo',get:r=>r.situacao},
+    {id:'situacao',title:'Situação do fogo',get:r=>label(r.situacao)},
     {id:'descricao',title:'Descrição da ocorrência',admin:true,get:r=>r.descricao},
     {id:'contato',title:'Contato informado',admin:true,get:r=>r.contato},
     {id:'denunciante',title:'E-mail do denunciante',admin:true,get:r=>r.anonima?'':r.userEmail},

@@ -9,6 +9,10 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="account-utils.js"></script>
   <script src="cidades.js"></script>
+  <script src="vendor/supabase-2.118.0.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="auth-client.js"></script>
+  <script src="reports-client.js"></script>
   <script src="session-guard.js"></script>
   <script src="theme.js"></script>
   <script src="user-menu.js"></script>
@@ -91,10 +95,10 @@
 
           <div class="field" id="descriptionField">
             <label for="description">O que está acontecendo? <span class="req">*</span></label>
-            <textarea id="description" required maxlength="300"
+            <textarea id="description" required minlength="20" maxlength="300"
               placeholder="Ex.: fumaça densa próxima à área de mata, aumentando com o vento, cheiro forte de queimado..."></textarea>
             <div class="char-counter" id="charCounter">0 / 300</div>
-            <p class="field-error-msg" id="descriptionError">Escreva uma descrição curta, com até 300 caracteres.</p>
+            <p class="field-error-msg" id="descriptionError">Escreva uma descrição de 20 a 300 caracteres.</p>
           </div>
         </section>
 <section class="form-section">
@@ -249,7 +253,7 @@
             <label class="upload" for="media">
               <span class="upload-icon"><i data-lucide="image-plus"></i></span>
               <span class="upload-title">Clique para enviar imagens ou vídeos</span>
-              <span class="upload-hint">até 5 arquivos, 25 MB cada</span>
+              <span class="upload-hint">até 5 arquivos, 25 MB cada e 50 MB no total</span>
             </label>
             <input id="media" type="file" multiple
                    accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"
@@ -346,7 +350,7 @@
   <script src="localizacao-inicial.js"></script>
   <script src="denuncia.js"></script>
   <script>
-    window.initGoogleMaps = function(){ initApp(); };
+    window.initGoogleMaps = function(){ AQ.authReady.then(() => window.initApp()).catch(console.error); };
   </script>
   <script
   src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCFvc0jdHgleTOb5kf-G6Wb4TLfNcbC1ms&libraries=places&callback=initGoogleMaps"

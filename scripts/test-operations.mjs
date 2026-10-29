@@ -1,0 +1,77 @@
+import {JSDOM} from 'jsdom';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const source=file=>fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8');
+const flush=async()=>{for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r));};
+const raw=()=>({id:'report-id',protocolo:'QMD-2026-'+'B'.repeat(32),status:'recebida',versao:1,criado_em:'2026-10-26T10:00:00Z',descricao:'Uma ocorrência de teste para a triagem.',anonima:false,userEmail:'citizen@example.invalid',detalhes:{tipo:'queimada',gravidade:'medio',riscoAVidaResposta:'sim',endereco:{municipio:'Cuiabá',nomeVia:'Rua Teste'},contato:'contato privado'},historico_status:[{status_novo:'recebida',criado_em:'2026-10-26',observacao:'Registro inicial'}],midias_denuncia:[{id:'m1',caminho_storage:'report-id/teste.png',tipo_midia:'imagem'}]});
+async function setup(page,role='admin'){
+  const dom=new JSDOM(source(page+'.html'),{url:'https://example.invalid/'+page+'.html',runScripts:'outside-only'}),w=dom.window;
+  w.lucide={createIcons(){}};w.eval(source('account-utils.js'));
+  w.localStorage.setItem('reports',JSON.stringify([{protocolo:'DEMO-FORJADA'}]));w.localStorage.setItem('admin',JSON.stringify({perfil:'admin'}));
+  const profile={id:'admin-id',nome:'Admin Teste',email:'admin@example.invalid',perfil:role,ativo:true};
+  let report=raw(),error=null,listError=null,statusCalls=0,userCalls=0,listCalls=0;
+  const users=[{id:'admin-id',nome:'Admin Teste',email:profile.email,papel:'administrador',ativo:true,criado_em:'2026-10-26'},{id:'citizen-id',nome:'Cidadão Teste',email:'citizen@example.invalid',papel:'cidadao',ativo:true,criado_em:'2026-10-26'}];
+  const client={
+    rpc:async(name,args)=>{
+      if(name==='listar_ocorrencias'){listCalls++;return listError?{error:listError}:{data:[report]};}
+      if(name==='listar_usuarios_painel')return{data:users};
+      if(name==='listar_avisos_email')return{data:[]};
+      if(name==='atualizar_status_ocorrencia'){statusCalls++;if(error)return{error};assert.equal(args.p_versao,report.versao);report={...report,status:args.p_status,versao:report.versao+1};return{};}
+      if(name==='editar_usuario_painel'){userCalls++;const u=users.find(u=>u.id===args.p_id);u.nome=args.p_nome;u.papel=args.p_papel;u.ativo=args.p_ativo;return{};}
+      throw Error(name);
+    },
+    from:()=>({select:()=>({order:()=>({limit:async()=>({data:[]})})})}),
+    storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl:'https://example.invalid/signed-test'}})})}
+  };
+  w.FIRE_FORCE_SUPABASE={url:'https://example.invalid',publishableKey:'public'};w.AQ.auth={client,current:profile,refresh:async()=>profile,message:e=>e.message};w.AQ.authReady=Promise.resolve(profile);
+  w.eval(source('reports-client.js'));w.eval(source('operations-client.js'));w.eval(source(page+'.js'));await flush();
+  return{dom,w,profile,get listCalls(){return listCalls;},get statusCalls(){return statusCalls;},get userCalls(){return userCalls;},set error(v){error=v;},set listError(v){listError=v;}};
+}
+for(const page of ['painel-admin','painel-bombeiro']){
+  const test=await setup(page,page==='painel-admin'?'admin':'bombeiro'),{w}=test;
+  assert.doesNotMatch(w.document.body.textContent,/DEMO-FORJADA/);assert.ok(test.listCalls>0);
+  assert.equal(w.document.getElementById('mapCount').textContent,'0 com localização no mapa · 1 sem coordenadas');
+  const details=w.document.querySelector(page==='painel-admin'?'[data-action="view-occ"]':'[data-action="open"]');assert.ok(details,page+': '+w.document.getElementById('toast').textContent);details.click();
+  const form=w.document.querySelector('.status-update-form');assert.ok(form);
+  form.querySelector('select').value='analise';form.querySelector('textarea').value='Equipe verificando o local.';
+  form.dispatchEvent(new w.Event('submit',{cancelable:true}));form.dispatchEvent(new w.Event('submit',{cancelable:true}));await flush();assert.equal(test.statusCalls,1);
+  w.document.querySelector(page==='painel-admin'?'[data-action="view-occ"]':'[data-action="open"]').click();
+  test.error={code:'PT409',message:'conflict'};const second=w.document.querySelector('.status-update-form');second.querySelector('select').value='em_andamento';second.querySelector('textarea').value='Não perder esta observação';second.dispatchEvent(new w.Event('submit',{cancelable:true}));await flush();
+  assert.match(w.document.getElementById('toast').textContent,/ocorrência mudou/);assert.equal(second.querySelector('textarea').value,'Não perder esta observação');
+  if(page==='painel-admin'){
+    w.document.querySelector('[data-action="edit-user"][data-id="citizen-id"]').click();assert.equal(w.document.getElementById('editUserEmail').readOnly,true);
+    w.document.getElementById('editUserName').value='Nome corrigido';w.document.getElementById('userModalSave').click();await flush();assert.equal(test.userCalls,1);assert.match(w.document.getElementById('userBody').textContent,/Nome corrigido/);
+  }
+  // Exercita a geração do arquivo nos dois painéis, inclusive revogação e falha.
+  w.eval(source('relatorio-dados.js'));w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
+  let blob,downloads=0;w.Blob=Blob;w.URL.createObjectURL=b=>{blob=b;return 'blob:teste';};w.URL.revokeObjectURL=()=>{};
+  w.HTMLAnchorElement.prototype.click=function(){downloads++;assert.match(this.download,/^ocorrencias-\d{4}-\d{2}-\d{2}\.csv$/);};
+  w.eval(source('relatorios.js'));await flush();
+  const el=id=>w.document.getElementById(id),change=()=>el('reportDialog').dispatchEvent(new w.Event('change'));
+  el('exportBtn').click();await flush();assert.equal(el('reportDialog').open,true);assert.doesNotMatch(el('reportPreviewBody').textContent,/DEMO/);
+  el('reportAll').click();
+  if(page==='painel-bombeiro'){
+    for(const id of ['descricao','contato','denunciante','anonima'])assert.equal(el('reportColumns').querySelector(`[value="${id}"]`),null);
+    const forged=w.document.createElement('input');forged.type='checkbox';forged.name='reportColumn';forged.value='contato';forged.checked=true;el('reportColumns').append(forged);
+  }
+  const beforeExport=test.listCalls;el('reportDownload').click();el('reportDownload').click();await flush();
+  assert.equal(downloads,1);assert.equal(test.listCalls,beforeExport+1);
+  const csv=await blob.text();assert.match(csv,/QMD-2026-B{32}/);
+  if(page==='painel-admin')assert.match(csv,/contato privado/);else assert.doesNotMatch(csv,/contato privado|citizen@example.invalid|Contato informado|E-mail do denunciante/);
+  el('reportStart').value='2099-01-01';change();assert.equal(el('reportDownload').disabled,true);
+  el('reportStart').value='';change();assert.equal(el('reportDownload').disabled,false);
+  el('reportDialog').close();test.listError={code:'42501'};el('exportBtn').click();await flush();
+  assert.equal(el('reportPreviewBody').textContent,'');assert.equal(el('reportDownload').disabled,true);assert.match(el('reportError').textContent,/permissão/);
+  test.listError=null;el('reportDialog').close();el('exportBtn').click();await flush();
+  test.profile.perfil='cidadao';el('reportDownload').click();await flush();
+  assert.equal(downloads,1);assert.equal(el('reportPreviewBody').textContent,'');assert.equal(el('reportDownload').disabled,true);
+  const points=w.AQ.operations.mapPoints([{endereco:{municipio:'Cuiabá'}},{endereco:{coordenadas:{latitude:-15.6}}},{endereco:{coordenadas:{latitude:'-15.6',longitude:-56.1}}},{endereco:{coordenadas:{latitude:NaN,longitude:-56.1}}},{endereco:{coordenadas:{latitude:-15.6,longitude:-56.1}}}]);
+  assert.equal(points.length,1);assert.equal(points[0].latitude,-15.6);assert.equal(points[0].longitude,-56.1);
+  assert.match(w.AQ.operations.mapSummary(5,1),/1 com localização no mapa · 4 sem coordenadas/);
+  assert.match(w.AQReportData.csv([['=SUM(A1:A2)','+1','-1','@x','\t=1','texto;"com aspas"']]),/"'=SUM\(A1:A2\)";"'\+1";"'-1";"'@x";"'\t=1";"texto;""com aspas"""/);
+  domCleanup(test);
+}
+function domCleanup(test){test.dom.window.close();}
+const denied=await setup('painel-admin','cidadao');assert.equal(denied.listCalls,0);domCleanup(denied);
+for(const f of ['painel-admin.js','painel-bombeiro.js','relatorios.js'])assert.doesNotMatch(source(f),/localStorage/);
+console.log('PASS: painéis, anexos, CSV de ambos os perfis, filtros, campos privados, fórmulas, sessão revogada, falha sem prévia antiga e mapa sem pontos simulados.');

@@ -1,3 +1,8 @@
+(async function () {
+try { await AQ.authReady; } catch (error) {
+  const box = document.createElement("p"); box.setAttribute("role", "alert");
+  box.textContent = AQ.auth.message(error); document.body.prepend(box); return;
+}
 lucide.createIcons();
 
 const htmlEl        = document.documentElement;
@@ -36,7 +41,7 @@ const loggedEmail   = document.getElementById("loggedEmail");
 const lgpdConsent   = document.getElementById("lgpdConsent");
 const lgpdError     = document.getElementById("lgpdError");
 
-const currentUser = JSON.parse(localStorage.getItem("user") || "null");
+const currentUser = AQ.auth.current;
 let linkChoice = currentUser ? "acompanhar" : "anonima";
 
 /* Inicializar antes da primeira chamada a restaurarRascunho(). */
@@ -257,6 +262,7 @@ const darkStyle = [
   { featureType: "water", elementType: "labels.text.stroke", stylers: [{ color: "#17263c" }] }
 ];
 
+window.initApp = initApp;
 function initApp(){
   geocoder = new google.maps.Geocoder();
   map = new google.maps.Map(document.getElementById("map"), {
@@ -466,6 +472,7 @@ function validarArquivos(){
   if(files.length > MAX_ARQUIVOS){
     problemas.push(`Selecione no máximo ${MAX_ARQUIVOS} arquivos (você escolheu ${files.length}).`);
   }
+  if(files.reduce((n,f)=>n+f.size,0)>50*1024*1024) problemas.push('Os anexos devem somar no máximo 50 MB.');
   files.forEach(f => {
     if(TIPOS_ACEITOS.indexOf(f.type) === -1){
       problemas.push(`"${f.name}": formato não aceito (use JPG, PNG, WEBP, MP4 ou MOV).`);
@@ -540,7 +547,8 @@ function getReportCoords(){
 function validateForm(){
   const errors = [];
   [descriptionField, ...["streetTypeField","streetNameField","streetNumberField","neighborhoodField","cityField","accessField"].map(id => document.getElementById(id))].forEach(clearError);
-  if(!descriptionInput.value.trim() || descriptionInput.value.length > MAX_DESC){ markError(descriptionField); errors.push(descriptionField); }
+  if(descriptionInput.value.trim().length < 20 || descriptionInput.value.length > MAX_DESC){ markError(descriptionField); errors.push(descriptionField); }
+  if(!city.value.trim()){const field=document.getElementById('cityField');markError(field);errors.push(field);}
   if(!getReportCoords()){
     if(!city.value.trim()){
       const field = document.getElementById("cityField"); markError(field); errors.push(field);
@@ -559,16 +567,9 @@ function validateForm(){
     if(missing) errors.push(group);
   });
   if(!validarArquivos().ok) errors.push(document.getElementById("mediaError"));
+  if(!document.querySelector('#severityChips .chip.active')){showToast('Selecione a gravidade estimada.');errors.push(document.getElementById('severityChips'));}
+  if(!document.getElementById('access').value){const field=document.getElementById('accessField');markError(field);errors.push(field);}
   return { ok: errors.length === 0, errors };
-}
-
-/* GERA PROTOCOLO NÃO-SEQUENCIAL */
-function gerarProtocoloFront(){
-  const ano = new Date().getFullYear();
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let sufixo = "";
-  for(let i = 0; i < 6; i++) sufixo += chars[Math.floor(Math.random() * chars.length)];
-  return `QMD-${ano}-${sufixo}`;
 }
 
 /* ===== PERSISTÊNCIA DO FORMULÁRIO (rascunho) ===== */
@@ -710,8 +711,10 @@ function limparRascunho(){
 }
 
 /* SUBMIT */
-reportForm.addEventListener("submit", (e) => {
+let submitting=false, submissionKey=crypto.randomUUID(), submissionSignature='';
+reportForm.addEventListener("submit", async (e) => {
   e.preventDefault();
+  if(submitting)return;
 
   if(!lgpdConsent.checked){
     lgpdError.style.display = "block";
@@ -747,14 +750,8 @@ reportForm.addEventListener("submit", (e) => {
 
   const coords = getReportCoords();
 
-  const protocol = gerarProtocoloFront();
-
   const novaDenuncia = {
-    protocolo: protocol,
-    userEmail: linkChoice === "acompanhar" && currentUser ? currentUser.email : null,
-    anonima: !(linkChoice === "acompanhar" && currentUser),
-    status: "pendente",
-    criadaEm: Date.now(),
+    vincular: linkChoice === "acompanhar" && !!currentUser,
     tipo: getActive("typeChips"),
     gravidade: getActive("severityChips"),
     situacao: getActive("situationGroup"),
@@ -775,22 +772,26 @@ reportForm.addEventListener("submit", (e) => {
     },
     contato: document.getElementById("contact").value || null,
     arquivos: mediaInput.files.length,
-    privacidade: { termosVersao: "frontend-v1", aceitoEm: Date.now() },
-    historico: [
-      { status: "pendente", data: Date.now(), nota: "Denúncia registrada no sistema e aguardando triagem." }
-    ]
+    privacidade: { aceito: true }
   };
-
-  const all = JSON.parse(localStorage.getItem("reports") || "[]");
-  all.push(novaDenuncia);
-  localStorage.setItem("reports", JSON.stringify(all));
+  const files=Array.from(mediaInput.files||[]);
+  const signature=JSON.stringify([novaDenuncia,files.map(f=>[f.name,f.size,f.lastModified])]);
+  if(submissionSignature&&signature!==submissionSignature)submissionKey=crypto.randomUUID();
+  submissionSignature=signature;
+  submitting=true;
+  const submitBtn=reportForm.querySelector('button[type="submit"]'),original=submitBtn.innerHTML;
+  submitBtn.disabled=true;submitBtn.textContent='Enviando denúncia e anexos...';cancelBtn.disabled=true;
+  let result;
+  try { result=await AQ.reports.submit(novaDenuncia,files,submissionKey); }
+  catch(error){showToast(error.message);return;}
+  finally {submitting=false;submitBtn.disabled=false;submitBtn.innerHTML=original;cancelBtn.disabled=false;lucide.createIcons();}
+  const protocol=result.protocolo;
+  submitBtn.disabled=true;submitting=true;
   limparRascunho();
-
-  console.log("Denúncia enviada:", novaDenuncia);
   showToast("Denúncia registrada! Protocolo " + protocol);
 
   setTimeout(() => {
-    if(novaDenuncia.userEmail){
+    if(novaDenuncia.vincular){
       const irPainel = confirm(
         "Denúncia registrada!\n\nProtocolo: " + protocol +
         "\n\nOK → Acompanhar via consulta pública\nCancelar → Ver em Minhas denúncias"
@@ -841,3 +842,4 @@ setTimeout(() => {
     try { initApp(); } catch(e) { console.warn(e); }
   }
 }, 5000);
+})();

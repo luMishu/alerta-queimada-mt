@@ -1,3 +1,8 @@
+(async function () {
+try { await AQ.authReady; } catch (error) {
+  const box = document.createElement("p"); box.setAttribute("role", "alert");
+  box.textContent = AQ.auth.message(error); document.body.prepend(box); return;
+}
 lucide.createIcons();
 
 /* ============== UTILS ============== */
@@ -14,21 +19,8 @@ menuBtn.addEventListener("click",()=>{ const o=mainNav.classList.toggle("open");
 /* O avatar/menu vem de js/user-menu.js — esta página não escreve
    mais em #navUserSlot. Aqui só resolvemos quem está logado e o
    que essa pessoa pode fazer. */
-const operador = JSON.parse(localStorage.getItem("operador") || "null")
-              || JSON.parse(localStorage.getItem("admin") || "null");
-
-if(!operador){
-  // Sem sessão de bombeiro/admin → volta para o login
-  setTimeout(() => { window.location.href = "login.html"; }, 200);
-}
-
-/* Só bombeiro e admin alteram status de ocorrência. Qualquer outro
-   perfil (ou sessão inativa) fica em modo somente leitura. */
-function podeAtualizarStatus(){
-  if(!operador) return false;
-  if(operador.ativo === false) return false;
-  return operador.perfil === "bombeiro" || operador.perfil === "admin";
-}
+const operador = AQ.auth.current;
+if(!operador || !['bombeiro','admin'].includes(operador.perfil)) return;
 
 lucide.createIcons();
 
@@ -49,9 +41,9 @@ const SEV_MAP={
 const TYPE_LABEL={"queimada":"Queimada","fumaca":"Fumaça densa","fogo-controlado":"Fogo controlado"};
 
 /* ============== DADOS ============== */
-let allReports = JSON.parse(localStorage.getItem("reports")||"[]");
+let allReports = [];
 
-function saveReports(){ localStorage.setItem("reports",JSON.stringify(allReports)); }
+
 
 function fmtDate(ts){
   if(ts===null||ts===undefined||ts==="") return "—";
@@ -179,25 +171,6 @@ function openDetails(protocol){
       <div class="info-item"><div class="label">Acesso</div><div class="value">${AQ.esc(r.acesso)||"—"}</div></div>
     </div>
 
-    <h4 style="font-size:13px;font-weight:800;margin:20px 0 10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Atualizar status</h4>
-    <div class="field">
-      <label for="newStatus">Novo status</label>
-      <select id="newStatus">
-        <option value="pendente" ${r.status==="pendente"?"selected":""}>Pendente</option>
-        <option value="analise" ${r.status==="analise"?"selected":""}>Em análise</option>
-        <option value="em_andamento" ${r.status==="em_andamento"?"selected":""}>Em andamento</option>
-        <option value="concluida" ${r.status==="concluida"?"selected":""}>Concluída</option>
-        <option value="invalida" ${r.status==="invalida"?"selected":""}>Inválida</option>
-      </select>
-    </div>
-    <div class="field">
-      <label for="newNote">Observação <span style="color:var(--muted);font-weight:500">(opcional)</span></label>
-      <textarea id="newNote" placeholder="Descreva a ação tomada, equipe designada, etc."></textarea>
-    </div>
-    <button class="btn btn-primary" id="saveStatusBtn" style="width:100%;justify-content:center">
-      <i data-lucide="save"></i> Salvar atualização
-    </button>
-
     <h4 style="font-size:13px;font-weight:800;margin:22px 0 10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Histórico</h4>
     <div class="timeline">
       ${historico.map((h,i)=>`
@@ -215,37 +188,8 @@ function openDetails(protocol){
   document.body.style.overflow="hidden";
   lucide.createIcons();
 
-  const btnSalvar=document.getElementById("saveStatusBtn");
-  if(!podeAtualizarStatus()){
-    btnSalvar.disabled=true;
-    btnSalvar.title="Seu perfil não tem permissão para alterar o status.";
-    btnSalvar.style.opacity=".55";
-    btnSalvar.style.cursor="not-allowed";
-  }
-
-  btnSalvar.addEventListener("click",()=>{
-    /* Checa de novo na hora do clique: o admin pode ter desativado a
-       conta entre a abertura do modal e o salvamento. */
-    if(!podeAtualizarStatus()){
-      showToast("Você não tem permissão para atualizar esta ocorrência.");
-      return;
-    }
-    const ns=document.getElementById("newStatus").value;
-    const nt=document.getElementById("newNote").value.trim();
-    const idx=allReports.findIndex(x=>x.protocolo===currentProtocol);
-    if(idx<0) return;
-    const old=allReports[idx].status;
-    if(ns!==old || nt){
-      allReports[idx].status=ns;
-      allReports[idx].historico=allReports[idx].historico||[{status:"pendente",data:allReports[idx].criadaEm,nota:"Denúncia registrada."}];
-      allReports[idx].historico.push({status:ns,data:Date.now(),nota:nt||`Status alterado para "${STATUS_MAP[ns].label}".`});
-      saveReports();
-      showToast("Ocorrência atualizada!");
-      renderStats(); refreshAll(); closeModal();
-    } else {
-      showToast("Nenhuma alteração para salvar.");
-    }
-  });
+  AQ.operations.mountMedia(modalBody,r,showToast);
+  AQ.operations.mountStatus(modalBody,r,async()=>{await reloadReports();closeModal();},showToast);
 }
 
 function closeModal(){ modalOverlay.classList.remove("open"); document.body.style.overflow=""; }
@@ -258,18 +202,6 @@ document.addEventListener("keydown",(e)=>{ if(e.key==="Escape") closeModal(); })
 const MT_CENTER = { lat: -12.64, lng: -55.42 };
 const MT_ZOOM = 6;
 
-const MT_CITIES_COORDS = {
-  "Cuiabá":{lat:-15.60,lng:-56.10}, "Várzea Grande":{lat:-15.65,lng:-56.13},
-  "Rondonópolis":{lat:-16.47,lng:-54.63}, "Sinop":{lat:-11.86,lng:-55.50},
-  "Tangará da Serra":{lat:-14.62,lng:-57.49}, "Cáceres":{lat:-16.07,lng:-57.68},
-  "Sorriso":{lat:-12.54,lng:-55.71}, "Lucas do Rio Verde":{lat:-13.05,lng:-55.91},
-  "Barra do Garças":{lat:-15.89,lng:-52.26}, "Primavera do Leste":{lat:-15.55,lng:-54.28},
-  "Alta Floresta":{lat:-9.87,lng:-56.08}, "Colíder":{lat:-10.81,lng:-55.45},
-  "Juína":{lat:-11.42,lng:-58.76}, "Pontes e Lacerda":{lat:-15.22,lng:-59.33},
-  "Nova Mutum":{lat:-13.83,lng:-56.07}, "Campo Verde":{lat:-15.54,lng:-55.16},
-  "Confresa":{lat:-10.64,lng:-51.57}, "Água Boa":{lat:-14.05,lng:-52.16},
-  "Chapada dos Guimarães":{lat:-15.46,lng:-55.75}
-};
 
 const SEV_WEIGHT = { "pequeno":0.5, "medio":1, "grande":1.6, "muito-grande":2.2 };
 
@@ -312,38 +244,14 @@ function initHeatMap(){
 }
 
 function getPointsFromReports(rep){
-  const points = [];
-  rep.forEach(r => {
-    let coords = null;
-    if(r.endereco?.coordenadas?.latitude != null){
-      coords = r.endereco.coordenadas;
-    } else if(r.endereco?.municipio && MT_CITIES_COORDS[r.endereco.municipio]){
-      const base = MT_CITIES_COORDS[r.endereco.municipio];
-      /* Deslocamento estável (mesma denúncia = sempre o mesmo ponto),
-         em vez de Math.random() puro, que fazia o marcador "pular"
-         de lugar a cada atualização do mapa de calor. */
-      const j = AQ.seededOffset(r.protocolo || r.id, 0.09);
-      coords = {
-        latitude: base.lat + j.dx,
-        longitude: base.lng + j.dy
-      };
-    }
-    if(coords){
-      const w = SEV_WEIGHT[r.gravidade] || 1;
-      points.push({
-        r,
-        latLng: new google.maps.LatLng(coords.latitude, coords.longitude),
-        weight: w
-      });
-    }
-  });
-  return points;
+  return AQ.operations.mapPoints(rep).map(p=>({r:p.r,
+    latLng:new google.maps.LatLng(p.latitude,p.longitude),weight:SEV_WEIGHT[p.r.gravidade]||1}));
 }
 
 function updateHeatMap(){
-  if(!heatMap || !heatMapLayer) return;
-
   const rep = filtered();
+  document.getElementById("mapCount").textContent=AQ.operations.mapSummary(rep.length,AQ.operations.mapPoints(rep).length);
+  if(!heatMap || !heatMapLayer) return;
   const points = getPointsFromReports(rep);
 
   markerCluster.forEach(m => m.setMap(null));
@@ -382,9 +290,6 @@ function updateHeatMap(){
     heatMap.setZoom(MT_ZOOM);
   }
 
-  const n = points.length;
-  document.getElementById("mapCount").innerHTML =
-    `<i data-lucide="circle-dot"></i> ${n} denúncia${n !== 1 ? "s" : ""} plotada${n !== 1 ? "s" : ""}`;
   lucide.createIcons();
 }
 
@@ -439,40 +344,17 @@ document.getElementById("searchInput").addEventListener("input",(e)=>{
 document.getElementById("filterStatus").addEventListener("change",(e)=>{ fStatus=e.target.value; refreshAll(); });
 document.getElementById("filterSeverity").addEventListener("change",(e)=>{ fSeverity=e.target.value; refreshAll(); });
 document.getElementById("sortBy").addEventListener("change",(e)=>{ fSort=e.target.value; renderTable(); });
-document.getElementById("refreshBtn").addEventListener("click",()=>{
-  allReports=JSON.parse(localStorage.getItem("reports")||"[]");
-  renderStats(); refreshAll(); showToast("Lista atualizada.");
-});
-
-/* ============== SEED DEMO (se vazio) ============== */
-if(allReports.length===0){
-  const now=Date.now();
-  allReports=[
-    {protocolo:"QMD-2026-000101",userEmail:null,anonima:true,status:"pendente",criadaEm:now-1000*60*30,
-     tipo:"queimada",gravidade:"grande",situacao:"ativo",
-     descricao:"Fumaça densa próxima à área de mata, aumentando com o vento.",
-     riscoAVida:false,proximoDe:["vegetacao"],acesso:"moderado",equipeNoLocal:"nao",
-     endereco:{tipoVia:"rodovia",nomeVia:"BR-163",numeroOuKm:"km 42",bairro:"Zona Rural",municipio:"Sinop",pontoReferencia:null,coordenadas:{latitude:-11.86,longitude:-55.50}}},
-    {protocolo:"QMD-2026-000102",userEmail:null,anonima:true,status:"analise",criadaEm:now-1000*60*120,
-     tipo:"fumaca",gravidade:"medio",situacao:"ativo",
-     descricao:"Fumaça subindo de terreno baldio ao lado de residências.",
-     riscoAVida:true,proximoDe:["casa"],acesso:"facil",equipeNoLocal:"nao",
-     endereco:{tipoVia:"rua",nomeVia:"Rua das Palmeiras",numeroOuKm:"120",bairro:"Centro",municipio:"Cuiabá",pontoReferencia:null,coordenadas:null}},
-    {protocolo:"QMD-2026-000103",userEmail:null,anonima:true,status:"em_andamento",criadaEm:now-1000*60*60*6,
-     tipo:"queimada",gravidade:"muito-grande",situacao:"ativo",
-     descricao:"Fogo de grande proporção em área de cerrado.",
-     riscoAVida:true,proximoDe:["vegetacao","estrada"],acesso:"dificil",equipeNoLocal:"sim",
-     endereco:{tipoVia:"estrada",nomeVia:"MT-251",numeroOuKm:"km 15",bairro:"Zona Rural",municipio:"Chapada dos Guimarães",pontoReferencia:null,coordenadas:null}},
-    {protocolo:"QMD-2026-000104",userEmail:null,anonima:true,status:"concluida",criadaEm:now-1000*60*60*24,
-     tipo:"fogo-controlado",gravidade:"pequeno",situacao:"extinto",
-     descricao:"Fogueira controlada em propriedade rural, já extinta.",
-     riscoAVida:false,proximoDe:["area-rural"],acesso:"facil",equipeNoLocal:"nao",
-     endereco:{tipoVia:"zona-rural",nomeVia:"Fazenda São João",numeroOuKm:"s/n",bairro:"Zona Rural",municipio:"Rondonópolis",pontoReferencia:null,coordenadas:null}}
-  ];
-  saveReports();
+document.getElementById('refreshBtn').addEventListener('click',()=>reloadReports());
+let loadingReports=false;
+async function reloadReports(){
+  if(loadingReports)return;loadingReports=true;const button=document.getElementById('refreshBtn');button.disabled=true;
+  try{allReports=await AQ.operations.list();renderStats();refreshAll();}
+  catch(error){showToast(error.message);}
+  finally{loadingReports=false;button.disabled=false;}
 }
 
 /* ============== INIT ============== */
-renderStats();
-renderTable();
+await reloadReports();
+setInterval(()=>{if(!document.hidden)reloadReports();},60000);
 lucide.createIcons();
+})();

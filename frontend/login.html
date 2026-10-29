@@ -8,9 +8,10 @@
 
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="account-utils.js"></script>
-  <script src="sms-verify.js"></script>
-  <script src="rate-limit.js"></script>
   <script src="cidades.js"></script>
+  <script src="vendor/supabase-2.118.0.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="auth-client.js"></script>
   <script src="session-guard.js"></script>
   <script src="theme.js"></script>
 
@@ -112,12 +113,6 @@
             <p class="field-error-msg">Informe sua senha (mínimo 6 caracteres).</p>
           </div>
 
-          <label class="checkbox-row">
-            <input type="checkbox" id="rememberMe" />
-            <span class="check-box"><i data-lucide="check"></i></span>
-            <span class="text">Lembrar de mim neste dispositivo</span>
-          </label>
-
           <button type="submit" class="btn btn-primary btn-auth">
             <i data-lucide="log-in" style="width:16px;height:16px"></i>
             Entrar
@@ -177,7 +172,7 @@
                 <p class="field-error-msg" id="signupPhoneError">Informe um número com DDD.</p>
                 <p class="field-hint" id="signupPhoneHint" style="display:none">
                   <i data-lucide="info"></i>
-                  Opcional — você escolherá a verificação por e-mail na próxima etapa.
+                  Opcional — a confirmação da conta será enviada por e-mail.
                 </p>
               </div>
 
@@ -230,7 +225,7 @@
             <div class="field" id="signupPassField">
               <label for="signupPass">Senha <span class="req">*</span></label>
               <div class="password-wrap">
-                <input id="signupPass" type="password" required minlength="8" placeholder="Mínimo 8 caracteres" autocomplete="new-password" />
+                <input id="signupPass" type="password" required minlength="8" placeholder="Mínimo de 8 caracteres" autocomplete="new-password" />
                 <button type="button" class="toggle-pass" data-target="signupPass" aria-label="Mostrar senha">
                   <i data-lucide="eye"></i>
                 </button>
@@ -257,7 +252,7 @@
             <div class="verify-choice">
               <p class="verify-choice-title">
                 <i data-lucide="shield-check"></i>
-                Como quer verificar sua conta?
+                Confirme seu e-mail
               </p>
               <p class="verify-choice-sub">
                 Vamos enviar um código de 6 dígitos para confirmar que é você.
@@ -269,15 +264,6 @@
                   <span class="vo-body">
                     <strong>Por e-mail</strong>
                     <small>Um código chega na sua caixa de entrada.</small>
-                  </span>
-                  <span class="vo-check"><i data-lucide="check"></i></span>
-                </button>
-
-                <button type="button" class="verify-option" data-value="sms" id="verifyOptionSms">
-                  <span class="vo-icon"><i data-lucide="smartphone"></i></span>
-                  <span class="vo-body">
-                    <strong>Por SMS</strong>
-                    <small id="voSmsHint">Um código chega no seu celular.</small>
                   </span>
                   <span class="vo-check"><i data-lucide="check"></i></span>
                 </button>
@@ -344,17 +330,6 @@
                 Ele vale por 5 minutos.
               </span>
             </div>
-
-            <!-- MOCK -->
-            <div class="mock-box" id="verifyMockBox" style="display:none">
-              <i data-lucide="flask-conical"></i>
-              <span>
-                <strong>Ambiente de demonstração —</strong> nenhum código é enviado de verdade.
-                Seu código é <strong class="mock-code" id="verifyMockCode">------</strong>
-                (também aparece no console).
-              </span>
-            </div>
-
             <div class="field" id="signupCodeField">
               <label for="signupCode">Código de verificação <span class="req">*</span></label>
               <input id="signupCode" type="text" inputmode="numeric" maxlength="7"
@@ -384,20 +359,6 @@
             <a href="#" id="switchToLogin">Entrar</a>
           </div>
         </form>
-
-        <div class="demo-card">
-          <p class="demo-title"><i data-lucide="flask-conical"></i> Contas de demonstração</p>
-          <div class="demo-list">
-            <div class="demo-item" data-email="admin@alertaqueimada.mt.gov.br" data-senha="admin123">
-              <span class="demo-label"><i data-lucide="shield"></i> Administrador</span>
-              <span class="demo-fill">preencher →</span>
-            </div>
-            <div class="demo-item" data-email="oliveira@bombeiros.mt.gov.br" data-senha="bombeiro123">
-              <span class="demo-label"><i data-lucide="flame"></i> Bombeiro</span>
-              <span class="demo-fill">preencher →</span>
-            </div>
-          </div>
-        </div>
 
       </div>
     </main>

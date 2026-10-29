@@ -185,3 +185,7 @@ footer{border-top:1px solid var(--border);background:var(--footer-bg);
   transform:translateY(20px);opacity:0;pointer-events:none;transition:.25s ease;z-index:60}
 
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+/* Links assinados podem ser renovados sem fechar os detalhes. */
+.private-media-item{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
+.private-media-item [hidden]{display:none!important}
+.private-media-item p{width:100%;margin:0;font-size:13px;color:var(--muted)}

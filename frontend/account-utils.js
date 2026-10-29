@@ -145,26 +145,6 @@
     return Object.assign({ score: score }, mapa[score]);
   };
 
-  /* ---------------- "HASH" DE SENHA (protótipo) ---------------- */
-  AQ.hashSenha = function (senha) {
-    const base = "aqmt::" + (senha || "");
-    let h1 = 0x811c9dc5, h2 = 0x01000193;
-    for (let i = 0; i < base.length; i++) {
-      const c = base.charCodeAt(i);
-      h1 = (h1 ^ c) * 16777619 >>> 0;
-      h2 = (h2 + c * (i + 7)) >>> 0;
-    }
-    return "v1$" + h1.toString(36) + h2.toString(36);
-  };
-
-  /* Compara senha digitada com o que está salvo.
-     Contas antigas/demo sem senha salva continuam aceitando qualquer
-     senha com 6+ caracteres (comportamento original do protótipo). */
-  AQ.checkSenha = function (usuario, senhaDigitada) {
-    if (!usuario || !usuario.senhaHash) return (senhaDigitada || "").length >= 6;
-    return AQ.hashSenha(senhaDigitada) === usuario.senhaHash;
-  };
-
   /* ---------------- PESSOAS / LISTAS ---------------- */
   AQ.listKeyForRole = function (role) {
     return role === "user" ? "users" : "internal_users";

@@ -1,0 +1,2761 @@
+{
+  "grants": [
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "denuncias",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "midias_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "validacoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "historico_status",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "atribuicoes_denuncia",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "tentativas_submissao",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "logs_auditoria",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "postgres",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "YES",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "INSERT",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "UPDATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "DELETE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRUNCATE",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "REFERENCES",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "service_role",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "TRIGGER",
+      "with_hierarchy": "NO"
+    },
+    {
+      "grantee": "authenticated",
+      "grantor": "postgres",
+      "table_name": "perfis",
+      "is_grantable": "NO",
+      "table_schema": "public",
+      "table_catalog": "postgres",
+      "privilege_type": "SELECT",
+      "with_hierarchy": "YES"
+    }
+  ],
+  "tables": [
+    {
+      "rls": true,
+      "name": "denuncias",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "denunciante_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "descricao",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "latitude",
+          "type": "numeric(9,6)",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "longitude",
+          "type": "numeric(9,6)",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "endereco_referencia",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "municipio",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "estado",
+          "type": "character(2)",
+          "default": "'MT'::bpchar",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "default": "'recebida'::text",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "prioridade",
+          "type": "text",
+          "default": "'media'::text",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "data_ocorrencia",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "",
+          "not_null": true
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "midias_denuncia",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "denuncia_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "enviado_por",
+          "type": "uuid",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "caminho_storage",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "tipo_midia",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "mime_type",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "tamanho_bytes",
+          "type": "bigint",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "hash_sha256",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "metadados",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "",
+          "not_null": true
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "validacoes_denuncia",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "denuncia_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "validador_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "resultado",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "confianca",
+          "type": "numeric(5,2)",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "justificativa",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "evidencias",
+          "type": "jsonb",
+          "default": "'{}'::jsonb",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "",
+          "not_null": true
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "historico_status",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "denuncia_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "status_anterior",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "status_novo",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "alterado_por",
+          "type": "uuid",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "observacao",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "",
+          "not_null": true
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "atribuicoes_denuncia",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "denuncia_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "operador_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "atribuido_por",
+          "type": "uuid",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "observacao",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "ativa",
+          "type": "boolean",
+          "default": "true",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "atribuido_em",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "encerrado_em",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "tentativas_submissao",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "usuario_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "hash_ip",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "hash_dispositivo",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "hash_conteudo",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "resultado",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "motivo",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "",
+          "not_null": true
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "logs_auditoria",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": "gen_random_uuid()",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "ator_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "acao",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "entidade",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "registro_id",
+          "type": "uuid",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "dados_anteriores",
+          "type": "jsonb",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "dados_novos",
+          "type": "jsonb",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "",
+          "not_null": true
+        }
+      ],
+      "force_rls": false
+    },
+    {
+      "rls": true,
+      "name": "perfis",
+      "schema": "public",
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "nome",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "telefone",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "avatar_url",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "papel",
+          "type": "text",
+          "default": "'cidadao'::text",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "ativo",
+          "type": "boolean",
+          "default": "true",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "criado_em",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "atualizado_em",
+          "type": "timestamp with time zone",
+          "default": "now()",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "cpf",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "nascimento",
+          "type": "date",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "genero",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "cep",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "cidade",
+          "type": "text",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "uf",
+          "type": "character(2)",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        },
+        {
+          "name": "notif_email",
+          "type": "boolean",
+          "default": "true",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "telefone_validado",
+          "type": "boolean",
+          "default": "false",
+          "identity": "",
+          "not_null": true
+        },
+        {
+          "name": "termos_aceitos_em",
+          "type": "timestamp with time zone",
+          "default": null,
+          "identity": "",
+          "not_null": false
+        }
+      ],
+      "force_rls": false
+    }
+  ],
+  "buckets": null,
+  "indexes": [
+    {
+      "indexdef": "CREATE UNIQUE INDEX denuncias_pkey ON public.denuncias USING btree (id)",
+      "indexname": "denuncias_pkey",
+      "tablename": "denuncias",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_denuncias_denunciante ON public.denuncias USING btree (denunciante_id)",
+      "indexname": "idx_denuncias_denunciante",
+      "tablename": "denuncias",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_denuncias_status_criado ON public.denuncias USING btree (status, criado_em DESC)",
+      "indexname": "idx_denuncias_status_criado",
+      "tablename": "denuncias",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_denuncias_localizacao ON public.denuncias USING btree (latitude, longitude)",
+      "indexname": "idx_denuncias_localizacao",
+      "tablename": "denuncias",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX midias_denuncia_pkey ON public.midias_denuncia USING btree (id)",
+      "indexname": "midias_denuncia_pkey",
+      "tablename": "midias_denuncia",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX midias_denuncia_denuncia_id_caminho_storage_key ON public.midias_denuncia USING btree (denuncia_id, caminho_storage)",
+      "indexname": "midias_denuncia_denuncia_id_caminho_storage_key",
+      "tablename": "midias_denuncia",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_midias_denuncia ON public.midias_denuncia USING btree (denuncia_id)",
+      "indexname": "idx_midias_denuncia",
+      "tablename": "midias_denuncia",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_midias_enviado_por ON public.midias_denuncia USING btree (enviado_por)",
+      "indexname": "idx_midias_enviado_por",
+      "tablename": "midias_denuncia",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX validacoes_denuncia_pkey ON public.validacoes_denuncia USING btree (id)",
+      "indexname": "validacoes_denuncia_pkey",
+      "tablename": "validacoes_denuncia",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX validacoes_denuncia_denuncia_id_validador_id_key ON public.validacoes_denuncia USING btree (denuncia_id, validador_id)",
+      "indexname": "validacoes_denuncia_denuncia_id_validador_id_key",
+      "tablename": "validacoes_denuncia",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_validacoes_denuncia ON public.validacoes_denuncia USING btree (denuncia_id)",
+      "indexname": "idx_validacoes_denuncia",
+      "tablename": "validacoes_denuncia",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_validacoes_validador ON public.validacoes_denuncia USING btree (validador_id)",
+      "indexname": "idx_validacoes_validador",
+      "tablename": "validacoes_denuncia",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX historico_status_pkey ON public.historico_status USING btree (id)",
+      "indexname": "historico_status_pkey",
+      "tablename": "historico_status",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_historico_denuncia_criado ON public.historico_status USING btree (denuncia_id, criado_em DESC)",
+      "indexname": "idx_historico_denuncia_criado",
+      "tablename": "historico_status",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_historico_alterado_por ON public.historico_status USING btree (alterado_por)",
+      "indexname": "idx_historico_alterado_por",
+      "tablename": "historico_status",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX atribuicoes_denuncia_pkey ON public.atribuicoes_denuncia USING btree (id)",
+      "indexname": "atribuicoes_denuncia_pkey",
+      "tablename": "atribuicoes_denuncia",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_atribuicoes_denuncia ON public.atribuicoes_denuncia USING btree (denuncia_id)",
+      "indexname": "idx_atribuicoes_denuncia",
+      "tablename": "atribuicoes_denuncia",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_atribuicoes_operador ON public.atribuicoes_denuncia USING btree (operador_id)",
+      "indexname": "idx_atribuicoes_operador",
+      "tablename": "atribuicoes_denuncia",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX uq_atribuicao_ativa_por_denuncia ON public.atribuicoes_denuncia USING btree (denuncia_id) WHERE ativa",
+      "indexname": "uq_atribuicao_ativa_por_denuncia",
+      "tablename": "atribuicoes_denuncia",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_atribuicoes_atribuido_por ON public.atribuicoes_denuncia USING btree (atribuido_por)",
+      "indexname": "idx_atribuicoes_atribuido_por",
+      "tablename": "atribuicoes_denuncia",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX tentativas_submissao_pkey ON public.tentativas_submissao USING btree (id)",
+      "indexname": "tentativas_submissao_pkey",
+      "tablename": "tentativas_submissao",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_tentativas_usuario_criado ON public.tentativas_submissao USING btree (usuario_id, criado_em DESC)",
+      "indexname": "idx_tentativas_usuario_criado",
+      "tablename": "tentativas_submissao",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_tentativas_hash_ip_criado ON public.tentativas_submissao USING btree (hash_ip, criado_em DESC)",
+      "indexname": "idx_tentativas_hash_ip_criado",
+      "tablename": "tentativas_submissao",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_logs_ator_criado ON public.logs_auditoria USING btree (ator_id, criado_em DESC)",
+      "indexname": "idx_logs_ator_criado",
+      "tablename": "logs_auditoria",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX logs_auditoria_pkey ON public.logs_auditoria USING btree (id)",
+      "indexname": "logs_auditoria_pkey",
+      "tablename": "logs_auditoria",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE INDEX idx_logs_entidade_registro ON public.logs_auditoria USING btree (entidade, registro_id)",
+      "indexname": "idx_logs_entidade_registro",
+      "tablename": "logs_auditoria",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX perfis_pkey ON public.perfis USING btree (id)",
+      "indexname": "perfis_pkey",
+      "tablename": "perfis",
+      "schemaname": "public",
+      "tablespace": null
+    },
+    {
+      "indexdef": "CREATE UNIQUE INDEX perfis_cpf_key ON public.perfis USING btree (cpf)",
+      "indexname": "perfis_cpf_key",
+      "tablename": "perfis",
+      "schemaname": "public",
+      "tablespace": null
+    }
+  ],
+  "policies": [
+    {
+      "cmd": "SELECT",
+      "qual": "((( SELECT auth.uid() AS uid) = id) OR ( SELECT private.tem_papel(ARRAY['operador'::text, 'administrador'::text]) AS tem_papel))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "perfis",
+      "permissive": "PERMISSIVE",
+      "policyname": "perfis_ver_proprio_ou_equipe",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(( SELECT auth.uid() AS uid) = id)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "perfis",
+      "permissive": "PERMISSIVE",
+      "policyname": "perfis_atualizar_proprio",
+      "schemaname": "public",
+      "with_check": "(( SELECT auth.uid() AS uid) = id)"
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "denuncias",
+      "permissive": "PERMISSIVE",
+      "policyname": "denuncias_inserir_propria",
+      "schemaname": "public",
+      "with_check": "((( SELECT auth.uid() AS uid) = denunciante_id) AND (status = 'recebida'::text))"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((( SELECT auth.uid() AS uid) = denunciante_id) OR ( SELECT private.tem_papel(ARRAY['operador'::text, 'administrador'::text]) AS tem_papel))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "denuncias",
+      "permissive": "PERMISSIVE",
+      "policyname": "denuncias_ver_propria_ou_equipe",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "( SELECT private.tem_papel(ARRAY['administrador'::text]) AS tem_papel)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "denuncias",
+      "permissive": "PERMISSIVE",
+      "policyname": "denuncias_admin_excluir",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM denuncias d\n  WHERE (d.id = midias_denuncia.denuncia_id)))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "midias_denuncia",
+      "permissive": "PERMISSIVE",
+      "policyname": "midias_ver_denuncia_permitida",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "midias_denuncia",
+      "permissive": "PERMISSIVE",
+      "policyname": "midias_inserir_na_propria_denuncia",
+      "schemaname": "public",
+      "with_check": "((( SELECT auth.uid() AS uid) = enviado_por) AND (EXISTS ( SELECT 1\n   FROM denuncias d\n  WHERE ((d.id = midias_denuncia.denuncia_id) AND ((d.denunciante_id = ( SELECT auth.uid() AS uid)) OR ( SELECT private.tem_papel(ARRAY['operador'::text, 'administrador'::text]) AS tem_papel))))))"
+    },
+    {
+      "cmd": "DELETE",
+      "qual": "((enviado_por = ( SELECT auth.uid() AS uid)) OR ( SELECT private.tem_papel(ARRAY['administrador'::text]) AS tem_papel))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "midias_denuncia",
+      "permissive": "PERMISSIVE",
+      "policyname": "midias_excluir_propria_ou_admin",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM denuncias d\n  WHERE (d.id = validacoes_denuncia.denuncia_id)))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "validacoes_denuncia",
+      "permissive": "PERMISSIVE",
+      "policyname": "validacoes_ver_denuncia_permitida",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "validacoes_denuncia",
+      "permissive": "PERMISSIVE",
+      "policyname": "validacoes_equipe_inserir",
+      "schemaname": "public",
+      "with_check": "((( SELECT auth.uid() AS uid) = validador_id) AND ( SELECT private.tem_papel(ARRAY['operador'::text, 'administrador'::text]) AS tem_papel))"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(((validador_id = ( SELECT auth.uid() AS uid)) AND ( SELECT private.tem_papel(ARRAY['operador'::text, 'administrador'::text]) AS tem_papel)) OR ( SELECT private.tem_papel(ARRAY['administrador'::text]) AS tem_papel))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "validacoes_denuncia",
+      "permissive": "PERMISSIVE",
+      "policyname": "validacoes_equipe_atualizar",
+      "schemaname": "public",
+      "with_check": "( SELECT private.tem_papel(ARRAY['operador'::text, 'administrador'::text]) AS tem_papel)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "(EXISTS ( SELECT 1\n   FROM denuncias d\n  WHERE (d.id = historico_status.denuncia_id)))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "historico_status",
+      "permissive": "PERMISSIVE",
+      "policyname": "historico_ver_denuncia_permitida",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "( SELECT private.tem_papel(ARRAY['operador'::text, 'administrador'::text]) AS tem_papel)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "atribuicoes_denuncia",
+      "permissive": "PERMISSIVE",
+      "policyname": "atribuicoes_equipe_ver",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "atribuicoes_denuncia",
+      "permissive": "PERMISSIVE",
+      "policyname": "atribuicoes_equipe_inserir",
+      "schemaname": "public",
+      "with_check": "( SELECT private.tem_papel(ARRAY['operador'::text, 'administrador'::text]) AS tem_papel)"
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "( SELECT private.tem_papel(ARRAY['operador'::text, 'administrador'::text]) AS tem_papel)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "atribuicoes_denuncia",
+      "permissive": "PERMISSIVE",
+      "policyname": "atribuicoes_equipe_atualizar",
+      "schemaname": "public",
+      "with_check": "( SELECT private.tem_papel(ARRAY['operador'::text, 'administrador'::text]) AS tem_papel)"
+    },
+    {
+      "cmd": "INSERT",
+      "qual": null,
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "tentativas_submissao",
+      "permissive": "PERMISSIVE",
+      "policyname": "tentativas_inserir_propria",
+      "schemaname": "public",
+      "with_check": "(( SELECT auth.uid() AS uid) = usuario_id)"
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "((( SELECT auth.uid() AS uid) = usuario_id) OR ( SELECT private.tem_papel(ARRAY['operador'::text, 'administrador'::text]) AS tem_papel))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "tentativas_submissao",
+      "permissive": "PERMISSIVE",
+      "policyname": "tentativas_ver_propria_ou_equipe",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "SELECT",
+      "qual": "( SELECT private.tem_papel(ARRAY['administrador'::text]) AS tem_papel)",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "logs_auditoria",
+      "permissive": "PERMISSIVE",
+      "policyname": "logs_admin_ver",
+      "schemaname": "public",
+      "with_check": null
+    },
+    {
+      "cmd": "UPDATE",
+      "qual": "(((( SELECT auth.uid() AS uid) = denunciante_id) AND (status = 'recebida'::text)) OR ( SELECT private.tem_papel(ARRAY['operador'::text, 'administrador'::text]) AS tem_papel))",
+      "roles": [
+        "authenticated"
+      ],
+      "tablename": "denuncias",
+      "permissive": "PERMISSIVE",
+      "policyname": "denuncias_atualizar_autorizada",
+      "schemaname": "public",
+      "with_check": "(((( SELECT auth.uid() AS uid) = denunciante_id) AND (status = 'recebida'::text)) OR ( SELECT private.tem_papel(ARRAY['operador'::text, 'administrador'::text]) AS tem_papel))"
+    }
+  ],
+  "triggers": [
+    {
+      "table": "perfis",
+      "definition": "CREATE TRIGGER perfis_definir_atualizado_em BEFORE UPDATE ON public.perfis FOR EACH ROW EXECUTE FUNCTION private.definir_atualizado_em()"
+    },
+    {
+      "table": "denuncias",
+      "definition": "CREATE TRIGGER denuncias_definir_atualizado_em BEFORE UPDATE ON public.denuncias FOR EACH ROW EXECUTE FUNCTION private.definir_atualizado_em()"
+    },
+    {
+      "table": "validacoes_denuncia",
+      "definition": "CREATE TRIGGER validacoes_definir_atualizado_em BEFORE UPDATE ON public.validacoes_denuncia FOR EACH ROW EXECUTE FUNCTION private.definir_atualizado_em()"
+    },
+    {
+      "table": "auth.users",
+      "definition": "CREATE TRIGGER criar_perfil_apos_cadastro AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION private.criar_perfil_novo_usuario()"
+    },
+    {
+      "table": "denuncias",
+      "definition": "CREATE TRIGGER registrar_mudanca_status_denuncia AFTER UPDATE OF status ON public.denuncias FOR EACH ROW EXECUTE FUNCTION private.registrar_mudanca_status()"
+    },
+    {
+      "table": "denuncias",
+      "definition": "CREATE TRIGGER auditar_denuncias AFTER INSERT OR DELETE OR UPDATE ON public.denuncias FOR EACH ROW EXECUTE FUNCTION private.registrar_auditoria()"
+    },
+    {
+      "table": "midias_denuncia",
+      "definition": "CREATE TRIGGER auditar_midias_denuncia AFTER INSERT OR DELETE OR UPDATE ON public.midias_denuncia FOR EACH ROW EXECUTE FUNCTION private.registrar_auditoria()"
+    },
+    {
+      "table": "validacoes_denuncia",
+      "definition": "CREATE TRIGGER auditar_validacoes_denuncia AFTER INSERT OR DELETE OR UPDATE ON public.validacoes_denuncia FOR EACH ROW EXECUTE FUNCTION private.registrar_auditoria()"
+    },
+    {
+      "table": "atribuicoes_denuncia",
+      "definition": "CREATE TRIGGER auditar_atribuicoes_denuncia AFTER INSERT OR DELETE OR UPDATE ON public.atribuicoes_denuncia FOR EACH ROW EXECUTE FUNCTION private.registrar_auditoria()"
+    }
+  ],
+  "functions": [
+    {
+      "acl": [
+        "postgres=X/postgres",
+        "service_role=X/postgres"
+      ],
+      "name": "registrar_auditoria",
+      "schema": "private",
+      "identity": "",
+      "definition": "CREATE OR REPLACE FUNCTION private.registrar_auditoria()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\ndeclare\n  v_id uuid;\nbegin\n  v_id := case when tg_op = 'DELETE' then old.id else new.id end;\n\n  insert into public.logs_auditoria\n    (ator_id, acao, entidade, registro_id, dados_anteriores, dados_novos)\n  values (\n    (select auth.uid()),\n    tg_op,\n    tg_table_name,\n    v_id,\n    case when tg_op in ('UPDATE','DELETE') then to_jsonb(old) else null end,\n    case when tg_op in ('INSERT','UPDATE') then to_jsonb(new) else null end\n  );\n\n  return case when tg_op = 'DELETE' then old else new end;\nend;\n$function$\n"
+    },
+    {
+      "acl": [
+        "postgres=X/postgres",
+        "service_role=X/postgres"
+      ],
+      "name": "registrar_mudanca_status",
+      "schema": "private",
+      "identity": "",
+      "definition": "CREATE OR REPLACE FUNCTION private.registrar_mudanca_status()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n  if old.status is distinct from new.status then\n    insert into public.historico_status\n      (denuncia_id, status_anterior, status_novo, alterado_por)\n    values\n      (new.id, old.status, new.status, (select auth.uid()));\n  end if;\n  return new;\nend;\n$function$\n"
+    },
+    {
+      "acl": [
+        "postgres=X/postgres",
+        "authenticated=X/postgres",
+        "service_role=X/postgres"
+      ],
+      "name": "tem_papel",
+      "schema": "private",
+      "identity": "papeis text[]",
+      "definition": "CREATE OR REPLACE FUNCTION private.tem_papel(papeis text[])\n RETURNS boolean\n LANGUAGE sql\n STABLE\n SET search_path TO ''\nAS $function$\n  select coalesce(\n    ((select auth.jwt()) -> 'app_metadata' ->> 'papel') = any (papeis),\n    false\n  );\n$function$\n"
+    },
+    {
+      "acl": [
+        "postgres=X/postgres",
+        "authenticated=X/postgres",
+        "service_role=X/postgres"
+      ],
+      "name": "definir_atualizado_em",
+      "schema": "private",
+      "identity": "",
+      "definition": "CREATE OR REPLACE FUNCTION private.definir_atualizado_em()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO ''\nAS $function$\nbegin\n  new.atualizado_em := now();\n  return new;\nend;\n$function$\n"
+    },
+    {
+      "acl": [
+        "postgres=X/postgres",
+        "service_role=X/postgres"
+      ],
+      "name": "rls_auto_enable",
+      "schema": "public",
+      "identity": "",
+      "definition": "CREATE OR REPLACE FUNCTION public.rls_auto_enable()\n RETURNS event_trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog'\nAS $function$\nDECLARE\n  cmd record;\nBEGIN\n  FOR cmd IN\n    SELECT *\n    FROM pg_event_trigger_ddl_commands()\n    WHERE command_tag IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')\n      AND object_type IN ('table','partitioned table')\n  LOOP\n     IF cmd.schema_name IS NOT NULL AND cmd.schema_name IN ('public') AND cmd.schema_name NOT IN ('pg_catalog','information_schema') AND cmd.schema_name NOT LIKE 'pg_toast%' AND cmd.schema_name NOT LIKE 'pg_temp%' THEN\n      BEGIN\n        EXECUTE format('alter table if exists %s enable row level security', cmd.object_identity);\n        RAISE LOG 'rls_auto_enable: enabled RLS on %', cmd.object_identity;\n      EXCEPTION\n        WHEN OTHERS THEN\n          RAISE LOG 'rls_auto_enable: failed to enable RLS on %', cmd.object_identity;\n      END;\n     ELSE\n        RAISE LOG 'rls_auto_enable: skip % (either system schema or not in enforced list: %.)', cmd.object_identity, cmd.schema_name;\n     END IF;\n  END LOOP;\nEND;\n$function$\n"
+    },
+    {
+      "acl": [
+        "postgres=X/postgres",
+        "service_role=X/postgres"
+      ],
+      "name": "criar_perfil_novo_usuario",
+      "schema": "private",
+      "identity": "",
+      "definition": "CREATE OR REPLACE FUNCTION private.criar_perfil_novo_usuario()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO ''\nAS $function$\nbegin\n  insert into public.perfis (\n    id, nome, telefone, cpf, nascimento, genero, cep, cidade, uf,\n    notif_email, telefone_validado, termos_aceitos_em\n  )\n  values (\n    new.id,\n    coalesce(\n      nullif(trim(new.raw_user_meta_data ->> 'nome'), ''),\n      nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),\n      split_part(coalesce(new.email, 'usuario'), '@', 1)\n    ),\n    nullif(regexp_replace(coalesce(new.raw_user_meta_data ->> 'telefone', ''), '[^0-9]', '', 'g'), ''),\n    nullif(regexp_replace(coalesce(new.raw_user_meta_data ->> 'cpf', ''), '[^0-9]', '', 'g'), ''),\n    nullif(new.raw_user_meta_data ->> 'nascimento', '')::date,\n    nullif(new.raw_user_meta_data ->> 'genero', ''),\n    nullif(regexp_replace(coalesce(new.raw_user_meta_data ->> 'cep', ''), '[^0-9]', '', 'g'), ''),\n    nullif(trim(new.raw_user_meta_data ->> 'cidade'), ''),\n    nullif(upper(trim(new.raw_user_meta_data ->> 'uf')), ''),\n    coalesce((new.raw_user_meta_data ->> 'notif_email')::boolean, true),\n    false,\n    now()\n  )\n  on conflict (id) do nothing;\n  return new;\nend;\n$function$\n"
+    }
+  ],
+  "extensions": [
+    {
+      "name": "plpgsql",
+      "schema": "pg_catalog"
+    },
+    {
+      "name": "pgcrypto",
+      "schema": "extensions"
+    },
+    {
+      "name": "uuid-ossp",
+      "schema": "extensions"
+    },
+    {
+      "name": "pg_stat_statements",
+      "schema": "extensions"
+    },
+    {
+      "name": "supabase_vault",
+      "schema": "vault"
+    }
+  ],
+  "constraints": [
+    {
+      "name": "midias_denuncia_denuncia_id_caminho_storage_key",
+      "type": "u",
+      "table": "midias_denuncia",
+      "definition": "UNIQUE (denuncia_id, caminho_storage)"
+    },
+    {
+      "name": "midias_denuncia_denuncia_id_fkey",
+      "type": "f",
+      "table": "midias_denuncia",
+      "definition": "FOREIGN KEY (denuncia_id) REFERENCES denuncias(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "midias_denuncia_enviado_por_fkey",
+      "type": "f",
+      "table": "midias_denuncia",
+      "definition": "FOREIGN KEY (enviado_por) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "validacoes_denuncia_resultado_check",
+      "type": "c",
+      "table": "validacoes_denuncia",
+      "definition": "CHECK ((resultado = ANY (ARRAY['valida'::text, 'invalida'::text, 'inconclusiva'::text])))"
+    },
+    {
+      "name": "perfis_nome_check",
+      "type": "c",
+      "table": "perfis",
+      "definition": "CHECK (((char_length(TRIM(BOTH FROM nome)) >= 2) AND (char_length(TRIM(BOTH FROM nome)) <= 150)))"
+    },
+    {
+      "name": "perfis_papel_check",
+      "type": "c",
+      "table": "perfis",
+      "definition": "CHECK ((papel = ANY (ARRAY['cidadao'::text, 'operador'::text, 'administrador'::text])))"
+    },
+    {
+      "name": "perfis_pkey",
+      "type": "p",
+      "table": "perfis",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "perfis_id_fkey",
+      "type": "f",
+      "table": "perfis",
+      "definition": "FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "denuncias_descricao_check",
+      "type": "c",
+      "table": "denuncias",
+      "definition": "CHECK (((char_length(TRIM(BOTH FROM descricao)) >= 20) AND (char_length(TRIM(BOTH FROM descricao)) <= 5000)))"
+    },
+    {
+      "name": "denuncias_latitude_check",
+      "type": "c",
+      "table": "denuncias",
+      "definition": "CHECK (((latitude >= ('-90'::integer)::numeric) AND (latitude <= (90)::numeric)))"
+    },
+    {
+      "name": "denuncias_longitude_check",
+      "type": "c",
+      "table": "denuncias",
+      "definition": "CHECK (((longitude >= ('-180'::integer)::numeric) AND (longitude <= (180)::numeric)))"
+    },
+    {
+      "name": "denuncias_estado_check",
+      "type": "c",
+      "table": "denuncias",
+      "definition": "CHECK ((estado ~ '^[A-Z]{2}$'::text))"
+    },
+    {
+      "name": "denuncias_status_check",
+      "type": "c",
+      "table": "denuncias",
+      "definition": "CHECK ((status = ANY (ARRAY['recebida'::text, 'em_analise'::text, 'validada'::text, 'rejeitada'::text, 'encaminhada'::text, 'resolvida'::text, 'arquivada'::text])))"
+    },
+    {
+      "name": "denuncias_prioridade_check",
+      "type": "c",
+      "table": "denuncias",
+      "definition": "CHECK ((prioridade = ANY (ARRAY['baixa'::text, 'media'::text, 'alta'::text, 'critica'::text])))"
+    },
+    {
+      "name": "denuncias_data_ocorrencia_check",
+      "type": "c",
+      "table": "denuncias",
+      "definition": "CHECK (((data_ocorrencia IS NULL) OR (data_ocorrencia <= now())))"
+    },
+    {
+      "name": "denuncias_pkey",
+      "type": "p",
+      "table": "denuncias",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "denuncias_denunciante_id_fkey",
+      "type": "f",
+      "table": "denuncias",
+      "definition": "FOREIGN KEY (denunciante_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "midias_denuncia_tipo_midia_check",
+      "type": "c",
+      "table": "midias_denuncia",
+      "definition": "CHECK ((tipo_midia = ANY (ARRAY['imagem'::text, 'video'::text, 'audio'::text, 'documento'::text])))"
+    },
+    {
+      "name": "midias_denuncia_tamanho_bytes_check",
+      "type": "c",
+      "table": "midias_denuncia",
+      "definition": "CHECK (((tamanho_bytes IS NULL) OR (tamanho_bytes > 0)))"
+    },
+    {
+      "name": "midias_denuncia_hash_sha256_check",
+      "type": "c",
+      "table": "midias_denuncia",
+      "definition": "CHECK (((hash_sha256 IS NULL) OR (hash_sha256 ~ '^[a-fA-F0-9]{64}$'::text)))"
+    },
+    {
+      "name": "midias_denuncia_metadados_check",
+      "type": "c",
+      "table": "midias_denuncia",
+      "definition": "CHECK ((jsonb_typeof(metadados) = 'object'::text))"
+    },
+    {
+      "name": "midias_denuncia_pkey",
+      "type": "p",
+      "table": "midias_denuncia",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "validacoes_denuncia_confianca_check",
+      "type": "c",
+      "table": "validacoes_denuncia",
+      "definition": "CHECK (((confianca >= (0)::numeric) AND (confianca <= (100)::numeric)))"
+    },
+    {
+      "name": "validacoes_denuncia_evidencias_check",
+      "type": "c",
+      "table": "validacoes_denuncia",
+      "definition": "CHECK ((jsonb_typeof(evidencias) = 'object'::text))"
+    },
+    {
+      "name": "validacoes_denuncia_pkey",
+      "type": "p",
+      "table": "validacoes_denuncia",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "validacoes_denuncia_denuncia_id_validador_id_key",
+      "type": "u",
+      "table": "validacoes_denuncia",
+      "definition": "UNIQUE (denuncia_id, validador_id)"
+    },
+    {
+      "name": "validacoes_denuncia_denuncia_id_fkey",
+      "type": "f",
+      "table": "validacoes_denuncia",
+      "definition": "FOREIGN KEY (denuncia_id) REFERENCES denuncias(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "validacoes_denuncia_validador_id_fkey",
+      "type": "f",
+      "table": "validacoes_denuncia",
+      "definition": "FOREIGN KEY (validador_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "historico_status_status_novo_check",
+      "type": "c",
+      "table": "historico_status",
+      "definition": "CHECK ((status_novo = ANY (ARRAY['recebida'::text, 'em_analise'::text, 'validada'::text, 'rejeitada'::text, 'encaminhada'::text, 'resolvida'::text, 'arquivada'::text])))"
+    },
+    {
+      "name": "historico_status_status_anterior_check",
+      "type": "c",
+      "table": "historico_status",
+      "definition": "CHECK (((status_anterior IS NULL) OR (status_anterior = ANY (ARRAY['recebida'::text, 'em_analise'::text, 'validada'::text, 'rejeitada'::text, 'encaminhada'::text, 'resolvida'::text, 'arquivada'::text]))))"
+    },
+    {
+      "name": "historico_status_pkey",
+      "type": "p",
+      "table": "historico_status",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "historico_status_denuncia_id_fkey",
+      "type": "f",
+      "table": "historico_status",
+      "definition": "FOREIGN KEY (denuncia_id) REFERENCES denuncias(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "historico_status_alterado_por_fkey",
+      "type": "f",
+      "table": "historico_status",
+      "definition": "FOREIGN KEY (alterado_por) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "atribuicoes_denuncia_check",
+      "type": "c",
+      "table": "atribuicoes_denuncia",
+      "definition": "CHECK (((ativa AND (encerrado_em IS NULL)) OR ((NOT ativa) AND (encerrado_em IS NOT NULL))))"
+    },
+    {
+      "name": "atribuicoes_denuncia_pkey",
+      "type": "p",
+      "table": "atribuicoes_denuncia",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "atribuicoes_denuncia_denuncia_id_fkey",
+      "type": "f",
+      "table": "atribuicoes_denuncia",
+      "definition": "FOREIGN KEY (denuncia_id) REFERENCES denuncias(id) ON DELETE CASCADE"
+    },
+    {
+      "name": "atribuicoes_denuncia_operador_id_fkey",
+      "type": "f",
+      "table": "atribuicoes_denuncia",
+      "definition": "FOREIGN KEY (operador_id) REFERENCES auth.users(id) ON DELETE RESTRICT"
+    },
+    {
+      "name": "atribuicoes_denuncia_atribuido_por_fkey",
+      "type": "f",
+      "table": "atribuicoes_denuncia",
+      "definition": "FOREIGN KEY (atribuido_por) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "tentativas_submissao_resultado_check",
+      "type": "c",
+      "table": "tentativas_submissao",
+      "definition": "CHECK ((resultado = ANY (ARRAY['aceita'::text, 'duplicada'::text, 'limite_excedido'::text, 'rejeitada'::text])))"
+    },
+    {
+      "name": "tentativas_submissao_pkey",
+      "type": "p",
+      "table": "tentativas_submissao",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "tentativas_submissao_usuario_id_fkey",
+      "type": "f",
+      "table": "tentativas_submissao",
+      "definition": "FOREIGN KEY (usuario_id) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "logs_auditoria_acao_check",
+      "type": "c",
+      "table": "logs_auditoria",
+      "definition": "CHECK ((acao = ANY (ARRAY['INSERT'::text, 'UPDATE'::text, 'DELETE'::text])))"
+    },
+    {
+      "name": "logs_auditoria_pkey",
+      "type": "p",
+      "table": "logs_auditoria",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "name": "logs_auditoria_ator_id_fkey",
+      "type": "f",
+      "table": "logs_auditoria",
+      "definition": "FOREIGN KEY (ator_id) REFERENCES auth.users(id) ON DELETE SET NULL"
+    },
+    {
+      "name": "perfis_cpf_key",
+      "type": "u",
+      "table": "perfis",
+      "definition": "UNIQUE (cpf)"
+    },
+    {
+      "name": "perfis_uf_formato",
+      "type": "c",
+      "table": "perfis",
+      "definition": "CHECK (((uf IS NULL) OR (uf ~ '^[A-Z]{2}$'::text)))"
+    }
+  ]
+}

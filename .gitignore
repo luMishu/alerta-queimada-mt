@@ -19,3 +19,7 @@ desktop.ini
 # Logs
 *.log
 
+# Estado local do Supabase e segredos de Edge Functions
+supabase/.branches/
+supabase/.temp/
+supabase/functions/.env

@@ -1,0 +1,99 @@
+import { InputError, MAX_TOTAL, PROTOCOL, validateReport, validateFiles } from './validation.mjs';
+
+// Injeção de dependências permite testar o mesmo handler publicado sem gravar dados reais.
+export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500','http://localhost:5500']}){
+  return async req=>{
+    const origin=req.headers.get('origin');
+    const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin',
+      'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info',
+      'Access-Control-Allow-Methods':'POST, OPTIONS'};
+    if(origin&&origins.includes(origin))headers['Access-Control-Allow-Origin']=origin;
+    const respond=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
+    if(origin&&!origins.includes(origin))return respond({error:'Origem não autorizada.'},403);
+    if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
+    if(req.method!=='POST')return respond({error:'Método não permitido.'},405);
+    const staged=[];let committed=false, attemptedCommit=false, reportId=null;
+    try{
+      const contentType=req.headers.get('content-type')||'';
+      const isQuery=contentType.startsWith('application/json');
+      if(!isQuery&&!contentType.startsWith('multipart/form-data'))throw new InputError('Formato de envio inválido.');
+      // O último endereço é acrescentado pelo proxy; usa limite global como defesa adicional.
+      const ip=(req.headers.get('x-forwarded-for')||'unknown').split(',').at(-1).trim();
+      const bytes=new TextEncoder().encode(secret+':'+ip);
+      const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+      const limit=async(key,max,seconds)=>{
+        const {data,error}=await admin.rpc('consumir_limite_denuncias',{p_chave:key,p_limite:max,p_segundos:seconds});
+        if(error)throw Error('rate_backend');
+        if(!data)throw new InputError('Muitas solicitações. Aguarde antes de tentar novamente.',429);
+      };
+      await limit(isQuery?'consulta-global':'envio-global',isQuery?500:500,isQuery?60:3600);
+      await limit((isQuery?'consulta:':'envio:')+digest,isQuery?30:10,isQuery?60:3600);
+      const max=isQuery?2048:MAX_TOTAL+65536;
+      if(Number(req.headers.get('content-length')||0)>max)throw new InputError('Envio acima do limite de tamanho.',413);
+      const reader=req.body?.getReader(), chunks=[];let total=0;
+      if(!reader)throw new InputError('Envio vazio.');
+      for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>max){await reader.cancel();throw new InputError('Envio acima do limite de tamanho.',413);}chunks.push(value);}
+      const body=new Blob(chunks,{type:contentType});
+      if(isQuery){
+        const data=JSON.parse(await body.text());
+        const protocol=String(data.protocolo||'').trim().toUpperCase();
+        if(!PROTOCOL.test(protocol))throw new InputError('Informe o protocolo completo recebido no envio.');
+        const {data:result,error}=await admin.rpc('consultar_denuncia_publica',{p_protocolo:protocol});
+        if(error)throw Error('query_backend');
+        return respond({denuncia:result});
+      }
+      const form=await new Response(body,{headers:{'Content-Type':contentType}}).formData();
+      const raw=JSON.parse(String(form.get('dados')||'null'));
+      const dados=validateReport(raw), key=String(form.get('chave')||'');
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key))throw new InputError('Identificador de envio inválido. Atualize a página.');
+      let userId=null,sessionId=null;
+      if(raw.vincular===true){
+        const token=(req.headers.get('authorization')||'').replace(/^Bearer /i,'');
+        if(!token)throw new InputError('Entre na sua conta antes de enviar.',401);
+        const {data,error}=await admin.auth.getUser(token);
+        if(error||!data.user?.email_confirmed_at)throw new InputError('Sua sessão expirou. Entre novamente.',401);
+        userId=data.user.id;
+        // Decodificar só depois de getUser validar a assinatura e a identidade.
+        const claims=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+        sessionId=claims.session_id;
+        const {data:valid,error:sessionError}=await admin.rpc('verificar_sessao_denuncia',{p_usuario:userId,p_sessao:sessionId});
+        if(sessionError)throw Error('session_backend');
+        if(!valid)throw new InputError('Sua sessão expirou ou a conta está inativa. Entre novamente.',401);
+        await limit('usuario:'+userId,10,3600);
+      }
+      const files=form.getAll('arquivos');
+      if(files.some(f=>typeof f==='string'))throw new InputError('Arquivo inválido.');
+      await validateFiles(files);
+      // Idempotência antes do upload evita reenviar anexos depois de uma resposta perdida.
+      const {data:existing,error:existingError}=await admin.from('denuncias').select('id,protocolo,denunciante_id').eq('chave_envio',key).maybeSingle();
+      if(existingError)throw Error('query_backend');
+      if(existing){if(existing.denunciante_id!==userId)throw new InputError('Identificador de envio inválido.',409);return respond({id:existing.id,protocolo:existing.protocolo});}
+      const id=crypto.randomUUID(), media=[];reportId=id;
+      for(const file of files){
+        const extension=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/quicktime':'mov'})[file.type];
+        const path=`${id}/${crypto.randomUUID()}.${extension}`;
+        const {error}=await admin.storage.from('denuncias').upload(path,file,{contentType:file.type,upsert:false});
+        if(error)throw Error('upload_backend');
+        staged.push(path);media.push({path,type:file.type,size:file.size,kind:file.type.startsWith('image/')?'imagem':'video'});
+      }
+      attemptedCommit=true;
+      const {data:result,error}=await admin.rpc('registrar_denuncia',{p_id:id,p_chave:key,p_usuario:userId,p_sessao:sessionId,p_dados:dados,p_midias:media});
+      if(error){if(error.message?.includes('Sessão inválida'))throw new InputError('Sua sessão expirou. Entre novamente.',401);throw Error('write_backend');}
+      committed=result.id===id;
+      // Uma resposta perdida pode ter ocorrido APÓS o commit. Só limpar anexos
+      // se o banco confirmar que o registro não existe; nunca apagar mídia válida.
+      if(!committed&&staged.length){
+        let safe=!attemptedCommit;
+        if(attemptedCommit){const {data,error:checkError}=await admin.from('denuncias').select('id').eq('id',reportId).maybeSingle();safe=!checkError&&!data;}
+        if(safe)await admin.storage.from('denuncias').remove(staged);
+      }
+      return respond(result);
+    }catch(error){
+      if(!committed&&staged.length)await admin.storage.from('denuncias').remove(staged);
+      if(error instanceof InputError)return respond({error:error.message},error.status);
+      if(error instanceof SyntaxError)return respond({error:'Dados de envio inválidos.'},400);
+      console.error('denuncias_request_failed'); // Nunca registrar descrição, contato, token ou anexos.
+      return respond({error:'Não foi possível concluir. Seus dados continuam no formulário; tente novamente.'},503);
+    }
+  };
+}

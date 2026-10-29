@@ -94,7 +94,7 @@ html[data-theme="dark"] .filter-tab.active{box-shadow:0 2px 8px rgba(0,0,0,.4)}
 
 .report-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
 
-.report-protocol{font-family:monospace;font-size:clamp(12px,1vw,13px);
+.report-protocol{overflow-wrap:anywhere;font-family:monospace;font-size:clamp(12px,1vw,13px);
   font-weight:700;color:var(--orange);background:var(--orange-soft);
   padding:3px 9px;border-radius:6px;border:1px solid color-mix(in srgb,var(--orange) 22%,transparent)}
 

@@ -1,3 +1,8 @@
+(async function () {
+try { await AQ.authReady; } catch (error) {
+  const box = document.createElement("p"); box.setAttribute("role", "alert");
+  box.textContent = AQ.auth.message(error); document.body.prepend(box); return;
+}
 lucide.createIcons();
 
 /* ============== UTILS ============== */
@@ -19,16 +24,9 @@ menuBtn.addEventListener("click", () => {
 
 /* ============== SESSÃO DO ADMIN ============== */
 /* O avatar/menu vem de js/user-menu.js — nada de #navUserSlot aqui. */
-const admin = JSON.parse(localStorage.getItem("admin") || "null");
-
-if(!admin){
-  setTimeout(() => { window.location.href = "login.html"; }, 200);
-}
-
-/* Fallback só para não quebrar a renderização no instante anterior
-   ao redirecionamento acima. */
-const adminAtual = admin || { id:"u4", nome:"Administrador",
-  email:"admin@alertaqueimada.mt.gov.br", perfil:"admin" };
+const admin = AQ.auth.current;
+if(!admin || admin.perfil!=='admin') return;
+const adminAtual=admin;
 
 lucide.createIcons();
 
@@ -45,79 +43,7 @@ const SEV_LABEL = { "pequeno":"Pequeno", "medio":"Médio", "grande":"Grande", "m
 const PERFIL_LABEL = { admin:"Administrador", bombeiro:"Bombeiro", cidadao:"Cidadão" };
 const PERFIL_CLS = { admin:"badge-admin", bombeiro:"badge-bombeiro", cidadao:"badge-cidadao" };
 
-/* ============== DADOS ============== */
-let reports = JSON.parse(localStorage.getItem("reports") || "[]");
-let citizens = JSON.parse(localStorage.getItem("users") || "[]").map(c => ({
-  ...c,
-  id: c.id || "c_" + Math.random().toString(36).slice(2, 10),
-  perfil: "cidadao",
-  ativo: c.ativo !== false,
-  criadoEm: c.criadoEm || c.createdAt || Date.now()
-}));
-
-// Usuários internos (persistidos)
-let internalUsers = JSON.parse(localStorage.getItem("internal_users") || "null");
-if(!internalUsers){
-  internalUsers = [
-    { id:"u1", nome:"Sgt. Oliveira", email:"oliveira@bombeiros.mt.gov.br", perfil:"bombeiro", ativo:true, criadoEm:Date.now()-1000*60*60*24*30 },
-    { id:"u2", nome:"Cb. Souza",     email:"souza@bombeiros.mt.gov.br",    perfil:"bombeiro", ativo:true, criadoEm:Date.now()-1000*60*60*24*20 },
-    { id:"u3", nome:"Ten. Martins",  email:"martins@bombeiros.mt.gov.br",  perfil:"bombeiro", ativo:true, criadoEm:Date.now()-1000*60*60*24*15 },
-    { id:"u4", nome:"Administrador", email:"admin@alertaqueimada.mt.gov.br", perfil:"admin",  ativo:true, criadoEm:Date.now()-1000*60*60*24*60 }
-  ];
-  localStorage.setItem("internal_users", JSON.stringify(internalUsers));
-}
-
-let logs = JSON.parse(localStorage.getItem("audit_logs") || "[]");
-
-/* ============== PERSISTÊNCIA ============== */
-function saveInternalUsers(){ localStorage.setItem("internal_users", JSON.stringify(internalUsers)); }
-function saveCitizens(){ localStorage.setItem("users", JSON.stringify(citizens)); }
-function saveLogs(){ localStorage.setItem("audit_logs", JSON.stringify(logs)); }
-function saveReports(){ localStorage.setItem("reports", JSON.stringify(reports)); }
-
-const MAX_LOGS = 500;   // o localStorage não é infinito
-
-function pushLog(acao, detalhe){
-  logs.push({
-    quando: Date.now(),
-    usuario: adminAtual.email,
-    acao,
-    detalhe
-  });
-  /* Mantém só os 500 registros mais recentes */
-  if(logs.length > MAX_LOGS){
-    logs.splice(0, logs.length - MAX_LOGS);
-  }
-  saveLogs();
-  renderLogs();
-}
-
-/* ============== SEEDS ============== */
-if(reports.length === 0){
-  const now = Date.now();
-  reports = [
-    {protocolo:"QMD-2026-A1B2C3",status:"pendente",criadaEm:now-1000*60*30,tipo:"queimada",gravidade:"grande",descricao:"Fumaça densa em área de mata.",endereco:{tipoVia:"rodovia",nomeVia:"BR-163",numeroOuKm:"km 42",bairro:"Zona Rural",municipio:"Sinop",pontoReferencia:null,coordenadas:{latitude:-11.86,longitude:-55.50}},riscoAVida:false,acesso:"moderado",historico:[{status:"pendente",data:now-1000*60*30,nota:"Denúncia registrada no sistema."}]},
-    {protocolo:"QMD-2026-D4E5F6",status:"analise",criadaEm:now-1000*60*120,tipo:"fumaca",gravidade:"medio",descricao:"Fumaça em terreno baldio ao lado de casas.",endereco:{tipoVia:"rua",nomeVia:"Rua das Palmeiras",numeroOuKm:"120",bairro:"Centro",municipio:"Cuiabá",pontoReferencia:"Próximo à praça",coordenadas:null},riscoAVida:true,acesso:"facil",historico:[{status:"pendente",data:now-1000*60*120,nota:"Denúncia registrada."},{status:"analise",data:now-1000*60*60,nota:"Equipe verificando informações."}]},
-    {protocolo:"QMD-2026-G7H8I9",status:"em_andamento",criadaEm:now-1000*60*60*6,tipo:"queimada",gravidade:"muito-grande",descricao:"Fogo em área de cerrado com propagação rápida.",endereco:{tipoVia:"estrada",nomeVia:"MT-251",numeroOuKm:"km 15",bairro:"Zona Rural",municipio:"Chapada dos Guimarães",pontoReferencia:null,coordenadas:null},riscoAVida:true,acesso:"dificil",historico:[{status:"pendente",data:now-1000*60*60*6,nota:"Denúncia registrada."},{status:"analise",data:now-1000*60*60*4,nota:"Confirmada gravidade."},{status:"em_andamento",data:now-1000*60*60*2,nota:"Equipe Bravo designada."}]},
-    {protocolo:"QMD-2026-J1K2L3",status:"concluida",criadaEm:now-1000*60*60*24,tipo:"fogo-controlado",gravidade:"pequeno",descricao:"Fogueira controlada em propriedade rural.",endereco:{tipoVia:"zona-rural",nomeVia:"Fazenda São João",numeroOuKm:"s/n",bairro:"Zona Rural",municipio:"Rondonópolis",pontoReferencia:null,coordenadas:null},riscoAVida:false,acesso:"facil",historico:[{status:"pendente",data:now-1000*60*60*24,nota:"Denúncia registrada."},{status:"concluida",data:now-1000*60*60*20,nota:"Ocorrência encerrada sem risco."}]},
-    {protocolo:"QMD-2026-M4N5O6",status:"concluida",criadaEm:now-1000*60*60*24*2,tipo:"queimada",gravidade:"medio",descricao:"Queimada em pasto próximo a estrada vicinal.",endereco:{tipoVia:"estrada",nomeVia:"Vicinal 12",numeroOuKm:"km 3",bairro:"Zona Rural",municipio:"Cuiabá",pontoReferencia:null,coordenadas:null},riscoAVida:false,acesso:"moderado",historico:[{status:"pendente",data:now-1000*60*60*24*2,nota:"Denúncia registrada."},{status:"concluida",data:now-1000*60*60*24,nota:"Fogo extinto pela equipe."}]},
-    {protocolo:"QMD-2026-P7Q8R9",status:"pendente",criadaEm:now-1000*60*60*24*3,tipo:"fumaca",gravidade:"grande",descricao:"Coluna de fumaça visível de longe.",endereco:{tipoVia:"rodovia",nomeVia:"BR-163",numeroOuKm:"km 580",bairro:"Zona Rural",municipio:"Sinop",pontoReferencia:null,coordenadas:null},riscoAVida:false,acesso:"moderado",historico:[{status:"pendente",data:now-1000*60*60*24*3,nota:"Denúncia registrada."}]},
-    {protocolo:"QMD-2026-S1T2U3",status:"invalida",criadaEm:now-1000*60*60*24*4,tipo:"queimada",gravidade:"pequeno",descricao:"Denúncia duplicada.",endereco:{tipoVia:"rua",nomeVia:"Rua X",numeroOuKm:"100",bairro:"Centro",municipio:"Várzea Grande",pontoReferencia:null,coordenadas:null},riscoAVida:false,acesso:"facil",historico:[{status:"pendente",data:now-1000*60*60*24*4,nota:"Denúncia registrada."},{status:"invalida",data:now-1000*60*60*24*4+1000*60*30,nota:"Duplicata da QMD-2026-M4N5O6."}]}
-  ];
-  saveReports();
-}
-
-if(logs.length === 0){
-  const now = Date.now();
-  logs = [
-    { quando: now-1000*60*5,   usuario:"oliveira@bombeiros.mt.gov.br",       acao:"Atualizou status",        detalhe:"QMD-2026-G7H8I9 → Em andamento" },
-    { quando: now-1000*60*45,  usuario:"souza@bombeiros.mt.gov.br",          acao:"Validou denúncia",        detalhe:"QMD-2026-D4E5F6" },
-    { quando: now-1000*60*60*2,usuario:"admin@alertaqueimada.mt.gov.br",     acao:"Cadastrou usuário interno", detalhe:"martins@bombeiros.mt.gov.br" },
-    { quando: now-1000*60*60*6,usuario:"oliveira@bombeiros.mt.gov.br",       acao:"Encerrou ocorrência",     detalhe:"QMD-2026-J1K2L3" },
-    { quando: now-1000*60*60*24,usuario:"admin@alertaqueimada.mt.gov.br",    acao:"Exportou relatório",      detalhe:"Relatório mensal consolidado" }
-  ];
-  saveLogs();
-}
+let reports=[],citizens=[],internalUsers=[],logs=[];
 
 /* ============== FORMAT ============== */
 function fmtDate(ts){
@@ -227,7 +153,10 @@ function openOccDetails(protocol){
         </div>`).join("")}
     </div>
   `;
-  occModalOverlay.classList.add("open");
+  AQ.operations.mountMedia(occModalBody,r,showToast);
+  AQ.operations.mountEmails(occModalBody,r);
+  AQ.operations.mountStatus(occModalBody,r,async()=>{await reloadAdmin();closeOccModal();},showToast);
+  occModalOverlay.classList.add("open" );
   document.body.style.overflow = "hidden";
   lucide.createIcons();
 }
@@ -326,20 +255,10 @@ document.getElementById("userStatusFilter").addEventListener("change", (e) => {
 function findUser(id){
   return allUsers().find(u => u.id === id);
 }
-function updateUser(id, updates){
-  const idxI = internalUsers.findIndex(u => u.id === id);
-  if(idxI >= 0){
-    internalUsers[idxI] = { ...internalUsers[idxI], ...updates };
-    saveInternalUsers();
-    return internalUsers[idxI];
-  }
-  const idxC = citizens.findIndex(u => u.id === id);
-  if(idxC >= 0){
-    citizens[idxC] = { ...citizens[idxC], ...updates };
-    saveCitizens();
-    return citizens[idxC];
-  }
-  return null;
+async function updateUser(id,updates){
+  const current=findUser(id);if(!current)throw Error('Usuário não encontrado.');
+  await AQ.operations.updateUser(id,{...current,...updates});
+  await reloadAdmin();
 }
 
 /* ============== MODAL EDITAR USUÁRIO ============== */
@@ -385,45 +304,14 @@ document.getElementById("userModalClose").addEventListener("click", closeUserMod
 document.getElementById("userModalCancel").addEventListener("click", closeUserModal);
 userModalOverlay.addEventListener("click", (e) => { if(e.target === userModalOverlay) closeUserModal(); });
 
-document.getElementById("userModalSave").addEventListener("click", () => {
-  if(!editingUserId) return;
-  const nome = editUserName.value.trim();
-  const email = editUserEmail.value.trim().toLowerCase();
-
-  if(nome.length < 3){ showToast("Nome deve ter pelo menos 3 caracteres."); editUserName.focus(); return; }
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ showToast("Informe um e-mail válido."); editUserEmail.focus(); return; }
-
-  // Evita duplicidade de e-mail
-  const dup = allUsers().find(u => u.email === email && u.id !== editingUserId);
-  if(dup){ showToast("Já existe outro usuário com esse e-mail."); return; }
-
-  const original = findUser(editingUserId);
-  const isSelf = original?.email === adminAtual.email;
-
-  const updates = {
-    nome,
-    email,
-    perfil: isSelf ? original.perfil : editUserPerfil.value,
-    ativo: isSelf ? original.ativo : (editUserStatus.value === "ativo")
-  };
-
-  const updated = updateUser(editingUserId, updates);
-  if(updated){
-    // Se editou a si mesmo, atualiza o admin logado
-    if(isSelf){
-      const newAdmin = { ...adminAtual, nome: updates.nome, email: updates.email };
-      localStorage.setItem("admin", JSON.stringify(newAdmin));
-      /* O header é do user-menu.js: pedimos a ele para se redesenhar
-         em vez de mexer no DOM do chip (que não existe mais aqui). */
-      const btnNome = document.querySelector(".aq-btn-name");
-      if(btnNome) btnNome.textContent = (updates.nome || "Conta").split(" ")[0];
-    }
-    pushLog("Editou usuário", `${email} (${PERFIL_LABEL[updates.perfil]})`);
-    showToast("Usuário atualizado com sucesso.");
-  }
-  closeUserModal();
-  renderStats();
-  renderUsers();
+document.getElementById('userModalSave').addEventListener('click',async()=>{
+  if(!editingUserId)return;const button=document.getElementById('userModalSave');if(button.disabled)return;
+  const original=findUser(editingUserId),nome=editUserName.value.trim();
+  if(nome.length<3){showToast('Nome deve ter pelo menos 3 caracteres.');return;}
+  button.disabled=true;
+  try{await updateUser(editingUserId,{nome,perfil:original.id===adminAtual.id?original.perfil:editUserPerfil.value,ativo:original.id===adminAtual.id?original.ativo:editUserStatus.value==='ativo'});closeUserModal();showToast('Usuário atualizado no banco. Alterações de acesso exigem novo login.');}
+  catch(error){showToast(error.message);}
+  finally{button.disabled=false;}
 });
 
 /* ============== CONFIRM DIALOG ============== */
@@ -455,9 +343,11 @@ function closeConfirm(){
 }
 confirmCancel.addEventListener("click", closeConfirm);
 confirmOverlay.addEventListener("click", (e) => { if(e.target === confirmOverlay) closeConfirm(); });
-confirmOk.addEventListener("click", () => {
-  if(typeof confirmAction === "function") confirmAction();
-  closeConfirm();
+confirmOk.addEventListener("click", async () => {
+  if(confirmOk.disabled)return;confirmOk.disabled=true;
+  try{if(typeof confirmAction === 'function')await confirmAction();closeConfirm();}
+  catch(error){showToast(error.message);}
+  finally{confirmOk.disabled=false;}
 });
 
 /* ============== TOGGLE USER ATIVO/INATIVO ============== */
@@ -476,9 +366,9 @@ function confirmToggleUser(id){
       title: "Desativar usuário?",
       message: `"${u.nome}" perderá acesso ao sistema até ser reativado. Você pode reverter isso a qualquer momento.`,
       okLabel: "Desativar",
-      onOk: () => {
-        updateUser(id, { ativo: false });
-        pushLog("Desativou usuário", u.email);
+      onOk: async () => {
+        await updateUser(id, { ativo: false });
+
         showToast("Usuário desativado.");
         renderStats();
         renderUsers();
@@ -491,9 +381,9 @@ function confirmToggleUser(id){
       title: "Reativar usuário?",
       message: `"${u.nome}" voltará a ter acesso ao sistema com as mesmas permissões.`,
       okLabel: "Reativar",
-      onOk: () => {
-        updateUser(id, { ativo: true });
-        pushLog("Reativou usuário", u.email);
+      onOk: async () => {
+        await updateUser(id, { ativo: true });
+
         showToast("Usuário reativado.");
         renderStats();
         renderUsers();
@@ -515,7 +405,7 @@ function renderLogs(){
   body.innerHTML = arr.map(l => `
     <tr>
       <td><span class="td-sub">${fmtDate(l.quando)}</span></td>
-      <td>${AQ.esc(l.usuario)}</td>
+      <td>${AQ.esc(findUser(l.usuario)?.email || l.usuario)}</td>
       <td><span class="td-title">${AQ.esc(l.acao)}</span></td>
       <td><span class="td-sub">${AQ.esc(l.detalhe) || "—"}</span></td>
     </tr>`).join("");
@@ -534,6 +424,7 @@ function chartColors(){
 }
 
 function renderCharts(){
+  if(!window.Chart)return;
   const c = chartColors();
 
   const counts = {};
@@ -597,18 +488,6 @@ function updateChartColors(){ if(statusChart || cityChart) renderCharts(); }
 const MT_CENTER = { lat: -12.64, lng: -55.42 };
 const MT_ZOOM = 6;
 
-const MT_CITIES_COORDS = {
-  "Cuiabá":{lat:-15.60,lng:-56.10}, "Várzea Grande":{lat:-15.65,lng:-56.13},
-  "Rondonópolis":{lat:-16.47,lng:-54.63}, "Sinop":{lat:-11.86,lng:-55.50},
-  "Tangará da Serra":{lat:-14.62,lng:-57.49}, "Cáceres":{lat:-16.07,lng:-57.68},
-  "Sorriso":{lat:-12.54,lng:-55.71}, "Lucas do Rio Verde":{lat:-13.05,lng:-55.91},
-  "Barra do Garças":{lat:-15.89,lng:-52.26}, "Primavera do Leste":{lat:-15.55,lng:-54.28},
-  "Alta Floresta":{lat:-9.87,lng:-56.08}, "Colíder":{lat:-10.81,lng:-55.45},
-  "Juína":{lat:-11.42,lng:-58.76}, "Pontes e Lacerda":{lat:-15.22,lng:-59.33},
-  "Nova Mutum":{lat:-13.83,lng:-56.07}, "Campo Verde":{lat:-15.54,lng:-55.16},
-  "Confresa":{lat:-10.64,lng:-51.57}, "Água Boa":{lat:-14.05,lng:-52.16},
-  "Chapada dos Guimarães":{lat:-15.46,lng:-55.75}
-};
 
 const SEV_WEIGHT = { "pequeno":0.5, "medio":1, "grande":1.6, "muito-grande":2.2 };
 
@@ -639,30 +518,12 @@ function initHeatMapAdmin(){
 }
 
 function getPointsFromReportsAdmin(rep){
-  const pts = [];
-  rep.forEach(r => {
-    let coords = null;
-    if(r.endereco?.coordenadas?.latitude != null) coords = r.endereco.coordenadas;
-    else if(r.endereco?.municipio && MT_CITIES_COORDS[r.endereco.municipio]){
-      const b = MT_CITIES_COORDS[r.endereco.municipio];
-      const j = AQ.seededOffset(r.protocolo || r.id, 0.09);
-      coords = {
-        latitude: b.lat + j.dx,
-        longitude: b.lng + j.dy
-      };
-    }
-    if(coords){
-      pts.push({
-        r,
-        latLng: new google.maps.LatLng(coords.latitude, coords.longitude),
-        weight: SEV_WEIGHT[r.gravidade] || 1
-      });
-    }
-  });
-  return pts;
+  return AQ.operations.mapPoints(rep).map(p=>({r:p.r,
+    latLng:new google.maps.LatLng(p.latitude,p.longitude),weight:SEV_WEIGHT[p.r.gravidade]||1}));
 }
 
 function updateHeatMapAdmin(){
+  document.getElementById("mapCount").textContent=AQ.operations.mapSummary(reports.length,AQ.operations.mapPoints(reports).length);
   if(!heatMap || !heatMapLayer) return;
   const pts = getPointsFromReportsAdmin(reports);
 
@@ -697,9 +558,6 @@ function updateHeatMapAdmin(){
     heatMap.setCenter(MT_CENTER); heatMap.setZoom(MT_ZOOM);
   }
 
-  const n = pts.length;
-  document.getElementById("mapCount").innerHTML =
-    `<i data-lucide="circle-dot"></i> ${n} denúncia${n!==1?"s":""} plotada${n!==1?"s":""}`;
   lucide.createIcons();
 }
 
@@ -753,12 +611,20 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ============== INIT ============== */
-renderStats();
-renderOcc();
-renderUsers();
-renderLogs();
-renderCharts();
+const refreshButton=document.createElement('button');refreshButton.className='btn btn-outline';refreshButton.type='button';refreshButton.textContent='Atualizar painel';
+document.getElementById('exportBtn').before(refreshButton);
+let loadingAdmin=false;
+async function reloadAdmin(){
+  if(loadingAdmin)return;loadingAdmin=true;refreshButton.disabled=true;
+  try{const [rows,users,audit]=await Promise.all([AQ.operations.list(),AQ.operations.users(),AQ.operations.logs()]);reports=rows;citizens=users.filter(u=>u.perfil==='cidadao');internalUsers=users.filter(u=>u.perfil!=='cidadao');logs=audit;renderStats();renderOcc();renderUsers();renderLogs();renderCharts();updateHeatMapAdmin();}
+  catch(error){showToast(error.message);}
+  finally{loadingAdmin=false;refreshButton.disabled=false;}
+}
+refreshButton.onclick=reloadAdmin;
+await reloadAdmin();
+setInterval(()=>{if(!document.hidden)reloadAdmin();},60000);
 window.addEventListener("resize", () => {
   if(statusChart) statusChart.resize();
   if(cityChart) cityChart.resize();
 });
+})();

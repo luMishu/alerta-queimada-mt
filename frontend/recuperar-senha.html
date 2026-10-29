@@ -8,8 +8,9 @@
 
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="account-utils.js"></script>
-  <script src="sms-verify.js"></script>
-  <script src="rate-limit.js"></script>
+  <script src="vendor/supabase-2.118.0.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="auth-client.js"></script>
   <script src="session-guard.js"></script>
   <script src="theme.js"></script>
 
@@ -59,7 +60,7 @@
 
         <h1 class="auth-title" id="authTitle">Recuperar senha</h1>
         <p class="auth-subtitle" id="authSubtitle">
-          Informe seu e-mail ou celular cadastrado para receber um código de verificação.
+          Informe seu e-mail cadastrado para receber um código de verificação.
         </p>
 
         <!-- Indicador de etapas -->
@@ -78,38 +79,20 @@
           <div class="verify-choice">
             <p class="verify-choice-title">
               <i data-lucide="shield-check"></i>
-              Como quer receber o código?
+              Recuperar por e-mail
             </p>
             <p class="verify-choice-sub">
-              Escolha por onde prefere ser verificado — enviamos um código de 6 dígitos.
+              Enviaremos um código de 6 dígitos para o e-mail cadastrado.
             </p>
 
-            <div class="verify-options" id="metodoGroup">
-              <button type="button" class="verify-option active" data-value="email">
-                <span class="vo-icon"><i data-lucide="mail"></i></span>
-                <span class="vo-body">
-                  <strong>Por e-mail</strong>
-                  <small>Código na sua caixa de entrada.</small>
-                </span>
-                <span class="vo-check"><i data-lucide="check"></i></span>
-              </button>
-
-              <button type="button" class="verify-option" data-value="sms">
-                <span class="vo-icon"><i data-lucide="smartphone"></i></span>
-                <span class="vo-body">
-                  <strong>Por SMS</strong>
-                  <small>Código no seu celular.</small>
-                </span>
-                <span class="vo-check"><i data-lucide="check"></i></span>
-              </button>
-            </div>
+            <p>A recuperação será enviada para o e-mail cadastrado.</p>
           </div>
 
           <!-- Campo de e-mail -->
           <div class="field" id="recEmailField">
             <label for="recEmail">E-mail cadastrado <span class="req">*</span></label>
             <input id="recEmail" type="email" placeholder="seu@email.com" autocomplete="email" />
-            <p class="field-error-msg" id="recEmailError">E-mail inválido ou não cadastrado.</p>
+            <p class="field-error-msg" id="recEmailError">Informe um e-mail válido.</p>
           </div>
 
           <!-- Campo de telefone -->
@@ -138,16 +121,6 @@
               Enviamos um código de <strong>6 dígitos</strong> para
               <strong id="codeDestinoLabel">seu contato</strong>.
               Ele vale por 5 minutos.
-            </span>
-          </div>
-
-          <!-- MOCK: mostra o código na tela (remover quando houver back-end) -->
-          <div class="mock-box" id="recoverMockBox" style="display:none">
-            <i data-lucide="flask-conical"></i>
-            <span>
-              <strong>Ambiente de demonstração —</strong> nenhum código é enviado de verdade.
-              Seu código é <strong class="mock-code" id="recoverMockCode">------</strong>
-              (também aparece no console).
             </span>
           </div>
 
@@ -190,7 +163,7 @@
             <label for="recNewPass">Nova senha <span class="req">*</span></label>
             <div class="password-wrap">
               <input id="recNewPass" type="password" minlength="8"
-                     placeholder="Mínimo 8 caracteres" autocomplete="new-password" />
+                     placeholder="Mínimo de 8 caracteres" autocomplete="new-password" />
               <button type="button" class="toggle-pass" data-target="recNewPass" aria-label="Mostrar senha">
                 <i data-lucide="eye"></i>
               </button>

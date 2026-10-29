@@ -1,3 +1,8 @@
+(async function () {
+try { await AQ.authReady; } catch (error) {
+  const box = document.createElement("p"); box.setAttribute("role", "alert");
+  box.textContent = AQ.auth.message(error); document.body.prepend(box); return;
+}
     lucide.createIcons();
 
 /* ====================== UTILS ====================== */
@@ -21,7 +26,7 @@ menuBtn.addEventListener("click", () => {
 /* ====================== USER ====================== */
 /* O avatar e o menu do usuário são montados por js/user-menu.js —
    esta página não mexe mais em #navUserSlot (evita chip duplicado). */
-const currentUser = JSON.parse(localStorage.getItem("user") || "null");
+const currentUser = AQ.auth.current;
 
 if(!currentUser){
   // Sem login → redireciona
@@ -51,17 +56,11 @@ const TYPE_LABEL = {
 };
 
 /* ====================== DATA ====================== */
-function loadReports(){
-  const all = JSON.parse(localStorage.getItem("reports") || "[]");
-  // Só denúncias do usuário logado
-  return all
-    .filter(r => r.userEmail === currentUser?.email)
-    .sort((a,b) => b.criadaEm - a.criadaEm);
-}
+async function loadReports(){ return AQ.reports.mine(); }
 
 const FILTER_KEY = "minhas_filtro";
 let currentFilter = localStorage.getItem(FILTER_KEY) || "all";
-let reports = loadReports();
+let reports = [];
 
 /* ====================== RENDER ====================== */
 function fmtDate(ts){
@@ -189,6 +188,7 @@ function openDetails(protocol){
     </div>
   `;
   modalOverlay.classList.add("open");
+  AQ.reports.mountMedia(modalBody,r.arquivos,showToast);
   document.body.style.overflow = "hidden";
   lucide.createIcons();
 }
@@ -224,6 +224,18 @@ document.querySelectorAll("#filterTabs .filter-tab").forEach(tab => {
 })();
 
 /* ====================== INIT ====================== */
-updateStats();
-renderList();
+const reloadBtn=document.createElement('button');reloadBtn.type='button';reloadBtn.className='btn btn-outline btn-sm';reloadBtn.textContent='Atualizar denúncias';
+document.getElementById('reportList').before(reloadBtn);
+let loading=false;
+async function refreshReports(){
+  if(loading||!currentUser)return;loading=true;reloadBtn.disabled=true;reloadBtn.textContent='Carregando denúncias...';
+  try{reports=await loadReports();updateStats();renderList();reloadBtn.textContent='Atualizar denúncias';}
+  catch(error){showToast(error.message);reloadBtn.textContent='Tentar carregar novamente';}
+  finally{loading=false;reloadBtn.disabled=false;}
+}
+reloadBtn.onclick=refreshReports;
+await refreshReports();
+setInterval(()=>{if(!document.hidden)refreshReports();},60000);
 lucide.createIcons();
+
+})();

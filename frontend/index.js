@@ -1,3 +1,8 @@
+(async function () {
+try { await AQ.authReady; } catch (error) {
+  const box = document.createElement("p"); box.setAttribute("role", "alert");
+  box.textContent = AQ.auth.message(error); document.body.prepend(box); return;
+}
     lucide.createIcons();
 
 const htmlEl      = document.documentElement;
@@ -126,3 +131,5 @@ if(panelLink){
   });
    
 }
+
+})();

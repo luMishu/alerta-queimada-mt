@@ -1,3 +1,8 @@
+(async function () {
+try { await AQ.authReady; } catch (error) {
+  const box = document.createElement("p"); box.setAttribute("role", "alert");
+  box.textContent = AQ.auth.message(error); document.body.prepend(box); return;
+}
     lucide.createIcons();
 
 /* ============ UTILS ============ */
@@ -50,39 +55,7 @@ function fmtDate(ts){
          " às " + d.toLocaleTimeString("pt-BR", { hour:"2-digit", minute:"2-digit" });
 }
 
-/* ============ MOCK CONSULTA (substitui por API no backend) ============ */
-async function consultarProtocolo(protocolo){
-  // Em produção: fetch(`/api/public/denuncias/${protocolo}`)
-  // Aqui: leitura do localStorage + simulação de latência
-  await new Promise(r => setTimeout(r, 500));
-
-  const reports = JSON.parse(localStorage.getItem("reports") || "[]");
-  const found = reports.find(r => 
-    (r.protocolo || "").toUpperCase() === protocolo.toUpperCase()
-  );
-
-  if(!found) return null;
-
-  // ⚠️ Mascaramento de dados sensíveis (LGPD + segurança)
-  // A consulta pública NÃO expõe coordenadas exatas, mídia, contato.
-  return {
-    protocolo: found.protocolo,
-    status: found.status,
-    criadaEm: found.criadaEm,
-    tipo: found.tipo,
-    gravidade: found.gravidade,
-    descricao: found.descricao,
-    // Localização aproximada (só município + bairro)
-    local: found.endereco ? {
-      municipio: found.endereco.municipio || "—",
-      bairro: found.endereco.bairro || "—"
-    } : null,
-    historico: (Array.isArray(found.historico) && found.historico.length)
-      ? found.historico
-      : [{ status: found.status || "pendente", data: found.criadaEm,
-           nota: "Denúncia registrada no sistema e aguardando triagem." }]
-  };
-}
+async function consultarProtocolo(protocolo){ return AQ.reports.lookup(protocolo); }
 
 /* ============ RATE LIMIT LOCAL ============ */
 const RL_KEY = "consulta_rl";
@@ -113,8 +86,8 @@ function limparRateLimit(){
 }
 
 /* ============ VALIDAÇÃO DE PROTOCOLO ============ */
-// Aceita: QMD-2026-A1B2C3, QMD-2026-000101, GMS: 2026 000123, etc.
-const PROTOCOL_REGEX = /^[A-Z]{3}[-\s:]?\d{4}[-\s:]?[A-Z0-9]{4,8}$/i;
+// Protocolo emitido pelo servidor com sufixo aleatório de 128 bits.
+const PROTOCOL_REGEX = /^QMD-\d{4}-[A-F0-9]{32}$/i;
 
 function normalizeProtocol(str){
   return str.trim().toUpperCase()
@@ -180,7 +153,7 @@ searchForm.addEventListener("submit", async (e) => {
   const normalized = normalizeProtocol(raw);
   if(!PROTOCOL_REGEX.test(normalized)){
     protocolField.classList.add("error");
-    protocolError.textContent = "Protocolo inválido. Use o formato QMD-AAAA-XXXXXX.";
+    protocolError.textContent = "Informe o protocolo completo recebido no envio.";
     registrarFalha();
     return;
   }
@@ -209,7 +182,7 @@ searchForm.addEventListener("submit", async (e) => {
       resultBlock.scrollIntoView({ behavior:"smooth", block:"start" });
     }
   } catch(err) {
-    showToast("Erro ao consultar. Tente novamente.");
+    showToast(err.message || "Erro ao consultar. Tente novamente.");
   } finally {
     submitBtn.disabled = false;
     submitBtn.innerHTML = originalHTML;
@@ -232,7 +205,6 @@ function renderResult(data){
   const tipo = TYPE_LABEL[data.tipo] || "—";
   const gravidade = SEV_MAP[data.gravidade] || "—";
   const municipio = data.local?.municipio || "—";
-  const bairro = data.local?.bairro || "—";
 
   document.getElementById("rInfoGrid").innerHTML = `
     <div class="info-item">
@@ -247,13 +219,9 @@ function renderResult(data){
       <div class="label">Município</div>
       <div class="value">${AQ.esc(municipio)}</div>
     </div>
-    <div class="info-item">
-      <div class="label">Bairro / região</div>
-      <div class="value">${AQ.esc(bairro)}</div>
-    </div>
     <div class="info-item" style="grid-column:1/-1">
-      <div class="label">Descrição registrada</div>
-      <div class="value" style="font-weight:500;line-height:1.55">${AQ.esc(data.descricao) || "—"}</div>
+      <div class="label">Privacidade</div>
+      <div class="value" style="font-weight:500;line-height:1.55">Descrição, endereço exato e anexos ficam restritos à equipe responsável e ao titular, quando a denúncia é vinculada à conta.</div>
     </div>
   `;
 
@@ -289,3 +257,5 @@ if(prefill){
   protocolInput.value = prefill.toUpperCase();
   setTimeout(() => searchForm.dispatchEvent(new Event("submit")), 400);
 }
+
+})();

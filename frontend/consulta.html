@@ -8,6 +8,10 @@
 
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="account-utils.js"></script>
+  <script src="vendor/supabase-2.118.0.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="auth-client.js"></script>
+  <script src="reports-client.js"></script>
   <script src="session-guard.js"></script>
   <script src="theme.js"></script>
   <script src="user-menu.js"></script>
@@ -60,7 +64,7 @@
       <div class="search-card">
         <div class="icon-top"><i data-lucide="search"></i></div>
         <h2>Consultar por protocolo</h2>
-        <p class="hint">O protocolo tem o formato <strong>QMD-AAAA-XXXXXX</strong></p>
+        <p class="hint">Cole o <strong>protocolo completo</strong> recebido ao registrar a denúncia</p>
 
         <form id="searchForm" novalidate>
           <div class="field" id="protocolField">
@@ -69,15 +73,15 @@
               <input
                 id="protocolInput"
                 type="text"
-                placeholder="QMD-2026-A1B2C3"
+                placeholder="Cole aqui seu protocolo QMD"
                 autocomplete="off"
                 spellcheck="false"
-                maxlength="20"
+                maxlength="41"
               />
               <i data-lucide="hash" class="input-icon"></i>
             </div>
             <p class="field-error-msg" id="protocolError">
-              Digite um protocolo válido no formato QMD-AAAA-XXXXXX.
+              Informe o protocolo completo recebido no envio.
             </p>
           </div>
 

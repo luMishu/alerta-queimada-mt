@@ -1,103 +1,29 @@
-/* ==========================================================
-   GUARDA DE SESSÃO ATIVA — Alerta Queimada MT
-   ----------------------------------------------------------
-   Problema que este arquivo resolve:
-   Quando um admin desativa um usuário (cidadão, bombeiro ou
-   admin) no painel-admin, a sessão desse usuário em outra aba
-   continuava "logada" até ele recarregar a página ou tentar
-   logar de novo.
-
-   O que este script faz, sem mexer na estrutura do projeto:
-   1) Ao carregar qualquer página que o incluir, revalida o
-      usuário da sessão (localStorage "user"/"operador"/"admin")
-      contra a lista "oficial" (localStorage "users" ou
-      "internal_users").
-   2) Fica escutando o evento "storage", que o navegador dispara
-      automaticamente em TODAS as outras abas/janelas da mesma
-      origem sempre que o admin altera o localStorage. Isso faz
-      a sessão cair na hora, sem precisar de F5.
-   3) Como reforço (alguns navegadores/abas não disparam
-      "storage" em certos cenários), revalida a cada 5s.
-
-   Basta incluir:
-     <script src="session-guard.js"></script>
-   antes do script principal de cada página protegida.
-   ========================================================== */
+/* Verifica a identidade no servidor antes de executar páginas protegidas. */
 (function () {
-  "use strict";
-
-  // Cada "papel" de sessão e a lista onde ele deve ser conferido
-  const ROLES = {
-    user:     "users",           // cidadão
-    operador: "internal_users",  // bombeiro
-    admin:    "internal_users"   // administrador
-  };
-
-  function safeParse(json) {
-    try { return JSON.parse(json); } catch (e) { return null; }
-  }
-
-  function getActiveRole() {
-    // Descobre qual papel está logado nesta aba (o app só usa um por vez)
-    for (const role of Object.keys(ROLES)) {
-      if (localStorage.getItem(role)) return role;
+  'use strict';
+  const page = location.pathname.split('/').pop();
+  const roles = { 'minhas-denuncias.html': ['cidadao'], 'painel-admin.html': ['admin'], 'painel-bombeiro.html': ['bombeiro', 'admin'] };
+  AQ.authReady = AQ.auth.refresh().then(profile => {
+    if (roles[page] && (!profile || !roles[page].includes(profile.perfil))) {
+      location.replace('login.html?motivo=expirado');
+      throw Error('Entre com uma conta autorizada para acessar esta página.');
     }
-    return null;
-  }
-
-  // Retorna true se a sessão continua válida, false se deve ser encerrada
-  function sessionIsValid(role) {
-    const current = safeParse(localStorage.getItem(role) || "null");
-    if (!current) return true;                    // nada pra validar
-
-    const list = safeParse(localStorage.getItem(ROLES[role]) || "[]") || [];
-    if (!list.length) return true;                // lista ainda não existe
-
-    /* Procura primeiro pelo id; se a sessão não tiver id (contas antigas,
-       contas de demonstração), cai para o e-mail. Sem os dois, não há como
-       validar — mantém a sessão. */
-    let fresh = null;
-    if (current.id) {
-      fresh = list.find(function (u) { return u.id === current.id; }) || null;
-    }
-    if (!fresh && current.email) {
-      const alvo = String(current.email).toLowerCase();
-      fresh = list.find(function (u) { return (u.email || "").toLowerCase() === alvo; }) || null;
-    }
-    if (!fresh && !current.id && !current.email) return true;
-
-    /* Usuário removido da lista OU marcado como inativo -> sessão inválida */
-    if (!fresh || fresh.ativo === false) return false;
-    return true;
-  }
-
-
-  function endSession(motivo) {
-    ["user", "operador", "admin"].forEach(function (k) {
-      localStorage.removeItem(k);
-    });
-    // Evita loop de redirecionamento se já estivermos no login
-    if (!/login\.html$/i.test(window.location.pathname)) {
-      window.location.href = "login.html?motivo=" + encodeURIComponent(motivo);
-    }
-  }
-
-  function checkNow() {
-    const role = getActiveRole();
-    if (!role) return;
-    if (!sessionIsValid(role)) endSession("desativado");
-  }
-
-  // 1) Checagem imediata ao carregar a página
-  checkNow();
-
-  // 2) Checagem em tempo real quando outra aba altera as listas de usuários
-  window.addEventListener("storage", function (e) {
-    if (e.key === "users" || e.key === "internal_users" || e.key === null) {
-      checkNow();
-    }
+    return profile;
   });
-
-  // 3) Reforço periódico
-  setInterval(checkNow, 5000);
+  // Evita rejeição não tratada enquanto os scripts do body ainda carregam.
+  AQ.authReady.catch(() => {});
+  if (roles[page]) {
+    let checking = false;
+    const check = async () => {
+      if (checking || document.hidden) return;
+      checking = true;
+      try {
+        const profile = await AQ.auth.refresh();
+        if (!profile || !roles[page].includes(profile.perfil)) location.replace('login.html?motivo=expirado');
+      } catch (_) { location.replace('login.html?motivo=expirado'); }
+      finally { checking = false; }
+    };
+    setInterval(check, 60000);
+    document.addEventListener('visibilitychange', check);
+  }
 })();

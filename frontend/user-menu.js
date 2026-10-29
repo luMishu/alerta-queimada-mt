@@ -273,38 +273,17 @@
   }
 
   function getSession() {
-    for (const role of ["admin", "operador", "user"]) {
-      const raw = localStorage.getItem(role);
-      if (!raw) continue;
-      try {
-        const data = JSON.parse(raw);
-        if (data) return { role: role, data: data };
-      } catch (e) { /* ignora */ }
-    }
-    return null;
+    const data = AQ.auth.current;
+    if (!data) return null;
+    return { role: data.perfil === 'admin' ? 'admin' : data.perfil === 'bombeiro' ? 'operador' : 'user', data: data };
   }
 
   function persist(role, data) {
-    localStorage.setItem(role, JSON.stringify(data));
-
-    const listKey = ROLE_INFO[role].lista;
-    const list = AQ.readList(listKey);
-
-    /* Procura por id e, se não houver id (contas antigas/mock), por e-mail */
-    let i = data.id ? list.findIndex(function (u) { return u.id === data.id; }) : -1;
-    if (i < 0 && data.email) {
-      const alvo = String(data.email).toLowerCase();
-      i = list.findIndex(function (u) { return (u.email || "").toLowerCase() === alvo; });
-    }
-
-    if (i >= 0) {
-      list[i] = Object.assign({}, list[i], data);
-    } else {
-      /* Não está na lista oficial (conta de demonstração, por exemplo):
-         entra agora, para que o painel-admin também a enxergue. */
-      list.push(Object.assign({ id: data.id || ("x_" + Math.random().toString(36).slice(2, 10)) }, data));
-    }
-    AQ.saveList(listKey, list);
+    // A foto continua sendo uma preferência local do protótipo. CPF, data de
+    // nascimento e endereço não são duplicados nas listas locais de usuários.
+    if (AQ.auth.current) AQ.auth.current.avatarDataUrl = data.avatarDataUrl || '';
+    localStorage.setItem(role, JSON.stringify({ id:data.id, nome:data.nome,
+      email:data.email, perfil:data.perfil, ativo:data.ativo }));
   }
 
 
@@ -691,6 +670,7 @@
     /* Salvar dados/endereço/preferências */
     q("#aqSave").addEventListener("click", function () { salvarDados(overlay); });
 
+    ['#p_email','#p_cpf','#p_nasc','#p_log','#p_num','#p_comp','#p_bairro','#p_notifSMS','#p_anonimo'].forEach(sel => { const input = q(sel); if (input) { input.disabled = true; input.title = 'Alteração indisponível neste momento.'; } });
     /* Alterar senha */
     q("#aqSavePass").addEventListener("click", function () { salvarSenha(overlay); });
 
@@ -708,7 +688,7 @@
     }
   }
 
-  function salvarDados(overlay) {
+  async function salvarDados(overlay) {
     const q = function (sel) { return overlay.querySelector(sel).value.trim(); };
     const u = session.data;
     let ok = true;
@@ -728,15 +708,15 @@
       else mark(overlay, "f_email", false);
     }
 
-    if (!AQ.isValidCPF(cpf)) { mark(overlay, "f_cpf", true, "CPF inválido."); ok = false; }
+    if (cpf && !AQ.isValidCPF(cpf)) { mark(overlay, "f_cpf", true, "CPF inválido."); ok = false; }
     else if (AQ.cpfEmUso(cpf, u.id)) { mark(overlay, "f_cpf", true, "Este CPF já está cadastrado."); ok = false; }
     else mark(overlay, "f_cpf", false);
 
     const nb = AQ.parseBirthDate(nasc);
-    if (!nb.ok || nb.idade < AQ.MIN_AGE) { mark(overlay, "f_nasc", true); ok = false; }
+    if (nasc && (!nb.ok || nb.idade < AQ.MIN_AGE)) { mark(overlay, "f_nasc", true); ok = false; }
     else mark(overlay, "f_nasc", false);
 
-    if (!AQ.isValidPhone(tel)) { mark(overlay, "f_tel", true); ok = false; }
+    if (tel && !AQ.isValidPhone(tel)) { mark(overlay, "f_tel", true); ok = false; }
     else mark(overlay, "f_tel", false);
 
     const cep = q("#p_cep");
@@ -777,45 +757,23 @@
       atualizadoEm: Date.now()
     });
 
-    persist(session.role, novo);
-    session.data = novo;
+    try { session.data = await AQ.auth.updateProfile(novo); }
+    catch (error) { toast(AQ.auth.message(error)); return; }
     AQ.log(novo.email, "Atualizou perfil", "Dados cadastrais alterados pelo próprio usuário");
     renderButton();
     toast("Perfil atualizado com sucesso!");
     closeModal();
   }
 
-  function salvarSenha(overlay) {
-    const atual = overlay.querySelector("#p_atual").value;
-    const nova = overlay.querySelector("#p_nova").value;
-    const conf = overlay.querySelector("#p_conf").value;
-    const u = session.data;
-    let ok = true;
-
-    if (!AQ.checkSenha(u, atual)) { mark(overlay, "f_atual", true); ok = false; }
-    else mark(overlay, "f_atual", false);
-
-    if (nova.length < 8) { mark(overlay, "f_nova", true); ok = false; }
-    else mark(overlay, "f_nova", false);
-
-    if (nova !== conf || !conf) { mark(overlay, "f_conf", true); ok = false; }
-    else mark(overlay, "f_conf", false);
-
-    if (!ok) { toast("Verifique os campos da senha."); return; }
-
-    const novo = Object.assign({}, u, {
-      senhaHash: AQ.hashSenha(nova),
-      senhaAtualizadaEm: Date.now()
-    });
-    persist(session.role, novo);
-    session.data = novo;
-    AQ.log(novo.email, "Alterou senha", "Troca de senha pelo próprio usuário");
-
-    overlay.querySelector("#p_atual").value = "";
-    overlay.querySelector("#p_nova").value = "";
-    overlay.querySelector("#p_conf").value = "";
-    overlay.querySelector("#p_forca").className = "aq-strength s0";
-    toast("Senha alterada com sucesso!");
+  async function salvarSenha(overlay) {
+    const atual = overlay.querySelector('#p_atual').value;
+    const nova = overlay.querySelector('#p_nova').value;
+    const conf = overlay.querySelector('#p_conf').value;
+    if (nova.length < 8 || nova !== conf) { toast('Informe uma senha de 8 caracteres e confirme.'); return; }
+    const button = overlay.querySelector('#aqSavePass'); button.disabled = true;
+    try { await AQ.auth.changePassword(atual, nova); overlay.querySelector('#p_atual').value = ''; overlay.querySelector('#p_nova').value = ''; overlay.querySelector('#p_conf').value = ''; toast('Senha alterada com sucesso!'); }
+    catch (error) { toast(AQ.auth.message(error)); }
+    finally { button.disabled = false; }
   }
 
   function atualizarAvatarModal() {
@@ -852,8 +810,8 @@
   }
 
   /* ====================== LOGOUT ====================== */
-  function logout() {
-    ["user", "operador", "admin"].forEach(function (k) { localStorage.removeItem(k); });
+  async function logout() {
+    try { await AQ.auth.logout(); } catch (error) { toast(AQ.auth.message(error)); return; }
     toast("Sessão encerrada.");
     setTimeout(function () { window.location.href = "login.html"; }, 700);
   }
@@ -957,7 +915,8 @@
     return null;
   }
 
-  function mount() {
+  async function mount() {
+    try { await AQ.authReady; } catch (_) { return; }
     session = getSession();
     if (!session || !session.data) return; // deslogado: mantém o header original
 

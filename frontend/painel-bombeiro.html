@@ -7,6 +7,11 @@
   <title>Painel Operacional — Alerta Queimada MT</title>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="account-utils.js"></script>
+  <script src="vendor/supabase-2.118.0.js"></script>
+  <script src="supabase-config.js"></script>
+  <script src="auth-client.js"></script>
+  <script src="reports-client.js"></script>
+  <script src="operations-client.js"></script>
   <script src="session-guard.js"></script>
   <script src="theme.js"></script>
   <script src="user-menu.js"></script>
@@ -18,6 +23,7 @@
     })();
   </script>
   <link rel="stylesheet" href="base.css" />
+  <link rel="stylesheet" href="operations.css" />
   <link rel="stylesheet" href="painel.css" />
   <link rel="stylesheet" href="acessibilidade.css" />
 <link rel="stylesheet" href="relatorios.css">
@@ -52,7 +58,7 @@
           <h1 class="page-title">Painel Operacional</h1>
           <p class="page-subtitle">Valide, priorize e encaminhe as denúncias de queimadas recebidas.</p>
         </div>
-        <button type="button" class="btn btn-outline" id="exportBtn">Exportar CSV</button>
+        <button type="button" class="btn btn-outline" id="exportBtn" disabled>Exportar CSV</button>
         <button class="btn btn-outline" id="refreshBtn">
           <i data-lucide="refresh-cw"></i> Atualizar
         </button>

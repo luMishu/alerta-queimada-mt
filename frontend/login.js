@@ -1,868 +1,114 @@
-lucide.createIcons();
-
-const htmlEl      = document.documentElement;
-const toast       = document.getElementById("toast");
-const mainNav     = document.getElementById("mainNav");
-const menuBtn     = document.getElementById("menuBtn");
-const authTitle   = document.getElementById("authTitle");
-const authSubtitle= document.getElementById("authSubtitle");
-const loginErrorBanner = document.getElementById("loginErrorBanner");
-const loginErrorText   = document.getElementById("loginErrorText");
-const inactiveModal    = document.getElementById("inactiveModal");
-const sessionEndedBanner = document.getElementById("sessionEndedBanner");
-
-function showToast(msg){
-  toast.textContent = msg;
-  toast.classList.add("show");
-  clearTimeout(window.toastTimer);
-  window.toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
-}
-function closeMenu(){
-  mainNav.classList.remove("open");
-  menuBtn.setAttribute("aria-expanded", "false");
-}
-menuBtn.addEventListener("click", () => {
-  const isOpen = mainNav.classList.toggle("open");
-  menuBtn.setAttribute("aria-expanded", isOpen ? "true" : "false");
-});
-mainNav.querySelectorAll("a").forEach(a => a.addEventListener("click", closeMenu));
-window.addEventListener("resize", () => { if(window.innerWidth > 800) closeMenu(); });
-
-/* ========== JÁ ESTÁ LOGADO? ========== */
-(function redirectIfAlreadyLoggedIn(){
-  const params = new URLSearchParams(window.location.search);
-  if(params.get("motivo")) return;
-  if(params.get("redirect") === "denuncia") return;
-
-  const ULTIMO = Number(sessionStorage.getItem("aq_redirect_ts") || 0);
-  const VOLTAS = Number(sessionStorage.getItem("aq_redirect_n") || 0);
-  if(Date.now() - ULTIMO < 3000){
-    if(VOLTAS >= 2){
-      console.warn("[login] loop de redirecionamento detectado — sessão limpa.");
-      ["user","operador","admin"].forEach(k => localStorage.removeItem(k));
-      sessionStorage.removeItem("aq_redirect_ts");
-      sessionStorage.removeItem("aq_redirect_n");
-      return;
-    }
-    sessionStorage.setItem("aq_redirect_n", String(VOLTAS + 1));
-  } else {
-    sessionStorage.setItem("aq_redirect_n", "0");
+/* Senhas e códigos são validados exclusivamente pelo Supabase Auth. */
+(async function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const validationError = message => Object.assign(new Error(message), { code: 'form_validation' });
+  const value = id => $(id).value.trim();
+  const toast = message => { $('toast').textContent = message; $('toast').classList.add('show'); clearTimeout(window.toastTimer); window.toastTimer = setTimeout(() => $('toast').classList.remove('show'), 6000); };
+  let step = 1, pendingEmail = '', pendingSignature = '', nextSend = 0, busy = false;
+  function go(n) {
+    step = n;
+    document.querySelectorAll('#signupForm .step-pane').forEach(p => p.classList.toggle('active', +p.dataset.step === n));
+    document.querySelectorAll('#signupSteps .step-dot').forEach(p => { p.classList.toggle('active', +p.dataset.step === n); p.classList.toggle('done', +p.dataset.step < n); });
   }
-
-  const admin    = JSON.parse(localStorage.getItem("admin") || "null");
-  const operador = JSON.parse(localStorage.getItem("operador") || "null");
-  const user     = JSON.parse(localStorage.getItem("user") || "null");
-
-  let destino = null;
-  if(admin)          destino = "painel-admin.html";
-  else if(operador)  destino = "painel-bombeiro.html";
-  else if(user)      destino = "minhas-denuncias.html";
-  if(!destino) return;
-
-  if(window.location.pathname.endsWith(destino)) return;
-
-  sessionStorage.setItem("aq_redirect_ts", String(Date.now()));
-  window.location.href = destino;
-})();
-
-/* ========== TRATA ?motivo=... ========== */
-(function handleMotivo(){
-  const params = new URLSearchParams(window.location.search);
-  const motivo = params.get("motivo");
-
-  if(!motivo) return;
-
-  const titleEl = document.getElementById("sessionEndedTitle");
-  const msgEl   = document.getElementById("sessionEndedMsg");
-
-  if(motivo === "desativado"){
-    titleEl.textContent = "Sua sessão foi encerrada";
-    msgEl.textContent   = "Sua conta foi desativada por um administrador. Contate o suporte para reativá-la.";
-  } else if(motivo === "expirado"){
-    titleEl.textContent = "Sessão expirada";
-    msgEl.textContent   = "Sua sessão ficou inativa por muito tempo. Entre novamente para continuar.";
-  } else if(motivo === "removido"){
-    titleEl.textContent = "Conta removida";
-    msgEl.textContent   = "Sua conta foi removida do sistema. Contate o suporte para mais informações.";
-  } else if(motivo === "senha-recuperada"){
-    titleEl.textContent = "Senha alterada com sucesso";
-    msgEl.textContent   = "Use sua nova senha para entrar. Se não foi você, contate o suporte imediatamente.";
-  } else if(motivo === "acompanhar"){
-    titleEl.textContent = "Entre para acompanhar sua denúncia";
-    msgEl.textContent   = "Seus dados foram salvos. Faça login e você voltará direto para o formulário, com tudo preenchido.";
-    sessionEndedBanner.classList.add("visible");
-    lucide.createIcons();
-    const novoParams = new URLSearchParams();
-    const redirect = params.get("redirect");
-    if(redirect) novoParams.set("redirect", redirect);
-    window.history.replaceState({}, "", "login.html" + (novoParams.toString() ? "?" + novoParams.toString() : ""));
-    return;
-  } else {
-    titleEl.textContent = "Sua sessão foi encerrada";
-    msgEl.textContent   = "Entre novamente para continuar.";
+  function tab(name) {
+    document.querySelectorAll('.auth-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    $('loginForm').classList.toggle('active', name === 'login'); $('signupForm').classList.toggle('active', name === 'signup');
+    $('authTitle').textContent = name === 'login' ? 'Bem-vindo de volta' : 'Criar conta';
+    $('authSubtitle').textContent = name === 'login' ? 'Entre para acompanhar suas denúncias.' : 'Confirme seu e-mail para ativar a conta.';
+    $('loginErrorBanner').classList.remove('visible');
   }
-
-  sessionEndedBanner.classList.add("visible");
-  lucide.createIcons();
-
-  const novoParams = new URLSearchParams();
-  const redirect = params.get("redirect");
-  if(redirect) novoParams.set("redirect", redirect);
-  window.history.replaceState({}, "", "login.html" + (novoParams.toString() ? "?" + novoParams.toString() : ""));
-})();
-
-document.getElementById("bannerClose").addEventListener("click", () => {
-  sessionEndedBanner.classList.remove("visible");
-});
-
-/* ========== TABS ========== */
-const tabs = document.querySelectorAll(".auth-tab");
-const forms = {
-  login: document.getElementById("loginForm"),
-  signup: document.getElementById("signupForm")
-};
-function switchTab(tabName){
-  tabs.forEach(t => t.classList.toggle("active", t.dataset.tab === tabName));
-  Object.entries(forms).forEach(([name, el]) => el.classList.toggle("active", name === tabName));
-
-  if(tabName === "login"){
-    authTitle.textContent = "Bem-vindo de volta";
-    authSubtitle.textContent = "Entre para acompanhar suas denúncias.";
-  } else {
-    authTitle.textContent = "Criar conta gratuita";
-    authSubtitle.textContent = "Leva menos de 1 minuto. Você poderá acompanhar suas denúncias.";
+  function destination(profile) {
+    if (new URLSearchParams(location.search).get('redirect') === 'denuncia') return 'denuncia.html';
+    return profile.perfil === 'admin' ? 'painel-admin.html' : profile.perfil === 'bombeiro' ? 'painel-bombeiro.html' : 'minhas-denuncias.html';
   }
-  loginErrorBanner.classList.remove("visible");
-  if(tabName === "signup" && typeof goToStep === "function") goToStep(1);
-}
-tabs.forEach(t => t.addEventListener("click", () => switchTab(t.dataset.tab)));
-document.getElementById("switchToLogin")?.addEventListener("click", (e) => {
-  e.preventDefault();
-  switchTab("login");
-});
-
-/* ========== TOGGLE SENHA ========== */
-document.querySelectorAll(".toggle-pass").forEach(btn => {
-  btn.addEventListener("click", () => {
-    const input = document.getElementById(btn.dataset.target);
-    const isPass = input.type === "password";
-    input.type = isPass ? "text" : "password";
-    const oldIcon = btn.querySelector("i, svg");
-    if(oldIcon) oldIcon.remove();
-    const newIcon = document.createElement("i");
-    newIcon.setAttribute("data-lucide", isPass ? "eye-off" : "eye");
-    btn.appendChild(newIcon);
-    lucide.createIcons();
-  });
-});
-
-/* ========== VALIDAÇÃO ========== */
-function markError(field){ field.classList.add("error"); }
-function clearError(field){ field.classList.remove("error"); }
-const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-document.querySelectorAll(".field input, .field select").forEach(input => {
-  input.addEventListener("input", () => {
-    clearError(input.closest(".field"));
-    loginErrorBanner.classList.remove("visible");
-  });
-});
-document.getElementById("signupTerms").addEventListener("change", () => {
-  const err = document.getElementById("signupTermsError");
-  if(err) err.style.display = "none";
-});
-
-/* ========== MOCK USUÁRIOS ========== */
-function ensureInternalUsers(){
-  let internalUsers = JSON.parse(localStorage.getItem("internal_users") || "null");
-  if(!internalUsers){
-    internalUsers = [
-      { id:"u1", nome:"Sgt. Oliveira", email:"oliveira@bombeiros.mt.gov.br", perfil:"bombeiro", ativo:true, criadoEm:Date.now()-1000*60*60*24*30 },
-      { id:"u2", nome:"Cb. Souza",     email:"souza@bombeiros.mt.gov.br",    perfil:"bombeiro", ativo:true, criadoEm:Date.now()-1000*60*60*24*20 },
-      { id:"u3", nome:"Ten. Martins",  email:"martins@bombeiros.mt.gov.br",  perfil:"bombeiro", ativo:true, criadoEm:Date.now()-1000*60*60*24*15 },
-      { id:"u4", nome:"Administrador", email:"admin@alertaqueimada.mt.gov.br", perfil:"admin", ativo:true, criadoEm:Date.now()-1000*60*60*24*60 }
-    ];
-    localStorage.setItem("internal_users", JSON.stringify(internalUsers));
+  async function run(action) {
+    if (busy) return;
+    busy = true;
+    document.querySelectorAll('#loginForm button, #signupForm button').forEach(b => b.disabled = true);
+    try { await AQ.authReady; await action(); }
+    catch (error) { toast(AQ.auth.message(error)); }
+    finally { busy = false; document.querySelectorAll('#loginForm button, #signupForm button').forEach(b => b.disabled = false); updateTimer(); }
   }
-  return internalUsers;
-}
-
-function findUserByEmail(email){
-  const normalized = email.trim().toLowerCase();
-
-  const citizens = JSON.parse(localStorage.getItem("users") || "[]");
-  const citizen = citizens.find(u => (u.email || "").toLowerCase() === normalized);
-  if(citizen){
-    return { ...citizen, perfil: citizen.perfil || "cidadao", _scope:"citizen" };
+  document.querySelectorAll('.auth-tab').forEach(t => t.addEventListener('click', () => tab(t.dataset.tab)));
+  $('switchToLogin')?.addEventListener('click', e => { e.preventDefault(); tab('login'); });
+  $('menuBtn').onclick = () => { const open = $('mainNav').classList.toggle('open'); $('menuBtn').setAttribute('aria-expanded', String(open)); };
+  $('bannerClose').onclick = () => $('sessionEndedBanner').classList.remove('visible');
+  document.querySelectorAll('.toggle-pass').forEach(b => b.onclick = () => { const input = $(b.dataset.target); input.type = input.type === 'password' ? 'text' : 'password'; });
+  const uf = $('signupUf'); uf.innerHTML = AQ.UFS.map(v => `<option${v === 'MT' ? ' selected' : ''}>${v}</option>`).join('');
+  AQ.prefillCidades?.(uf, $('signupCity'));
+  [['signupCpf', AQ.maskCPF], ['signupBirth', AQ.maskDate], ['signupPhone', AQ.maskPhone], ['signupCep', AQ.maskCEP]].forEach(([id, mask]) => AQ.bindMask($(id), mask));
+  $('phoneReq').hidden = true; $('signupPhoneHint').style.display = 'flex';
+  $('signupPass').oninput = () => { const r = AQ.passwordStrength($('signupPass').value); $('signupStrength').className = 'strength ' + r.cls; $('signupStrength').querySelector('.lbl').textContent = r.label; };
+  function validateData() {
+    const birth = AQ.parseBirthDate(value('signupBirth'));
+    if (value('signupName').split(/\s+/).length < 2) throw validationError('Informe seu nome e sobrenome.');
+    if (!AQ.isValidCPF(value('signupCpf'))) throw validationError('Informe um CPF válido.');
+    if (!birth.ok || birth.idade < AQ.MIN_AGE) throw validationError('Informe uma data válida. A idade mínima é 16 anos.');
+    if (value('signupPhone') && !AQ.isValidPhone(value('signupPhone'))) throw validationError('Informe um telefone válido ou deixe em branco.');
+    if (value('signupCep') && !AQ.isValidCEP(value('signupCep'))) throw validationError('Informe um CEP válido.');
+    if (!value('signupCity') || !AQ.UFS.includes(value('signupUf'))) throw validationError('Informe sua cidade e estado.');
   }
-
-  const internalUsers = ensureInternalUsers();
-  const internal = internalUsers.find(u => (u.email || "").toLowerCase() === normalized);
-  if(internal){
-    return { ...internal, _scope:"internal" };
+  function signupData() {
+    const [day, month, year] = value('signupBirth').split('/');
+    return { nome: value('signupName'), cpf: AQ.onlyDigits(value('signupCpf')), nascimento: `${year}-${month}-${day}`, telefone: AQ.onlyDigits(value('signupPhone')), genero: value('signupGender'), endereco: { cep: AQ.onlyDigits(value('signupCep')), cidade: value('signupCity'), uf: value('signupUf') }, notifEmail: $('signupNotif').checked, termosAceitosEm: new Date().toISOString() };
   }
-
-  return null;
-}
-
-/* ========== LOGIN ========== */
-document.getElementById("loginForm").addEventListener("submit", (e) => {
-  e.preventDefault();
-  loginErrorBanner.classList.remove("visible");
-
-  let ok = true;
-  const email = document.getElementById("loginEmail").value.trim();
-  const pass  = document.getElementById("loginPass").value;
-  const emailField = document.getElementById("loginEmailField");
-  const passField  = document.getElementById("loginPassField");
-
-  if(!emailRegex.test(email)){ markError(emailField); ok = false; } else clearError(emailField);
-  if(pass.length < 6){ markError(passField); ok = false; } else clearError(passField);
-  if(!ok){ showToast("Verifique os campos destacados."); return; }
-
-  const user = findUserByEmail(email);
-
-  if(!user){
-    loginErrorText.innerHTML = "E-mail não cadastrado. Verifique ou <a href='#' style='color:var(--orange);font-weight:700' onclick='event.preventDefault(); document.querySelector(\"[data-tab=signup]\").click();'>crie uma conta</a>.";
-    loginErrorBanner.classList.add("visible");
-    showToast("E-mail não cadastrado.");
-    return;
+  function validateAccess() {
+    if (!AQ.isValidEmail(value('signupEmail'))) throw validationError('Informe um e-mail válido.');
+    if ($('signupPass').value.length < 8) throw validationError('A senha precisa ter pelo menos 8 caracteres.');
+    if ($('signupPass').value !== $('signupPass2').value) throw validationError('As senhas não conferem.');
+    if (!$('signupTerms').checked) throw validationError('Aceite os termos para continuar.');
   }
-
-  if(user.ativo === false){
-    openInactiveModal(user);
-    return;
+  $('signupNext').onclick = () => { try { validateData(); go(2); } catch(e) { toast(e.message); } };
+  $('signupBack').onclick = () => go(1);
+  $('signupBack2').onclick = () => go(2);
+  function updateTimer() {
+    const remaining = Math.max(0, Math.ceil((nextSend - Date.now()) / 1000));
+    $('smsResend').disabled = busy || remaining > 0;
+    $('smsResend').textContent = remaining ? `Reenviar em ${remaining}s` : 'Reenviar código';
+    $('smsTimer').textContent = 'Código válido por 5 minutos. Confira também o spam.';
   }
-
-  if(!AQ.checkSenha(user, pass)){
-    loginErrorText.textContent = "Senha incorreta. Tente novamente.";
-    loginErrorBanner.classList.add("visible");
-    markError(passField);
-    showToast("Senha incorreta.");
-    return;
-  }
-
-  if(user.perfil === "admin"){
-    localStorage.setItem("admin", JSON.stringify(user));
-    localStorage.removeItem("user");
-    localStorage.removeItem("operador");
-  } else if(user.perfil === "bombeiro"){
-    localStorage.setItem("operador", JSON.stringify(user));
-    localStorage.removeItem("user");
-    localStorage.removeItem("admin");
-  } else {
-    localStorage.setItem("user", JSON.stringify(user));
-    localStorage.removeItem("admin");
-    localStorage.removeItem("operador");
-  }
-
-  showToast("Login realizado com sucesso!");
-
-  setTimeout(() => {
-    const params = new URLSearchParams(window.location.search);
-    if(params.get("redirect") === "denuncia"){
-      window.location.href = "denuncia.html";
-      return;
-    }
-    if(user.perfil === "admin")         window.location.href = "painel-admin.html";
-    else if(user.perfil === "bombeiro") window.location.href = "painel-bombeiro.html";
-    else                                window.location.href = "minhas-denuncias.html";
-  }, 700);
-});
-
-/* ========== MODAL INATIVO ========== */
-function openInactiveModal(user){
-  const title = inactiveModal.querySelector(".modal-title");
-  const msg   = inactiveModal.querySelector(".modal-msg");
-  title.textContent = "Conta desativada";
-  msg.innerHTML = `A conta <strong>${AQ.esc(user.email)}</strong> foi desativada por um administrador. Entre em contato com o suporte para reativá-la.`;
-  inactiveModal.classList.add("open");
-  document.body.style.overflow = "hidden";
-  lucide.createIcons();
-}
-function closeInactiveModal(){
-  inactiveModal.classList.remove("open");
-  document.body.style.overflow = "";
-}
-document.getElementById("inactiveClose").addEventListener("click", closeInactiveModal);
-inactiveModal.addEventListener("click", (e) => { if(e.target === inactiveModal) closeInactiveModal(); });
-
-/* ========== CADASTRO (3 ETAPAS) ========== */
-
-/* UF + cidades dinâmicas */
-(function fillUFs(){
-  const sel = document.getElementById("signupUf");
-  sel.innerHTML = AQ.UFS.map(uf =>
-    `<option value="${uf}"${uf === "MT" ? " selected" : ""}>${uf}</option>`
-  ).join("");
-
-  /* Liga a lista de cidades ao campo (se cidades.js estiver carregado) */
-  const inputCidade = document.getElementById("signupCity");
-  if(inputCidade && typeof AQ.prefillCidades === "function"){
-    AQ.prefillCidades(sel, inputCidade);
-  }
-})();
-
-/* Máscaras */
-AQ.bindMask(document.getElementById("signupCpf"),   AQ.maskCPF);
-AQ.bindMask(document.getElementById("signupBirth"), AQ.maskDate);
-AQ.bindMask(document.getElementById("signupPhone"), AQ.maskPhone);
-AQ.bindMask(document.getElementById("signupCep"),   AQ.maskCEP);
-
-/* Força da senha */
-const passInput = document.getElementById("signupPass");
-const strengthEl = document.getElementById("signupStrength");
-passInput.addEventListener("input", () => {
-  const r = AQ.passwordStrength(passInput.value);
-  strengthEl.className = "strength " + r.cls;
-  strengthEl.querySelector(".lbl").textContent =
-    passInput.value ? r.label : "Combine letras maiúsculas, números e símbolos";
-});
-
-/* ========== ESCOLHA DO MÉTODO DE VERIFICAÇÃO ========== */
-let metodoVerificacao = "email"; // "email" | "sms"
-
-document.querySelectorAll("#verifyMethodGroup .verify-option").forEach(opt => {
-  opt.addEventListener("click", () => {
-    const valor = opt.dataset.value;
-
-    /* Se escolher SMS sem ter telefone, bloqueia e avisa */
-    if(valor === "sms"){
-      const tel = document.getElementById("signupPhone").value.trim();
-      if(!AQ.isValidPhone(tel)){
-        document.getElementById("verifySmsWarning").style.display = "flex";
-        showToast("Informe um celular válido antes de escolher SMS.");
-        return;
-      }
-    }
-
-    document.getElementById("verifySmsWarning").style.display = "none";
-    document.querySelectorAll("#verifyMethodGroup .verify-option").forEach(o => o.classList.remove("active"));
-    opt.classList.add("active");
-    metodoVerificacao = valor;
-    atualizarPhoneRequired();
-  });
-});
-
-document.getElementById("goBackToPhone").addEventListener("click", () => {
-  goToStep(1);
-  document.getElementById("verifySmsWarning").style.display = "none";
-  setTimeout(() => document.getElementById("signupPhone").focus(), 300);
-});
-
-/* Atualiza o asterisco do campo de telefone conforme o método */
-function atualizarPhoneRequired(){
-  const req = document.getElementById("phoneReq");
-  const hint = document.getElementById("signupPhoneHint");
-  const phoneLabel = document.getElementById("signupPhone");
-  if(!req || !hint) return;
-
-  if(metodoVerificacao === "sms"){
-    req.style.display = "";
-    phoneLabel.setAttribute("required", "required");
-    hint.style.display = "none";
-  } else {
-    req.style.display = "none";
-    phoneLabel.removeAttribute("required");
-    hint.style.display = "flex";
-    /* Limpa erro se tinha ficado */
-    clearError(document.getElementById("signupPhoneField"));
-  }
-}
-atualizarPhoneRequired();
-
-/* ========== NAVEGAÇÃO ENTRE ETAPAS ========== */
-const signupForm = document.getElementById("signupForm");
-let etapaAtual = 1;
-function goToStep(n){
-  signupForm.querySelectorAll(".step-pane").forEach(p =>
-    p.classList.toggle("active", p.dataset.step === String(n))
-  );
-  signupForm.querySelectorAll(".step-dot").forEach(d => {
-    const dn = Number(d.dataset.step);
-    d.classList.toggle("active", dn === n);
-    d.classList.toggle("done", dn < n);
-  });
-  signupForm.querySelectorAll(".step-line").forEach((line, i) => {
-    line.classList.toggle("done", n > i + 1);
-  });
-  etapaAtual = n;
-  document.querySelector(".auth-card").scrollIntoView({ behavior:"smooth", block:"start" });
-}
-
-function setFieldMsg(fieldId, msg){
-  const field = document.getElementById(fieldId);
-  const p = field && field.querySelector(".field-error-msg");
-  if(p && msg) p.textContent = msg;
-}
-
-/* ========== VALIDAÇÃO ETAPA 1 ========== */
-function validarEtapa1(){
-  let ok = true;
-
-  const nome  = document.getElementById("signupName").value.trim();
-  const cpf   = document.getElementById("signupCpf").value;
-  const nasc  = document.getElementById("signupBirth").value;
-  const tel   = document.getElementById("signupPhone").value;
-  const cep   = document.getElementById("signupCep").value.trim();
-  const cidade= document.getElementById("signupCity").value.trim();
-
-  if(nome.split(/\s+/).filter(Boolean).length < 2){
-    setFieldMsg("signupNameField", "Informe seu nome e sobrenome.");
-    markError(document.getElementById("signupNameField")); ok = false;
-  } else clearError(document.getElementById("signupNameField"));
-
-  if(!AQ.isValidCPF(cpf)){
-    setFieldMsg("signupCpfField", "CPF inválido. Confira os números.");
-    markError(document.getElementById("signupCpfField")); ok = false;
-  } else if(AQ.cpfEmUso(cpf)){
-    setFieldMsg("signupCpfField", "Este CPF já possui cadastro.");
-    markError(document.getElementById("signupCpfField")); ok = false;
-  } else clearError(document.getElementById("signupCpfField"));
-
-  const nb = AQ.parseBirthDate(nasc);
-  if(!nb.ok){
-    const motivos = {
-      formato:"Use o formato dd/mm/aaaa.",
-      inexistente:"Esta data não existe.",
-      futuro:"A data não pode estar no futuro.",
-      antiga:"Data de nascimento inválida."
-    };
-    setFieldMsg("signupBirthField", motivos[nb.motivo] || "Data inválida.");
-    markError(document.getElementById("signupBirthField")); ok = false;
-  } else if(nb.idade < AQ.MIN_AGE){
-    setFieldMsg("signupBirthField", `É preciso ter ao menos ${AQ.MIN_AGE} anos para criar conta.`);
-    markError(document.getElementById("signupBirthField")); ok = false;
-  } else clearError(document.getElementById("signupBirthField"));
-
-  /* Telefone: obrigatório SOMENTE se método for SMS */
-  if(metodoVerificacao === "sms"){
-    if(!AQ.isValidPhone(tel)){
-      setFieldMsg("signupPhoneField", "Informe um número com DDD.");
-      markError(document.getElementById("signupPhoneField")); ok = false;
-    } else if(telefoneEmUso(tel)){
-      setFieldMsg("signupPhoneField", "Este celular já possui cadastro.");
-      markError(document.getElementById("signupPhoneField")); ok = false;
-    } else clearError(document.getElementById("signupPhoneField"));
-  } else {
-    /* Opcional, mas se preenchido, valida formato e unicidade */
-    if(tel && !AQ.isValidPhone(tel)){
-      setFieldMsg("signupPhoneField", "Número incompleto — ou deixe em branco.");
-      markError(document.getElementById("signupPhoneField")); ok = false;
-    } else if(tel && telefoneEmUso(tel)){
-      setFieldMsg("signupPhoneField", "Este celular já possui cadastro.");
-      markError(document.getElementById("signupPhoneField")); ok = false;
-    } else clearError(document.getElementById("signupPhoneField"));
-  }
-
-  if(cep && !AQ.isValidCEP(cep)){
-    markError(document.getElementById("signupCepField")); ok = false;
-  } else clearError(document.getElementById("signupCepField"));
-
-  if(cidade.length < 2){
-    markError(document.getElementById("signupCityField")); ok = false;
-  } else clearError(document.getElementById("signupCityField"));
-
-  return ok;
-}
-
-/* Verifica se telefone já existe em users ou internal_users */
-function telefoneEmUso(tel){
-  const alvo = AQ.onlyDigits(tel);
-  if(!alvo) return false;
-  return ["users", "internal_users"].some(k =>
-    AQ.readList(k).some(u => {
-      const userTel = AQ.onlyDigits(u.telefone || u.telefoneValidadoNumero || "");
-      return userTel && userTel === alvo;
-    })
-  );
-}
-
-document.getElementById("signupNext").addEventListener("click", () => {
-  if(!validarEtapa1()){
-    showToast("Verifique os campos destacados.");
-    const primeiro = signupForm.querySelector('.step-pane[data-step="1"] .field.error input, .step-pane[data-step="1"] .field.error select');
-    if(primeiro) primeiro.focus();
-    return;
-  }
-  goToStep(2);
-});
-
-document.getElementById("signupBack").addEventListener("click", () => goToStep(1));
-
-/* ========== VALIDAÇÃO ETAPA 2 ========== */
-function validarEtapa2(){
-  let ok = true;
-  const email = document.getElementById("signupEmail").value.trim();
-  const pass  = document.getElementById("signupPass").value;
-  const pass2 = document.getElementById("signupPass2").value;
-  const terms = document.getElementById("signupTerms").checked;
-
-  const emailField = document.getElementById("signupEmailField");
-  const passField  = document.getElementById("signupPassField");
-  const pass2Field = document.getElementById("signupPass2Field");
-  const termsError = document.getElementById("signupTermsError");
-
-  if(!AQ.isValidEmail(email)){ markError(emailField); ok = false; } else clearError(emailField);
-  if(pass.length < 8){ markError(passField); ok = false; } else clearError(passField);
-  if(pass !== pass2 || !pass2){ markError(pass2Field); ok = false; } else clearError(pass2Field);
-
-  if(!terms){ if(termsError) termsError.style.display = "block"; ok = false; }
-  else { if(termsError) termsError.style.display = "none"; }
-
-  if(!ok) return false;
-
-  const existing = findUserByEmail(email);
-  if(existing){
-    if(existing.ativo === false){
-      showToast("Este e-mail pertence a uma conta desativada.");
-      openInactiveModal(existing);
-      return false;
-    }
-    showToast("Este e-mail já está cadastrado. Faça login.");
-    switchTab("login");
-    document.getElementById("loginEmail").value = email;
-    return false;
-  }
-  return true;
-}
-
-/* ========== ETAPA 3 — VERIFICAÇÃO (e-mail ou SMS) ========== */
-const codeInput  = document.getElementById("signupCode");
-const codeField  = document.getElementById("signupCodeField");
-const codeErrMsg = document.getElementById("signupCodeError");
-const smsTimerEl = document.getElementById("smsTimer");
-const smsResend  = document.getElementById("smsResend");
-const verifyMockBox  = document.getElementById("verifyMockBox");
-const verifyMockCode = document.getElementById("verifyMockCode");
-const verifyDestinoLabel = document.getElementById("verifyDestinoLabel");
-let smsTicker = null;
-
-/* Estado do código por e-mail */
-let codigoEmail = "";
-let expiraEmailEm = 0;
-let tentativasEmail = 0;
-let ultimoEnvioEmail = 0;
-const CODIGO_TTL_MS = 5 * 60 * 1000;
-const MAX_TENT_EMAIL = 3;
-const COOLDOWN_EMAIL = 60 * 1000;
-
-codeInput.addEventListener("input", () => {
-  codeInput.value = codeInput.value.replace(/\D/g, "").slice(0, 6);
-  clearError(codeField);
-});
-
-function pintarStatusVerificacao(){
-  const el = smsTimerEl;
-  const resend = smsResend;
-  if(!el) return;
-
-  let restaMs, expirado, cooldownMs;
-
-  if(metodoVerificacao === "email"){
-    restaMs = Math.max(0, expiraEmailEm - Date.now());
-    expirado = restaMs <= 0;
-    cooldownMs = Math.max(0, COOLDOWN_EMAIL - (Date.now() - ultimoEnvioEmail));
-  } else {
-    const st = AQ.smsStatus();
-    restaMs = st.restaMs;
-    expirado = !st.ativo;
-    cooldownMs = st.podeReenviarEmMs;
-  }
-
-  if(expirado){
-    el.innerHTML = '<i data-lucide="clock-alert"></i> Código expirado';
-    el.classList.add("expirado");
-  } else {
-    el.innerHTML = '<i data-lucide="clock"></i> Expira em ' + fmtMMSS(restaMs);
-    el.classList.remove("expirado");
-  }
-
-  if(cooldownMs > 0){
-    resend.disabled = true;
-    resend.textContent = "Reenviar em " + Math.ceil(cooldownMs / 1000) + "s";
-  } else {
-    resend.disabled = false;
-    resend.textContent = "Reenviar código";
-  }
-
-  if(window.lucide) lucide.createIcons();
-}
-
-function iniciarTicker(){
-  clearInterval(smsTicker);
-  pintarStatusVerificacao();
-  smsTicker = setInterval(pintarStatusVerificacao, 1000);
-}
-function fmtMMSS(ms){
-  const total = Math.max(0, Math.ceil(ms / 1000));
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return m + ":" + (s < 10 ? "0" : "") + s;
-}
-
-function mostrarMock(codigo){
-  if(!verifyMockBox) return;
-  verifyMockCode.textContent = codigo || "------";
-  verifyMockBox.style.display = "flex";
-}
-
-/* ---- Enviar código (roteia por método) ---- */
-function enviarCodigo(reenvio){
-  if(metodoVerificacao === "email"){
-    return enviarCodigoEmail(reenvio);
-  } else {
-    return enviarCodigoSMS(reenvio);
-  }
-}
-
-function enviarCodigoEmail(reenvio){
-  const email = document.getElementById("signupEmail").value.trim();
-  const agora = Date.now();
-
-  if(!AQ.isValidEmail(email)){
-    showToast("Informe um e-mail válido.");
-    goToStep(2);
-    return false;
-  }
-
-  if(agora - ultimoEnvioEmail < COOLDOWN_EMAIL && reenvio){
-    const resta = Math.ceil((COOLDOWN_EMAIL - (agora - ultimoEnvioEmail)) / 1000);
-    showToast(`Aguarde ${resta}s para pedir um novo código.`);
-    return false;
-  }
-
-  /* ⚠️ MOCK: gera local. Em produção, o back-end manda o e-mail. */
-  codigoEmail = gerarCodigo6();
-  expiraEmailEm = agora + CODIGO_TTL_MS;
-  tentativasEmail = 0;
-  ultimoEnvioEmail = agora;
-
-  console.log(`[MOCK E-MAIL] Código para ${email}: ${codigoEmail} (válido por 5 min)`);
-  mostrarMock(codigoEmail);
-
-  verifyDestinoLabel.textContent = mascararEmail(email);
-  iniciarTicker();
-  return true;
-}
-
-function enviarCodigoSMS(reenvio){
-  const tel = document.getElementById("signupPhone").value.trim();
-
-  if(!AQ.isValidPhone(tel)){
-    showToast("Informe um celular válido para verificar por SMS.");
-    goToStep(1);
-    return false;
-  }
-
-  const r = AQ.smsStart(tel);
-  if(!r.ok){
-    if(r.erro === "cooldown"){ pintarStatusVerificacao(); showToast(r.mensagem); }
-    else { markError(document.getElementById("signupPhoneField")); goToStep(1); showToast(r.mensagem); }
-    return false;
-  }
-
-  verifyDestinoLabel.textContent = AQ.smsMascarar(tel);
-  mostrarMock(r.codigoMock);
-  iniciarTicker();
-  return true;
-}
-
-document.getElementById("signupSendCode").addEventListener("click", () => {
-  if(!validarEtapa1()){ goToStep(1); showToast("Revise os dados da etapa 1."); return; }
-  if(!validarEtapa2()){ showToast("Verifique os campos destacados."); return; }
-
-  /* Confere de novo se SMS foi escolhido sem telefone */
-  if(metodoVerificacao === "sms"){
-    const tel = document.getElementById("signupPhone").value.trim();
-    if(!AQ.isValidPhone(tel)){
-      document.getElementById("verifySmsWarning").style.display = "flex";
-      showToast("Cadastre um celular para verificar por SMS.");
-      return;
-    }
-  }
-
-  if(enviarCodigo(false)){
-    goToStep(3);
-    codeInput.value = "";
-    clearError(codeField);
-    setTimeout(() => codeInput.focus(), 250);
-    const via = metodoVerificacao === "email" ? "e-mail" : "SMS";
-    showToast(`Código enviado por ${via}.`);
-  }
-});
-
-smsResend.addEventListener("click", () => {
-  if(enviarCodigo(true)){
-    showToast("Novo código enviado.");
-  }
-});
-
-document.getElementById("signupBack2").addEventListener("click", () => {
-  goToStep(2);
-  clearInterval(smsTicker);
-});
-
-/* ---- Verificação do código ---- */
-function verificarCodigo(digitado){
-  if(metodoVerificacao === "email"){
-    return verificarCodigoEmail(digitado);
-  } else {
-    return verificarCodigoSMS(digitado);
-  }
-}
-
-function verificarCodigoEmail(digitado){
-  if(!codigoEmail){
-    return { ok: false, erro: "sem_codigo", mensagem: "Peça um código antes de verificar." };
-  }
-  if(Date.now() > expiraEmailEm){
-    codigoEmail = "";
-    return { ok: false, erro: "expirado", mensagem: "O código expirou. Peça um novo." };
-  }
-  if(tentativasEmail >= MAX_TENT_EMAIL){
-    return { ok: false, erro: "bloqueado", mensagem: "Muitas tentativas. Peça um novo código." };
-  }
-  if(digitado.length !== 6){
-    return { ok: false, erro: "formato", mensagem: "Digite os 6 dígitos do código." };
-  }
-  if(digitado !== codigoEmail){
-    tentativasEmail++;
-    const restantes = MAX_TENT_EMAIL - tentativasEmail;
-    if(restantes <= 0){
-      return { ok: false, erro: "bloqueado", mensagem: "Código incorreto. Limite atingido — peça um novo." };
-    }
-    return { ok: false, erro: "incorreto", mensagem: `Código incorreto. Restam ${restantes} tentativa${restantes === 1 ? "" : "s"}.` };
-  }
-  return { ok: true };
-}
-
-function verificarCodigoSMS(digitado){
-  return AQ.smsVerify(digitado);
-}
-
-/* ========== ENVIO FINAL ========== */
-signupForm.addEventListener("submit", (e) => {
-  e.preventDefault();
-
-  if(etapaAtual !== 3) return;
-
-  if(!validarEtapa1()){ goToStep(1); showToast("Revise os dados da etapa 1."); return; }
-  if(!validarEtapa2()){ goToStep(2); showToast("Revise os dados de acesso."); return; }
-
-  /* 1) Verifica o código */
-  const digitado = codeInput.value.replace(/\D/g, "");
-  const v = verificarCodigo(digitado);
-  if(!v.ok){
-    codeErrMsg.textContent = v.mensagem;
-    markError(codeField);
-    showToast(v.mensagem);
-    if(v.erro === "expirado" || v.erro === "bloqueado"){ pintarStatusVerificacao(); }
-    return;
-  }
-  clearError(codeField);
-
-  /* 2) Código OK → monta e salva o usuário */
-  const nascimento = document.getElementById("signupBirth").value.trim();
-  const telefone   = document.getElementById("signupPhone").value.trim();
-  const email      = document.getElementById("signupEmail").value.trim();
-  const pass       = document.getElementById("signupPass").value;
-
-  let newUser = {
-    id: "c_" + Math.random().toString(36).slice(2, 10),
-    nome: document.getElementById("signupName").value.trim(),
-    email,
-    cpf: document.getElementById("signupCpf").value.trim(),
-    nascimento,
-    idade: AQ.parseBirthDate(nascimento).idade,
-    telefone: telefone || "",
-    genero: document.getElementById("signupGender").value,
-    endereco: {
-      cep: document.getElementById("signupCep").value.trim(),
-      logradouro: "",
-      numero: "",
-      complemento: "",
-      bairro: "",
-      cidade: document.getElementById("signupCity").value.trim(),
-      uf: document.getElementById("signupUf").value
-    },
-    avatarDataUrl: "",
-    senhaHash: AQ.hashSenha(pass),
-    notifEmail: document.getElementById("signupNotif").checked,
-    notifSMS: metodoVerificacao === "sms",
-    anonimoPadrao: false,
-    perfil: "cidadao",
-    ativo: true,
-    metodoVerificacao: metodoVerificacao,
-    emailValidado: metodoVerificacao === "email",
-    telefoneValidado: metodoVerificacao === "sms",
-    termosAceitosEm: Date.now(),
-    criadoEm: Date.now(),
-    createdAt: Date.now()
-  };
-
-  if(metodoVerificacao === "email"){
-    newUser.emailValidadoEm = Date.now();
-  } else {
-    newUser = AQ.marcarTelefoneValidado(newUser, telefone);
-  }
-
-  const storedUsers = JSON.parse(localStorage.getItem("users") || "[]");
-  storedUsers.push(newUser);
-  localStorage.setItem("users", JSON.stringify(storedUsers));
-  localStorage.setItem("user", JSON.stringify(newUser));
-
-  AQ.smsClear();
-  clearInterval(smsTicker);
-  AQ.log(email, "Cadastrou conta",
-         `Novo cidadão cadastrado (verificação por ${metodoVerificacao === "email" ? "e-mail" : "SMS"})`);
-
-  showToast("Conta criada e verificada!");
-  setTimeout(() => {
-    const params = new URLSearchParams(window.location.search);
-    if(params.get("redirect") === "denuncia"){
-      window.location.href = "denuncia.html";
+  async function send(resend) {
+    validateData(); validateAccess();
+    const email = value('signupEmail').toLowerCase(), data = signupData();
+    const signature = JSON.stringify({ email, ...data, termosAceitosEm: undefined });
+    if (nextSend > Date.now()) throw validationError('Aguarde um minuto antes de solicitar outro código.');
+    if (resend || pendingEmail === email && pendingSignature === signature) {
+      if (pendingEmail !== email || pendingSignature !== signature) throw validationError('Os dados mudaram. Volte e envie o cadastro novamente.');
+      await AQ.auth.resendSignup(email);
     } else {
-      window.location.href = "minhas-denuncias.html";
+      await AQ.auth.signup(email, $('signupPass').value, data); pendingSignature = signature;
     }
-  }, 900);
-});
-
-/* ========== UTILS ========== */
-function gerarCodigo6(){
-  let c = "";
-  if(window.crypto && window.crypto.getRandomValues){
-    const buf = new Uint32Array(6);
-    window.crypto.getRandomValues(buf);
-    for(let i = 0; i < 6; i++) c += String(buf[i] % 10);
-  } else {
-    for(let i = 0; i < 6; i++) c += String(Math.floor(Math.random() * 10));
+    pendingEmail = email; nextSend = Date.now() + 60000;
+    $('verifyDestinoLabel').textContent = email; $('signupCode').value = ''; go(3); updateTimer();
+    toast('Código enviado. Confira seu e-mail e a pasta de spam.');
   }
-  return c;
-}
-function mascararEmail(email){
-  if(!email) return "seu e-mail";
-  const [nome, dominio] = String(email).split("@");
-  if(!dominio) return email;
-  const visivel = nome.slice(0, 2);
-  return visivel + "•".repeat(Math.max(1, nome.length - 2)) + "@" + dominio;
-}
-
-/* ========== DEMO ========== */
-document.querySelectorAll(".demo-item").forEach(item => {
-  item.addEventListener("click", () => {
-    switchTab("login");
-    document.getElementById("loginEmail").value = item.dataset.email;
-    document.getElementById("loginPass").value  = item.dataset.senha;
-    loginErrorBanner.classList.remove("visible");
-    document.getElementById("loginPassField").classList.remove("error");
-    document.getElementById("loginEmailField").classList.remove("error");
-    showToast("Credenciais preenchidas. Clique em Entrar.");
+  $('signupSendCode').onclick = () => run(() => send(false));
+  $('smsResend').onclick = () => run(() => send(true));
+  $('signupCode').oninput = () => $('signupCode').value = $('signupCode').value.replace(/\D/g, '').slice(0, 6);
+  $('signupForm').onsubmit = e => { e.preventDefault(); if (step !== 3) return; run(async () => {
+    if (!/^\d{6}$/.test(value('signupCode'))) throw validationError('Digite os 6 dígitos recebidos por e-mail.');
+    const profile = await AQ.auth.verifySignup(pendingEmail, value('signupCode'));
+    $('signupPass').value = ''; $('signupPass2').value = ''; location.assign(destination(profile));
+  }); };
+  $('loginForm').onsubmit = e => { e.preventDefault(); run(async () => {
+    $('loginErrorBanner').classList.remove('visible');
+    try { const profile = await AQ.auth.login(value('loginEmail'), $('loginPass').value); location.assign(destination(profile)); }
+    catch(error) { $('loginErrorText').textContent = AQ.auth.message(error); $('loginErrorBanner').classList.add('visible'); throw error; }
+  }); };
+  // Retomar a confirmação sem guardar senha ou código no navegador.
+  const resume = document.createElement('button'); resume.type = 'button'; resume.className = 'link-btn'; resume.textContent = 'Já criei a conta, mas ainda não confirmei meu e-mail';
+  $('forgotPassLink').parentElement.appendChild(resume);
+  resume.onclick = () => run(async () => {
+    const email = value('loginEmail').toLowerCase();
+    if (!AQ.isValidEmail(email)) throw validationError('Preencha seu e-mail no campo acima.');
+    await AQ.auth.resendSignup(email); pendingEmail = email; nextSend = Date.now() + 60000;
+    tab('signup'); go(3); $('verifyDestinoLabel').textContent = email; toast('Se houver cadastro pendente, você receberá um código.');
   });
-});
-
-document.addEventListener("keydown", (e) => {
-  if(e.key === "Escape" && inactiveModal.classList.contains("open")) closeInactiveModal();
-});
-
-ensureInternalUsers();
+  setInterval(updateTimer, 1000); window.lucide?.createIcons();
+  try {
+    const profile = await AQ.authReady;
+    if (profile && !new URLSearchParams(location.search).has('motivo')) location.replace(destination(profile));
+    if (new URLSearchParams(location.search).get('motivo') === 'senha-recuperada') toast('Senha alterada. Entre com sua nova senha.');
+  } catch(error) { toast(AQ.auth.message(error)); }
+})();
