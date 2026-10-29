@@ -195,7 +195,7 @@
             </div></div>
 </div></div>
 </section><div id="optionalDetails"><div>
-<section class="form-section"><h2 class="form-section-title" data-step="5">Mais informações sobre o fogo <span class="badge-opt">opcional</span></h2>          <p class="section-label">Gravidade estimada <span class="opt">(opcional)</span></p>
+<section class="form-section"><h2 class="form-section-title" data-step="5">Mais informações sobre o fogo</h2>          <p class="section-label">Gravidade estimada <span class="req">*</span></p>
           <div class="chips" id="severityChips">
             <button type="button" class="chip chip-sm" data-value="pequeno"><i data-lucide="circle"></i> Pequeno</button>
             <button type="button" class="chip chip-sm" data-value="medio"><i data-lucide="circle-dot"></i> Médio</button>
@@ -226,15 +226,15 @@
 
           <div class="field" id="accessField">
             <label for="access">Condição de acesso <span class="opt">(opcional)</span></label>
-            <select id="access">
-              <option value="">Selecione uma opção</option>
+            <select id="access" aria-describedby="accessHelp">
+              <option value="">Não informado</option>
               <option value="facil">Fácil acesso (estrada pavimentada)</option>
               <option value="moderado">Acesso moderado (estrada de terra)</option>
               <option value="dificil">Difícil acesso (trilha, mata fechada)</option>
               <option value="apenas-a-pe">Apenas a pé</option>
               <option value="nao-sei">Não sei informar</option>
             </select>
-            <p class="field-error-msg">Selecione uma opção.</p>
+            <p class="form-section-sub" id="accessHelp">Você pode enviar a denúncia sem preencher esta informação.</p>
           </div>
 
           <p class="section-label">Já há alguma equipe no local? <span class="opt">(opcional)</span></p>

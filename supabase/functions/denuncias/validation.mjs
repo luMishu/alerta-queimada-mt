@@ -26,7 +26,7 @@ export function validateReport(raw){
     situacao:choice(raw.situacao,['ativo','controlado','extinto','nao-sei'],'a situação'),
     riscoAVidaResposta:choice(raw.riscoAVidaResposta,['sim','nao','nao-sei'],'o risco à vida'),
     equipeNoLocal:choice(raw.equipeNoLocal,['sim','nao','nao-sei'],'se há equipe no local'),
-    acesso:choice(raw.acesso,['facil','moderado','dificil','apenas-a-pe','nao-sei'],'o acesso ao local'),
+    acesso:raw.acesso==null||raw.acesso===''?null:choice(raw.acesso,['facil','moderado','dificil','apenas-a-pe','nao-sei'],'o acesso ao local'),
     proximoDe:Array.isArray(raw.proximoDe)?[...new Set(raw.proximoDe.filter(x=>['vegetacao','casa','estrada','comercio','escola','area-rural'].includes(x)))]:[],
     contato:text(raw.contato,150),privacidade:{aceito:true,versao:'denuncias-v1',aceitoEm:new Date().toISOString()}
   };

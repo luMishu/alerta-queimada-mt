@@ -12,7 +12,23 @@ export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500'
     if(origin&&!origins.includes(origin))return respond({error:'Origem não autorizada.'},403);
     if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
     if(req.method!=='POST')return respond({error:'Método não permitido.'},405);
-    const staged=[];let committed=false, attemptedCommit=false, reportId=null;
+    const staged=[];let committed=false, attemptedCommit=false, writeSucceeded=false, reportId=null;
+    async function cleanupStaged(){
+      if(committed||!staged.length)return;
+      // Se a RPC falhar, a gravação pode ainda estar em curso. Mesmo uma
+      // leitura vazia nesse instante não autoriza apagar os arquivos.
+      if(attemptedCommit&&!writeSucceeded)return;
+      try{
+        // Uma resposta perdida não prova rollback: preservar arquivos se o
+        // registro existir ou se o banco não conseguir confirmar sua ausência.
+        if(attemptedCommit){
+          const {data,error}=await admin.from('denuncias').select('id').eq('id',reportId).maybeSingle();
+          if(error||data)return;
+        }
+        const {error}=await admin.storage.from('denuncias').remove(staged);
+        if(error)console.error('denuncias_cleanup_failed');
+      }catch(_){console.error('denuncias_cleanup_failed');}
+    }
     try{
       const contentType=req.headers.get('content-type')||'';
       const isQuery=contentType.startsWith('application/json');
@@ -79,17 +95,14 @@ export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500'
       attemptedCommit=true;
       const {data:result,error}=await admin.rpc('registrar_denuncia',{p_id:id,p_chave:key,p_usuario:userId,p_sessao:sessionId,p_dados:dados,p_midias:media});
       if(error){if(error.message?.includes('Sessão inválida'))throw new InputError('Sua sessão expirou. Entre novamente.',401);throw Error('write_backend');}
+      writeSucceeded=true;
       committed=result.id===id;
       // Uma resposta perdida pode ter ocorrido APÓS o commit. Só limpar anexos
       // se o banco confirmar que o registro não existe; nunca apagar mídia válida.
-      if(!committed&&staged.length){
-        let safe=!attemptedCommit;
-        if(attemptedCommit){const {data,error:checkError}=await admin.from('denuncias').select('id').eq('id',reportId).maybeSingle();safe=!checkError&&!data;}
-        if(safe)await admin.storage.from('denuncias').remove(staged);
-      }
+      await cleanupStaged();
       return respond(result);
     }catch(error){
-      if(!committed&&staged.length)await admin.storage.from('denuncias').remove(staged);
+      await cleanupStaged();
       if(error instanceof InputError)return respond({error:error.message},error.status);
       if(error instanceof SyntaxError)return respond({error:'Dados de envio inválidos.'},400);
       console.error('denuncias_request_failed'); // Nunca registrar descrição, contato, token ou anexos.

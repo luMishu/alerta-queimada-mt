@@ -28,11 +28,12 @@ Numeração original confirmada pelo titular em 27/10/2026.
 
 Conforme pedido do titular, não bloqueiam o avanço entre as etapas:
 
-- Corrigir a divergência entre o rótulo opcional e a validação obrigatória do
-  campo Condição de acesso.
+- Condição de acesso corrigida em 29/10: opcional no formulário e servidor,
+  com testes de regressão e função publicada. Veja `REVISAO-PRODUCAO.md`.
 - Manter os registros históricos de validação alinhados às próximas mudanças;
   README e guia de continuidade foram atualizados em 29/10/2026.
-- Revisar a disponibilidade da proteção contra senhas vazadas no plano do Supabase.
+- Proteção contra senhas vazadas revisada: indisponível no Free, exige Pro.
+  Decisão de contratação e demais pontos de produção em `REVISAO-PRODUCAO.md`.
 - Configurar a hospedagem pública e as origens/URLs HTTPS correspondentes.
 
 Em 29/10/2026, o titular autorizou o envio desta entrega ao GitHub. A suíte

@@ -568,7 +568,6 @@ function validateForm(){
   });
   if(!validarArquivos().ok) errors.push(document.getElementById("mediaError"));
   if(!document.querySelector('#severityChips .chip.active')){showToast('Selecione a gravidade estimada.');errors.push(document.getElementById('severityChips'));}
-  if(!document.getElementById('access').value){const field=document.getElementById('accessField');markError(field);errors.push(field);}
   return { ok: errors.length === 0, errors };
 }
 

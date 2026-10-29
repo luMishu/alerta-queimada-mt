@@ -5,33 +5,44 @@ import {createHandler} from '../supabase/functions/denuncias/handler.mjs';
 import {validateReport,validateFiles} from '../supabase/functions/denuncias/validation.mjs';
 const payload={descricao:'TESTE TÉCNICO de uma ocorrência fictícia.',tipo:'queimada',gravidade:'medio',situacao:'ativo',riscoAVidaResposta:'nao',equipeNoLocal:'nao-sei',acesso:'facil',endereco:{municipio:'Cuiabá',nomeVia:'Rua Teste',coordenadas:null},privacidade:{aceito:true},status:'resolvida',denunciante_id:'forjado'};
 assert.equal(validateReport(payload).status,undefined);assert.equal(validateReport(payload).denunciante_id,undefined);
+for(const acesso of [undefined,null,''])assert.equal(validateReport({...payload,acesso}).acesso,null);
+for(const acesso of ['facil','moderado','dificil','apenas-a-pe','nao-sei'])assert.equal(validateReport({...payload,acesso}).acesso,acesso);
+for(const acesso of ['invalido',false,0,{}])assert.throws(()=>validateReport({...payload,acesso}),/acesso ao local/);
 assert.throws(()=>validateReport({...payload,descricao:'curta'}),/20 a 300/);
 assert.throws(()=>validateReport({...payload,endereco:{municipio:'Cuiabá',coordenadas:{latitude:1,longitude:1}}}),/Mato Grosso/);
 await assert.rejects(validateFiles([new File(['script'], 'foto.png',{type:'image/png'})]),/Arquivo inválido/);
 const image=new File([new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0])],'teste.png',{type:'image/png'});
 await validateFiles([image]);
 const protocol='QMD-2026-'+'A'.repeat(32);
-let allow=true,existing=null,writeError=false,stored=null,uploads=0,removed=0,validSession=false;
+let allow=true,existing=null,writeError=false,stored=null,uploads=0,removed=0,validSession=false,persistedAfterError=false,readAfterErrorFails=false,uploadErrorAt=0;
 const admin={
   rpc:async(name,args)=>{
     if(name==='consumir_limite_denuncias')return{data:allow};
     if(name==='verificar_sessao_denuncia')return{data:validSession};
     if(name==='consultar_denuncia_publica')return{data:{protocolo:protocol,status:'recebida',municipio:'Cuiabá'}};
-    if(name==='registrar_denuncia'){if(writeError)return{error:{message:'db error'}};stored=args;return{data:{id:args.p_id,protocolo:protocol}};}
+    if(name==='registrar_denuncia'){stored=args;if(writeError)return{error:{message:'db error'}};return{data:{id:args.p_id,protocolo:protocol}};}
     throw Error(name);
   },
-  from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:existing})})})}),
+  from:()=>({select:()=>({eq:(field,id)=>({maybeSingle:async()=>field==='id'
+    ?(readAfterErrorFails?{error:{message:'db unavailable'}}:{data:persistedAfterError?{id}:null})
+    :{data:existing}})})}),
   auth:{getUser:async()=>({error:{message:'expired'}})},
-  storage:{from:()=>({upload:async()=>{uploads++;return{};},remove:async()=>{removed++;return{};}})}
+  storage:{from:()=>({upload:async()=>{uploads++;return uploads===uploadErrorAt?{error:{message:'upload error'}}:{};},remove:async()=>{removed++;return{};}})}
 };
 const handler=createHandler({admin,secret:'TEST-ONLY-SECRET'});
 const request=(data=payload,files=[])=>{
   const body=new FormData();body.append('dados',JSON.stringify(data));body.append('chave',crypto.randomUUID());for(const f of files)body.append('arquivos',f);
   return new Request('https://example.invalid',{method:'POST',headers:{Origin:'http://localhost:5500'},body});
 };
-let response=await handler(request(payload,[image]));assert.equal(response.status,200);assert.equal((await response.json()).protocolo,protocol);assert.equal(uploads,1);assert.equal(stored.p_usuario,null);assert.equal(stored.p_midias.length,1);
+let response=await handler(request({...payload,acesso:null},[image]));assert.equal(response.status,200);assert.equal((await response.json()).protocolo,protocol);assert.equal(uploads,1);assert.equal(stored.p_usuario,null);assert.equal(stored.p_midias.length,1);assert.equal(stored.p_dados.acesso,null);
 existing={id:'existing',protocolo:protocol,denunciante_id:null};response=await handler(request(payload,[image]));assert.equal(response.status,200);assert.equal(uploads,1);existing=null;
+uploadErrorAt=uploads+2;response=await handler(request(payload,[image,image]));assert.equal(response.status,503);assert.equal(removed,1);uploadErrorAt=0;
 writeError=true;response=await handler(request(payload,[image]));assert.equal(response.status,503);assert.equal(removed,1);writeError=false;
+// Commit pode ter ocorrido mesmo quando a resposta da RPC falha. Não perder
+// a foto referenciada; uma falha de leitura também não comprova ausência.
+writeError=true;persistedAfterError=true;response=await handler(request(payload,[image]));assert.equal(response.status,503);assert.equal(removed,1);
+persistedAfterError=false;readAfterErrorFails=true;response=await handler(request(payload,[image]));assert.equal(response.status,503);assert.equal(removed,1);
+readAfterErrorFails=false;writeError=false;
 response=await handler(request({...payload,vincular:true}));assert.equal(response.status,401);
 const authRequest=request({...payload,vincular:true,denunciante_id:'forjado'});
 authRequest.headers.set('authorization','Bearer test.'+btoa(JSON.stringify({session_id:'session-id'}))+'.test');
@@ -43,24 +54,27 @@ response=await handler(new Request('https://example.invalid',{method:'POST',head
 response=await handler(new Request('https://example.invalid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({protocolo:protocol})}));assert.equal(response.status,200);
 for(const file of ['denuncia.js','minhas-denuncias.js','consulta.js'])assert.doesNotMatch(fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8'),/localStorage\.(getItem|setItem)\(["']reports["']/);
 console.log('PASS: handler publicado valida dados e assinatura de arquivos, envio anônimo, idempotência, limpeza em falha, sessão obrigatória, limite remoto e origem.');
+console.log('PASS: falha antes da gravação limpa uploads; resposta perdida ou resultado incerto da gravação preservam as fotos.');
 // Formulário real: falha do servidor preserva campos e não grava falso sucesso local.
 const read=file=>fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8');
 const dom=new JSDOM(read('denuncia.html'),{url:'http://localhost:5500/denuncia.html',runScripts:'outside-only'});
 const w=dom.window;w.lucide={createIcons(){}};w.HTMLElement.prototype.scrollIntoView=function(){};w.eval(read('account-utils.js'));
-let sends=0,releaseSend;
+let sends=0,releaseSend,submittedPayload;
 w.AQ.authReady=Promise.resolve(null);w.AQ.auth={current:null,message:e=>e.message};
-w.AQ.reports={submit:async()=>{sends++;await new Promise(r=>releaseSend=r);throw Error('Falha no servidor de teste');}};
+w.AQ.reports={submit:async data=>{sends++;submittedPayload=data;await new Promise(r=>releaseSend=r);throw Error('Falha no servidor de teste');}};
 w.eval(read('denuncia.js'));await new Promise(r=>setImmediate(r));
 const el=id=>w.document.getElementById(id);
-el('description').value=payload.descricao;el('city').value='Cuiabá';el('streetName').value='Rua Teste';el('access').value='facil';el('lgpdConsent').checked=true;
+el('description').value=payload.descricao;el('city').value='Cuiabá';el('streetName').value='Rua Teste';el('lgpdConsent').checked=true;
+assert.equal(el('access').value,'');assert.equal(el('access').required,false);
 for(const [group,value] of [['typeChips','queimada'],['severityChips','medio'],['riskGroup','nao']])w.document.querySelector(`#${group} [data-value="${value}"]`).click();
 const submit=()=>el('reportForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
 submit();await new Promise(r=>setImmediate(r));submit();assert.equal(sends,1);
+assert.equal(submittedPayload.acesso,null);assert.equal(el('accessField').classList.contains('error'),false);
 releaseSend();await new Promise(r=>setImmediate(r));
 assert.match(el('toast').textContent,/Falha no servidor/);assert.equal(el('description').value,payload.descricao);
 assert.equal(w.localStorage.getItem('reports'),null);assert.equal(el('reportForm').querySelector('button[type="submit"]').disabled,false);
 dom.window.close();
-console.log('PASS: formulário mantém dados em falha, impede envio duplicado e não cria sucesso no localStorage.');
+console.log('PASS: acesso opcional aceita envio em branco no formulário e servidor, rejeita escolhas inválidas, preserva dados em falha e impede duplicação.');
 // A mesma interface de anexos é usada pelo cidadão e pela equipe.
 const mediaDom=new JSDOM('<main></main>',{url:'https://example.invalid',runScripts:'outside-only'}),mw=mediaDom.window;
 mw.eval(read('account-utils.js'));let signedCalls=0,storageError=false,expireLink;

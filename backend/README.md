@@ -113,7 +113,10 @@ enviar e-mails e dependem das fixtures locais. Não fazem parte de `npm test`.
 
 - Hospedar o frontend com HTTPS e ajustar origens permitidas, Site URL,
   redirecionamentos e `REPORT_PUBLIC_URL` para o endereço publicado.
-- Alinhar o rótulo opcional de Condição de acesso com a validação obrigatória.
-- Rever proteção contra senhas vazadas e medidas contra abuso antes da abertura.
+- Condição de acesso já é opcional no formulário e servidor; validação publicada.
+- Proteção contra senhas vazadas exige plano Pro; revisar a decisão de plano
+  e medidas contra abuso antes da abertura.
+
+Configurações conferidas, correções e próxima etapa: [revisão de produção](REVISAO-PRODUCAO.md).
 
 Publicar o código no GitHub não hospeda automaticamente o sistema.

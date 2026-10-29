@@ -199,8 +199,8 @@ Os registros autorizam o provedor e permitem verificar a identidade/assinatura d
 | GitHub | Código consolidado nesta revisão por solicitação do titular |
 | Administração do titular | Conta separada criada; login e gestão de usuários validados |
 | Site público com domínio e HTTPS | Pendente |
-| Condição de acesso | Rótulo opcional diverge da validação obrigatória |
-| Proteção contra senhas vazadas | Rever disponibilidade no plano Supabase |
+| Condição de acesso | Opcional corrigido no formulário e na Edge Function v5; teste remoto idempotente aprovado |
+| Proteção contra senhas vazadas | Revisada: recurso exige Pro; plano atual Free |
 | Documentação antiga | README atualizado; validações anteriores permanecem como histórico |
 
 ## 6. Referência das etapas e próximos passos
@@ -258,9 +258,9 @@ HTTP 200 ou estado `enviado` não comprovam que a pessoa recebeu a mensagem. Nã
 
 ### D. Ajustes finais do código e documentação
 
-1. Resolver a divergência de Condição de acesso: decidir se é obrigatório e alinhar rótulo, frontend, servidor e testes afetados.
+1. Condição de acesso resolvida: opcional no frontend e servidor, com regressão e publicação da função v5. Revisão em `backend/REVISAO-PRODUCAO.md`.
 2. Manter o README atualizado nas próximas mudanças; ele já descreve as integrações atuais.
-3. Revisar a proteção contra senhas vazadas no plano disponível e registrar a decisão.
+3. Proteção contra senhas vazadas revisada: exige Pro, indisponível no plano Free atual. Decisão de plano ainda aberta.
 4. Rever limitações de exposição pública: abuso/CAPTCHA, anexos, tratamento de órfãos e operação da fila.
 5. Executar `npm test` após os ajustes e registrar os resultados.
 
@@ -409,4 +409,4 @@ Esses documentos são históricos: um estado registrado numa etapa pode ter sido
 
 ## 10. Texto pronto para retomar em outro chat
 
-> Estamos continuando o TCC Fire Force. Leia este guia, `backend/PLANO.md` e `backend/VALIDACAO-DOMINIO-EMAIL.md`. As seis etapas funcionais estão concluídas; domínio e remetentes foram ativados e cadastro, recuperação e aviso de status foram validados com segundo inbox em 29/10/2026. A conta separada `admin@fireforcemt.com.br` foi criada e testada; senha somente em arquivo local ignorado. João continua cidadão e as contas QA estão desativadas. O titular autorizou o envio do código atualizado ao GitHub. Confira o histórico Git antes de novas mudanças. Próximos pontos: Condição de acesso, revisão da proteção de senhas e publicação HTTPS com CORS/URLs corretas. Preserve segredos e não considere o site hospedado apenas por ter código no GitHub.
+> Estamos continuando o TCC Fire Force. Leia este guia, `backend/PLANO.md` e `backend/VALIDACAO-DOMINIO-EMAIL.md`. As seis etapas funcionais estão concluídas; domínio e remetentes foram ativados e cadastro, recuperação e aviso de status foram validados com segundo inbox em 29/10/2026. A conta separada `admin@fireforcemt.com.br` foi criada e testada; senha somente em arquivo local ignorado. João continua cidadão e as contas QA estão desativadas. O titular autorizou o envio do código atualizado ao GitHub. Confira o histórico Git antes de novas mudanças. Condição de acesso já foi corrigida e a configuração atual revisada em `backend/REVISAO-PRODUCAO.md`. Próximo ponto: hospedagem HTTPS e seus ajustes de URLs/CORS; proteção de senhas vazadas exige decisão sobre plano Pro. Preserve segredos e não considere o site hospedado apenas por ter código no GitHub.
