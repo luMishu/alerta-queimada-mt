@@ -438,9 +438,11 @@ precisam ser configurados. Detalhes e roteiro em
 - Regra de status (função `private.atualizar_status_ocorrencia`): o bombeiro só avança um passo por vez
   (Pendente → Em análise → Em andamento → Concluída; Inválida em qualquer etapa antes de concluir) e nunca
   volta nem reabre; isso é só do administrador. Decisão do titular: manter assim.
-- Pendente de publicação: a versão da função `denuncias` com o limite por origem antes do global está no
-  repositório; conferir se a versão publicada no Supabase já a contém (a função deve continuar com
-  `verify_jwt = false`, pois o envio de denúncia é público).
+- Função `denuncias` v6 publicada em 02/11/2026 com o limite por origem antes do global (código no ar
+  conferido igual ao do repositório; `verify_jwt = false`, pois o envio de denúncia é público). Teste de
+  fumaça sem gravar denúncia: GET 405, OPTIONS 204, origem não autorizada 403 e consulta inválida 400.
+  Banco conferido no mesmo dia: 10 migrations iguais às do repositório, agendador sem erro, fila de
+  e-mails sem pendências nem falhas e nenhum erro 5xx nas funções.
 - Ainda abertos: hospedagem HTTPS do site e URLs/CORS (`REPORT_ALLOWED_ORIGINS`, `REPORT_PUBLIC_URL`),
   restrição da chave do Google Maps por domínio, e decisão sobre o plano Pro (proteção contra senhas vazadas).
 - Conferir em caixa de entrada um e-mail real de mudança de status com observação.
