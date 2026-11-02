@@ -126,8 +126,14 @@ document.addEventListener("keydown", (e) => {
 /* Links */
 if(panelLink){
   panelLink.addEventListener("click", (e) => {
+    /* Sem sessão: segue o link para login.html. Com sessão: vai direto ao
+       painel do perfil (o mesmo destino do menu do avatar). */
+    const perfil = AQ.auth.current && AQ.auth.current.perfil;
+    if(!perfil) return;
     e.preventDefault();
-    showToast("Área do painel do Corpo de Bombeiros selecionada.");
+    if(perfil === "admin") location.assign("painel-admin.html");
+    else if(perfil === "bombeiro") location.assign("painel-bombeiro.html");
+    else showToast("O painel é restrito ao Corpo de Bombeiros. Entre com uma conta de bombeiro.");
   });
    
 }

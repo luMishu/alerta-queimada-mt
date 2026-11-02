@@ -12,6 +12,11 @@
    IMPORTANTE: o hash aqui é ofuscação, NÃO segurança real.
    Em produção isso vira bcrypt/argon2 no back-end.
    ========================================================== */
+
+/* Se o CDN dos ícones (Lucide) não carregar, as páginas seguem funcionando
+   sem ícones em vez de quebrar em lucide.createIcons(). */
+if (!window.lucide) window.lucide = { createIcons: function () {} };
+
 (function (global) {
   "use strict";
 

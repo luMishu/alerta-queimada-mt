@@ -282,6 +282,7 @@
     // A foto continua sendo uma preferência local do protótipo. CPF, data de
     // nascimento e endereço não são duplicados nas listas locais de usuários.
     if (AQ.auth.current) AQ.auth.current.avatarDataUrl = data.avatarDataUrl || '';
+    AQ.auth.saveAvatar(data.id, data.avatarDataUrl || '');
     localStorage.setItem(role, JSON.stringify({ id:data.id, nome:data.nome,
       email:data.email, perfil:data.perfil, ativo:data.ativo }));
   }
@@ -395,8 +396,8 @@
           <div class="aq-pane" data-pane="foto">
             <div class="aq-note">
               ${I.camera}
-              <span>A foto fica salva <strong>apenas neste navegador</strong> (localStorage), junto
-              com o restante do seu perfil. Ela é reduzida para 256×256 px antes de ser guardada.</span>
+              <span>A foto fica salva <strong>apenas neste navegador</strong> (localStorage), só para
+              esta conta, e não vai para o servidor. Ela é reduzida para 256×256 px antes de ser guardada.</span>
             </div>
 
             <div class="aq-foto-wrap">

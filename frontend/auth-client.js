@@ -14,6 +14,21 @@
     window.dispatchEvent(new CustomEvent('aq-auth-change', { detail: profile }));
     return profile;
   }
+  // A foto de perfil é uma preferência local (por conta, neste navegador); o
+  // perfil é refeito a partir do banco a cada revalidação e não a guarda.
+  const avatarKey = id => 'aq_avatar_' + id;
+  function readAvatar(id) {
+    try {
+      const v = localStorage.getItem(avatarKey(id)) || '';
+      return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '';
+    } catch (_) { return ''; }
+  }
+  function saveAvatar(id, dataUrl) {
+    try {
+      if (dataUrl) localStorage.setItem(avatarKey(id), dataUrl);
+      else localStorage.removeItem(avatarKey(id));
+    } catch (_) { /* sem armazenamento: a foto vale só nesta sessão */ }
+  }
   function message(error) {
     const code = error?.code, text = error?.message || '';
     if (code === 'form_validation') return text;
@@ -51,7 +66,7 @@
     if (!perfil || (papel !== 'cidadao' && data.papel !== papel)) throw Error('Perfil de acesso inválido. Contate o administrador.');
     return cache({ id: user.id, email: user.email, nome: data.nome, perfil, ativo: data.ativo,
       cpf: data.cpf || '', nascimento: data.nascimento ? data.nascimento.split('-').reverse().join('/') : '',
-      telefone: data.telefone || '', genero: data.genero || '', avatarDataUrl: data.avatar_url || '',
+      telefone: data.telefone || '', genero: data.genero || '', avatarDataUrl: readAvatar(user.id) || data.avatar_url || '',
       endereco: { cep: data.cep || '', cidade: data.cidade || '', uf: data.uf || '' },
       notifEmail: data.notif_email, telefoneValidado: data.telefone_validado,
       emailValidado: true, criadoEm: Date.parse(data.criado_em) });
@@ -72,7 +87,7 @@
     catch(error){if(error?.code==='profile_inaccessible')return forgetSession();throw error;}
   }
   AQ.auth = {
-    client, message, refresh, get current() { return current; },
+    client, message, refresh, saveAvatar, get current() { return current; },
     async signup(email, password, data) {
       const { error, data: result } = await client.auth.signUp({ email, password, options: { data: {
         nome: data.nome, cpf: data.cpf, nascimento: data.nascimento, telefone: data.telefone,

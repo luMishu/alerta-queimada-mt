@@ -130,7 +130,7 @@ function openOccDetails(protocol){
         <div class="value">${r.endereco ? AQ.esc(`${r.endereco.tipoVia ? r.endereco.tipoVia+" " : ""}${r.endereco.nomeVia||""}, ${r.endereco.numeroOuKm||""} — ${r.endereco.bairro||""}, ${r.endereco.municipio||""}`) : "—"}</div>
       </div>
       ${r.endereco?.pontoReferencia ? `<div class="info-item" style="grid-column:1/-1"><div class="label">Ponto de referência</div><div class="value">${AQ.esc(r.endereco.pontoReferencia)}</div></div>` : ""}
-      ${r.endereco?.coordenadas ? `<div class="info-item" style="grid-column:1/-1"><div class="label">Coordenadas</div><div class="value" style="font-family:monospace">${r.endereco.coordenadas.latitude.toFixed(5)}, ${r.endereco.coordenadas.longitude.toFixed(5)}</div></div>` : ""}
+      ${r.endereco?.coordenadas ? `<div class="info-item" style="grid-column:1/-1"><div class="label">Coordenadas</div><div class="value" style="font-family:monospace">${Number(r.endereco.coordenadas.latitude).toFixed(5)}, ${Number(r.endereco.coordenadas.longitude).toFixed(5)}</div></div>` : ""}
       <div class="info-item" style="grid-column:1/-1">
         <div class="label">Descrição</div>
         <div class="value" style="font-weight:500;line-height:1.55">${AQ.esc(r.descricao) || "—"}</div>
