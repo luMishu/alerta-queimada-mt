@@ -386,11 +386,15 @@ O arquivo de exemplo das funções inclui `RESEND_API_KEY` e `STATUS_EMAIL_FROM`
 1. `20260920224517_remote_baseline.sql`
 2. `20260920224518_extend_citizen_profiles_for_signup.sql`
 3. `20261024170220_harden_authenticated_access.sql`
-4. `20261026231715_integrate_report_submission.sql`
-5. `20261026233238_integrate_operations_panels.sql`
-6. `20261026235915_add_status_email_notifications.sql`
-7. `20261027000344_schedule_status_email_worker.sql`
+4. `20261026232242_integrate_report_submission.sql`
+5. `20261026234022_integrate_operations_panels.sql`
+6. `20261027000700_add_status_email_notifications.sql`
+7. `20261027000717_schedule_status_email_worker.sql`
 8. `20261028012433_fix_operation_conflict_response.sql`
+9. `20261029231414_add_initial_protocol_email.sql`
+10. `20261102165726_include_observation_in_status_email.sql`
+
+Os nomes e versões acima são os mesmos registrados em `supabase_migrations.schema_migrations` no projeto remoto (conferido em 02/11/2026). Antes, 4 arquivos locais tinham timestamps diferentes dos remotos; eles foram renomeados para coincidir. Mesmo assim, **não rodar `supabase db push` nem reset remoto às cegas**: conferir `supabase migration list` primeiro.
 
 Não reaplicar SQL já publicado às cegas. Conferir o histórico antes de novas alterações e criar novas migrations pelo fluxo da CLI/documentação do projeto.
 
@@ -410,3 +414,33 @@ Esses documentos são históricos: um estado registrado numa etapa pode ter sido
 ## 10. Texto pronto para retomar em outro chat
 
 > Estamos continuando o TCC Fire Force. Leia este guia, `backend/PLANO.md` e `backend/VALIDACAO-DOMINIO-EMAIL.md`. As seis etapas funcionais estão concluídas; domínio e remetentes foram ativados e cadastro, recuperação e aviso de status foram validados com segundo inbox em 29/10/2026. A conta separada `admin@fireforcemt.com.br` foi criada e testada; senha somente em arquivo local ignorado. João continua cidadão e as contas QA estão desativadas. O titular autorizou o envio do código atualizado ao GitHub. Confira o histórico Git antes de novas mudanças. Condição de acesso já foi corrigida e a configuração atual revisada em `backend/REVISAO-PRODUCAO.md`. Próximo ponto: hospedagem HTTPS e seus ajustes de URLs/CORS; proteção de senhas vazadas exige decisão sobre plano Pro. Preserve segredos e não considere o site hospedado apenas por ter código no GitHub.
+
+## Continuidade de 29/10/2026 — protocolo inicial e pacote de publicação
+
+O e-mail com protocolo no registro da denúncia foi concluído: migration
+`20261029231414_add_initial_protocol_email.sql` e função `status-emails` v4
+publicadas. Conta deve estar ativa, confirmada e com notificações habilitadas.
+Suíte local passou; teste remoto transacional foi revertido, sem disparo real.
+Recebimento do novo tipo de e-mail ainda precisa de conferência em caixa de entrada.
+
+Publicação preparada com `node scripts/prepare-site.cjs`: copia somente frontend
+para uma pasta nova em `dist/`. Hospedagem, DNS do site e URLs/CORS HTTPS ainda
+precisam ser configurados. Detalhes e roteiro em
+[PREPARACAO-PUBLICACAO.md](backend/PREPARACAO-PUBLICACAO.md).
+## Continuidade de 02/11/2026 — ajustes pontuais, observação no e-mail e main
+
+- Os ajustes pontuais do frontend, a correção do limite de taxa das denúncias e o aviso por e-mail
+  (protocolo inicial e observação da equipe) estão na `main` do GitHub (commit `4635960`).
+- Aviso de status passa a levar a observação registrada junto com a mudança, só no tipo `status` e só
+  quando houver texto: migration `20261102165726_include_observation_in_status_email.sql` aplicada e
+  função `status-emails` v5 publicada (código conferido igual ao do repositório). O protocolo inicial não
+  leva observação. A observação já era visível ao denunciante em Minhas denúncias.
+- Regra de status (função `private.atualizar_status_ocorrencia`): o bombeiro só avança um passo por vez
+  (Pendente → Em análise → Em andamento → Concluída; Inválida em qualquer etapa antes de concluir) e nunca
+  volta nem reabre; isso é só do administrador. Decisão do titular: manter assim.
+- Pendente de publicação: a versão da função `denuncias` com o limite por origem antes do global está no
+  repositório; conferir se a versão publicada no Supabase já a contém (a função deve continuar com
+  `verify_jwt = false`, pois o envio de denúncia é público).
+- Ainda abertos: hospedagem HTTPS do site e URLs/CORS (`REPORT_ALLOWED_ORIGINS`, `REPORT_PUBLIC_URL`),
+  restrição da chave do Google Maps por domínio, e decisão sobre o plano Pro (proteção contra senhas vazadas).
+- Conferir em caixa de entrada um e-mail real de mudança de status com observação.

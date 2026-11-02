@@ -2,7 +2,7 @@
 
 ## Implementação publicada
 
-- Migration `20261026231715_integrate_report_submission.sql` aplicada no projeto
+- Migration `20261026232242_integrate_report_submission.sql` aplicada no projeto
   `gzvkfxjrvxioclgxrldq`; Edge Function `denuncias` publicada e ativa.
 - Frontend local conectado: `denuncia.html`, `minhas-denuncias.html`, `consulta.html`.
   Os registros antigos de demonstração em localStorage não são importados.

@@ -1,6 +1,6 @@
 # Painéis de operação e administração — 26/10/2026
 
-- Migration `20261026233238_integrate_operations_panels.sql` aplicada no Supabase.
+- Migration `20261026234022_integrate_operations_panels.sql` aplicada no Supabase.
 - Painel do bombeiro: listagem, filtros, mapa, detalhes, anexos privados e
   atualização de status usando dados reais do banco; atualização manual e a cada
   minuto. Nenhum registro demonstrativo é gerado quando a lista está vazia.
