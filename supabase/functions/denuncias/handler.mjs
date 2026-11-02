@@ -42,8 +42,10 @@ export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500'
         if(error)throw Error('rate_backend');
         if(!data)throw new InputError('Muitas solicitações. Aguarde antes de tentar novamente.',429);
       };
-      await limit(isQuery?'consulta-global':'envio-global',isQuery?500:500,isQuery?60:3600);
+      // Por origem primeiro: o contador global só conta o que passou, senão um
+      // único IP esgotaria o limite de todos.
       await limit((isQuery?'consulta:':'envio:')+digest,isQuery?30:10,isQuery?60:3600);
+      await limit(isQuery?'consulta-global':'envio-global',isQuery?500:500,isQuery?60:3600);
       const max=isQuery?2048:MAX_TOTAL+65536;
       if(Number(req.headers.get('content-length')||0)>max)throw new InputError('Envio acima do limite de tamanho.',413);
       const reader=req.body?.getReader(), chunks=[];let total=0;

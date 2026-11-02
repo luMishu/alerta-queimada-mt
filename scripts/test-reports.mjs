@@ -15,9 +15,10 @@ const image=new File([new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,0])],'teste
 await validateFiles([image]);
 const protocol='QMD-2026-'+'A'.repeat(32);
 let allow=true,existing=null,writeError=false,stored=null,uploads=0,removed=0,validSession=false,persistedAfterError=false,readAfterErrorFails=false,uploadErrorAt=0;
+const limitKeys=[];
 const admin={
   rpc:async(name,args)=>{
-    if(name==='consumir_limite_denuncias')return{data:allow};
+    if(name==='consumir_limite_denuncias'){limitKeys.push(args.p_chave);return{data:typeof allow==='function'?allow(args.p_chave):allow};}
     if(name==='verificar_sessao_denuncia')return{data:validSession};
     if(name==='consultar_denuncia_publica')return{data:{protocolo:protocol,status:'recebida',municipio:'Cuiabá'}};
     if(name==='registrar_denuncia'){stored=args;if(writeError)return{error:{message:'db error'}};return{data:{id:args.p_id,protocolo:protocol}};}
@@ -50,6 +51,15 @@ admin.auth.getUser=async()=>({data:{user:{id:'verified-id',email_confirmed_at:'2
 response=await handler(authRequest.clone());assert.equal(response.status,401);
 validSession=true;response=await handler(authRequest.clone());assert.equal(response.status,200);assert.equal(stored.p_usuario,'verified-id');assert.equal(stored.p_sessao,'session-id');
 allow=false;response=await handler(request());assert.equal(response.status,429);allow=true;
+// O limite por origem vem antes do global: quem já estourou o seu não consome o de todos.
+limitKeys.length=0;response=await handler(request());assert.equal(response.status,200);
+assert.equal(limitKeys.length,2);assert.ok(limitKeys[0].startsWith('envio:'));assert.equal(limitKeys[1],'envio-global');
+for(const [kind,prefix] of [['envio','envio:'],['consulta','consulta:']]){
+  allow=key=>!key.startsWith(prefix);limitKeys.length=0;
+  response=await handler(kind==='envio'?request():new Request('https://example.invalid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({protocolo:protocol})}));
+  assert.equal(response.status,429);assert.equal(limitKeys.length,1);assert.ok(limitKeys[0].startsWith(prefix));assert.ok(!limitKeys.includes(kind+'-global'));
+}
+allow=true;
 response=await handler(new Request('https://example.invalid',{method:'POST',headers:{Origin:'https://untrusted.invalid'}}));assert.equal(response.status,403);
 response=await handler(new Request('https://example.invalid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({protocolo:protocol})}));assert.equal(response.status,200);
 for(const file of ['denuncia.js','minhas-denuncias.js','consulta.js'])assert.doesNotMatch(fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8'),/localStorage\.(getItem|setItem)\(["']reports["']/);
