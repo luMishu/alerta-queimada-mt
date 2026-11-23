@@ -55,9 +55,17 @@ function fmtDate(ts){
 
 /* ============== FILTROS ============== */
 let fStatus="", fSeverity="", fSearch="", fSort="recent";
+const dateFrom = document.getElementById('opsFrom');
+const dateTo = document.getElementById('opsTo');
+const dateError = document.getElementById('opsDateError');
 
 function filtered(){
-  let arr=[...allReports];
+  const start = dateFrom.value;
+  const end = dateTo.value;
+  const invalid = start && end && start > end;
+  dateError.textContent = invalid ? 'A data inicial deve ser anterior ou igual à data final.' : '';
+  if (invalid) return [];
+  let arr = AQReportData.filter(allReports, { start, end });
   if(fStatus) arr=arr.filter(r=>r.status===fStatus);
   if(fSeverity) arr=arr.filter(r=>r.gravidade===fSeverity);
   if(fSearch){
@@ -344,6 +352,8 @@ document.getElementById("searchInput").addEventListener("input",(e)=>{
 document.getElementById("filterStatus").addEventListener("change",(e)=>{ fStatus=e.target.value; refreshAll(); });
 document.getElementById("filterSeverity").addEventListener("change",(e)=>{ fSeverity=e.target.value; refreshAll(); });
 document.getElementById("sortBy").addEventListener("change",(e)=>{ fSort=e.target.value; renderTable(); });
+dateFrom.addEventListener('change', refreshAll);
+dateTo.addEventListener('change', refreshAll);
 document.getElementById('refreshBtn').addEventListener('click',()=>reloadReports());
 let loadingReports=false;
 async function reloadReports(){

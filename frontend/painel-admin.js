@@ -621,6 +621,41 @@ async function reloadAdmin(){
   finally{loadingAdmin=false;refreshButton.disabled=false;}
 }
 refreshButton.onclick=reloadAdmin;
+const tabs = [...document.querySelectorAll('[data-admin-tab]')];
+function selectTab(selected) {
+  for (const tab of tabs) {
+    const active = tab === selected;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+  }
+  if (selected.dataset.adminTab === 'operacao') updateHeatMapAdmin();
+}
+for (const [index, tab] of tabs.entries()) {
+  tab.onclick = () => selectTab(tab);
+  tab.onkeydown = event => {
+    const keys = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 };
+    if (!Object.hasOwn(keys, event.key)) return;
+    event.preventDefault();
+    const next = tabs[(keys[event.key] + tabs.length) % tabs.length];
+    selectTab(next);
+    next.focus();
+  };
+}
+function revealSection() {
+  const section = { '#ocorrencias': 'operacao', '#usuarios': 'usuarios', '#logs': 'auditoria' }[location.hash];
+  const tab = tabs.find(item => item.dataset.adminTab === section);
+  if (tab) selectTab(tab);
+}
+document.querySelectorAll('#mainNav a[href^="#"]').forEach(link => {
+  link.addEventListener('click', () => {
+    const target = document.getElementById(link.hash.slice(1));
+    const tab = tabs.find(item => item.getAttribute('aria-controls') === target?.closest('[role="tabpanel"]')?.id);
+    if (tab) selectTab(tab);
+  });
+});
+window.addEventListener('hashchange', revealSection);
+revealSection();
 await reloadAdmin();
 setInterval(()=>{if(!document.hidden)reloadAdmin();},60000);
 window.addEventListener("resize", () => {

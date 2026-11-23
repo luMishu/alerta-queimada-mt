@@ -1,127 +1,145 @@
-<!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#e8622c" />
-  <meta name="robots" content="noindex, nofollow" />
-  <title>Painel Administrativo — Alerta Queimada MT</title>
-  <script src="https://unpkg.com/lucide@1.64.0/dist/umd/lucide.min.js"></script>
-  <script src="account-utils.js"></script>
-  <script src="vendor/supabase-2.118.0.js"></script>
-  <script src="supabase-config.js"></script>
-  <script src="auth-client.js"></script>
-  <script src="reports-client.js"></script>
-  <script src="operations-client.js"></script>
-  <script src="session-guard.js"></script>
-  <script src="theme.js"></script>
-  <script src="user-menu.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script>
-    (function(){
-      const saved = localStorage.getItem("theme");
-      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
-    })();
-  </script>
-  <link rel="stylesheet" href="base.css" />
-  <link rel="stylesheet" href="operations.css" />
-  <link rel="stylesheet" href="painel-admin.css" />
-  <link rel="stylesheet" href="acessibilidade.css" />
-<link rel="stylesheet" href="relatorios.css">
-</head>
-<body data-report-role="admin">
-  <div class="page">
+<!DOCTYPE html><html lang="pt-BR" data-theme="light"><head><meta name="robots" content="noindex, nofollow">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#e8622c">
+    <title>Painel Administrativo — Alerta Queimada MT</title>
 
-    <header>
-      <a href="index.html" class="brand">
-        <span class="brand-mark"><i data-lucide="flame"></i></span>
-        <span class="brand-title">Alerta<span>Queimada</span></span>
-        <span class="brand-tag">Admin</span>
-      </a>
-      <nav id="mainNav">
-        <a href="painel-admin.html" class="active">Visão geral</a>
-        <a href="#ocorrencias">Ocorrências</a>
-        <a href="#usuarios">Usuários</a>
-        <a href="#logs">Logs</a>
-        <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
-          <i data-lucide="moon"></i>
-        </button>
-        <span id="navUserSlot"></span>
-      </nav>
-      <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false">
-        <i data-lucide="menu"></i>
-      </button>
-    </header>
+    <script src="bibliotecas/icones/lucide.min.js"></script>
+    <script src="account-utils.js"></script>
+    <script src="vendor/supabase-2.118.0.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="auth-client.js"></script>
+    <script src="reports-client.js"></script>
+    <script src="operations-client.js"></script>
+    <script src="session-guard.js"></script>
+    <script src="theme.js"></script>
+    <script src="user-menu.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+      window.lucide = window.lucide || { createIcons: function () {} };
+    </script>
 
-    <main>
-      <div class="page-head">
-        <div>
-          <p class="page-label">Gestão do sistema</p>
-          <h1 class="page-title">Painel Administrativo</h1>
-          <p class="page-subtitle">Visão consolidada de denúncias, usuários internos e auditoria.</p>
-        </div>
-        <button class="btn btn-outline" id="exportBtn" disabled>
-          <i data-lucide="download"></i> Exportar CSV
-        </button>
-      </div>
+    <script>
+      (function () {
+        const saved = localStorage.getItem("theme");
+        const prefersDark =
+          window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved || (prefersDark ? "dark" : "light"),
+        );
+      })();
+    </script>
 
-      <!-- STATS -->
-      <div class="stats">
-        <div class="stat-card">
-          <div class="stat-head"><span class="stat-icon"><i data-lucide="inbox"></i></span></div>
-          <span class="stat-label">Total de denúncias</span>
-          <span class="stat-value" id="kTotal">0</span>
-        </div>
-        <div class="stat-card">
-          <div class="stat-head"><span class="stat-icon yellow"><i data-lucide="clock"></i></span></div>
-          <span class="stat-label">Pendentes + em análise</span>
-          <span class="stat-value" id="kPending">0</span>
-        </div>
-        <div class="stat-card">
-          <div class="stat-head"><span class="stat-icon green"><i data-lucide="check-circle-2"></i></span></div>
-          <span class="stat-label">Concluídas</span>
-          <span class="stat-value" id="kDone">0</span>
-        </div>
-        <div class="stat-card">
-          <div class="stat-head"><span class="stat-icon purple"><i data-lucide="users"></i></span></div>
-          <span class="stat-label">Usuários cadastrados</span>
-          <span class="stat-value" id="kUsers">0</span>
-        </div>
-      </div>
-
-      <!-- MAPA DE CALOR -->
-      <div class="map-card">
-        <div class="map-card-head">
-          <h3 class="map-card-title">
-            <i data-lucide="flame"></i> Mapa de calor — focos no estado
-          </h3>
-          <div class="map-card-actions">
-            <div class="map-view-toggle">
-              <button class="map-view-btn active" data-view="heat">
-                <i data-lucide="flame"></i> Calor
-              </button>
-              <button class="map-view-btn" data-view="markers">
-                <i data-lucide="map-pin"></i> Pontos
-              </button>
-            </div>
-          </div>
-        </div>
-        <div id="heatmap"></div>
-        <div class="map-legend">
-          <div class="map-legend-gradient">
-            <span class="map-legend-label">Baixa</span>
-            <span class="map-legend-bar"></span>
-            <span class="map-legend-label">Alta</span>
-          </div>
-          <span class="map-legend-count" id="mapCount">
-            <i data-lucide="circle-dot"></i> 0 denúncias plotadas
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/painel-admin.css">
+    <link rel="stylesheet" href="css/comum.css">
+  <link rel="stylesheet" href="operations.css">
+    <link rel="stylesheet" href="relatorios.css">
+    <link rel="stylesheet" href="acessibilidade.css">
+  </head>
+  <body data-report-role="admin" class="admin-explorer">
+    <div class="page">
+      <header>
+        <a href="index.html" class="brand">
+          <span class="brand-mark"><i data-lucide="flame"></i></span>
+          <span class="brand-title">
+            Alerta
+            <span>Queimada</span>
           </span>
+          <span class="brand-tag">Admin</span>
+        </a>
+        <nav id="mainNav">
+          <a href="painel-admin.html" class="active">Visão geral</a>
+          <a href="#ocorrencias">Ocorrências</a>
+          <a href="#usuarios">Usuários</a>
+          <a href="#logs">Logs</a>
+          <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+            <i data-lucide="moon"></i>
+          </button>
+          <span id="navUserSlot"></span>
+        </nav>
+        <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false">
+          <i data-lucide="menu"></i>
+        </button>
+        <div class="rail-note">
+          <span class="rail-emblem" aria-hidden="true"><svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17 17 7M7 7h10v10"></path></svg></span>
+          <strong>Alerta Queimada</strong>
+          <p>
+            Gestão de acesso
+            <br>
+            e participação
+          </p>
+          <small>MATO GROSSO / BRASIL</small>
         </div>
-      </div>
+      </header>
 
-      <!-- DASHBOARD -->
-      <div class="dash-grid">
+      <main>
+        <div class="page-head">
+          <div>
+            <p class="page-label">CONTROLE DA PLATAFORMA</p>
+            <h1 class="page-title">Painel administrativo</h1>
+            <p class="page-subtitle">Gerencie usuários, acompanhe ocorrências e consulte a auditoria.</p>
+          </div>
+          <button class="btn btn-outline" id="exportBtn">Exportar relatório</button>
+        </div>
+
+        <!-- STATS -->
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-head">
+              <span class="stat-icon"><i data-lucide="inbox"></i></span>
+            </div>
+            <span class="stat-label">Total de denúncias</span>
+            <span class="stat-value" id="kTotal">0</span>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head">
+              <span class="stat-icon yellow"><i data-lucide="clock"></i></span>
+            </div>
+            <span class="stat-label">Pendentes + em análise</span>
+            <span class="stat-value" id="kPending">0</span>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head">
+              <span class="stat-icon green"><i data-lucide="check-circle-2"></i></span>
+            </div>
+            <span class="stat-label">Concluídas</span>
+            <span class="stat-value" id="kDone">0</span>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head">
+              <span class="stat-icon purple"><i data-lucide="users"></i></span>
+            </div>
+            <span class="stat-label">Usuários cadastrados</span>
+            <span class="stat-value" id="kUsers">0</span>
+          </div>
+        </div>
+        <div class="admin-tabs" role="tablist" aria-label="Seções do painel">
+          <button id="aba-geral" type="button" data-admin-tab="geral" role="tab" aria-controls="conteudo-geral" aria-selected="true" tabindex="0">Visão geral</button>
+          <button id="aba-usuarios" type="button" data-admin-tab="usuarios" role="tab" aria-controls="conteudo-usuarios" aria-selected="false" tabindex="-1">
+            Usuários
+          </button>
+
+          <button id="aba-auditoria" type="button" data-admin-tab="auditoria" role="tab" aria-controls="conteudo-auditoria" aria-selected="false" tabindex="-1">
+            Auditoria
+          </button>
+          <button id="aba-operacao" type="button" data-admin-tab="operacao" role="tab" aria-controls="conteudo-operacao" aria-selected="false" tabindex="-1">
+            Operação
+          </button>
+        </div>
+
+        <!-- MAPA DE CALOR -->
+
+        <!-- DASHBOARD -->
+
+        <!-- OCORRÊNCIAS -->
+
+        <!-- USUÁRIOS -->
+
+        <!-- LOGS -->
+
+        <section id="conteudo-geral" role="tabpanel" aria-labelledby="aba-geral"><div class="dash-grid">
         <div class="card">
           <div class="card-head">
             <h3 class="card-title"><i data-lucide="pie-chart"></i> Denúncias por status</h3>
@@ -134,17 +152,285 @@
           </div>
           <div class="chart-wrap"><canvas id="cityChart"></canvas></div>
         </div>
-      </div>
+      </div></section>
 
-      <!-- OCORRÊNCIAS -->
-      <div class="card" id="ocorrencias">
-        <div class="card-head">
-          <div class="card-head-left">
-            <h3 class="card-title"><i data-lucide="list"></i> Todas as ocorrências</h3>
-            <p class="card-sub" id="occCount">—</p>
+        <section id="conteudo-operacao" role="tabpanel" aria-labelledby="aba-operacao" hidden="">
+          <div class="section-explainer">
+            <h2>Referência operacional</h2>
+            <p>
+              Ocorrências e mapa de denúncias. O acompanhamento de atendimento fica no painel dos
+              bombeiros.
+            </p>
           </div>
-          <div class="mini-filters">
-            <select id="occStatusFilter">
+          <div class="map-card">
+            <div class="map-card-head">
+              <h3 class="map-card-title">
+                <i data-lucide="flame"></i>
+                Mapa de calor — focos no estado
+              </h3>
+              <div class="map-card-actions">
+                <div class="map-view-toggle">
+                  <button class="map-view-btn active" data-view="heat">
+                    <i data-lucide="flame"></i>
+                    Calor
+                  </button>
+                  <button class="map-view-btn" data-view="markers">
+                    <i data-lucide="map-pin"></i>
+                    Pontos
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div id="heatmap"></div>
+            <div class="map-legend">
+              <div class="map-legend-gradient">
+                <span class="map-legend-label">Baixa</span>
+                <span class="map-legend-bar"></span>
+                <span class="map-legend-label">Alta</span>
+              </div>
+              <span class="map-legend-count" id="mapCount">
+                <i data-lucide="circle-dot"></i>
+                0 denúncias plotadas
+              </span>
+            </div>
+          </div>
+          <div class="card" id="ocorrencias">
+            <div class="card-head">
+              <div class="card-head-left">
+                <h3 class="card-title">
+                  <i data-lucide="list"></i>
+                  Todas as ocorrências
+                </h3>
+                <p class="card-sub" id="occCount">—</p>
+              </div>
+              <div class="mini-filters">
+                <select id="occStatusFilter" aria-label="Filtrar ocorrências por situação">
+                  <option value="">Todos os status</option>
+                  <option value="pendente">Pendente</option>
+                  <option value="analise">Em análise</option>
+                  <option value="em_andamento">Em andamento</option>
+                  <option value="concluida">Concluída</option>
+                  <option value="invalida">Inválida</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Protocolo</th>
+                    <th scope="col">Município</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Data</th>
+                    <th scope="col" style="text-align: right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="occBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <section id="conteudo-usuarios" role="tabpanel" aria-labelledby="aba-usuarios" hidden="">
+          <div class="card" id="usuarios">
+            <div class="card-head">
+              <div class="card-head-left">
+                <h3 class="card-title">
+                  <i data-lucide="users"></i>
+                  Usuários cadastrados
+                </h3>
+                <p class="card-sub" id="userCount">—</p>
+              </div>
+              <div class="mini-filters">
+                <select id="userPerfilFilter" aria-label="Filtrar usuários por perfil">
+                  <option value="">Todos os perfis</option>
+                  <option value="admin">Administrador</option>
+                  <option value="bombeiro">Bombeiro</option>
+                  <option value="cidadao">Cidadão</option>
+                </select>
+                <select id="userStatusFilter" aria-label="Filtrar usuários por situação">
+                  <option value="">Todas as situações</option>
+                  <option value="ativo">Ativos</option>
+                  <option value="inativo">Inativos</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Nome</th>
+                    <th scope="col">E-mail</th>
+                    <th scope="col">Perfil</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col">Cadastro</th>
+                    <th scope="col" style="text-align: right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="userBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+        <section id="conteudo-auditoria" role="tabpanel" aria-labelledby="aba-auditoria" hidden="">
+          <div class="card" id="logs">
+            <div class="card-head">
+              <h3 class="card-title">
+                <i data-lucide="scroll-text"></i>
+                Logs de auditoria
+              </h3>
+              <p class="card-sub">Ações recentes no sistema</p>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Quando</th>
+                    <th scope="col">Usuário</th>
+                    <th scope="col">Ação</th>
+                    <th scope="col">Detalhes</th>
+                  </tr>
+                </thead>
+                <tbody id="logBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <div class="footer-bottom">
+          Emergência:
+          <strong>ligue 193 (Corpo de Bombeiros)</strong>
+        </div>
+      </footer>
+    </div>
+
+    <!-- MODAL OCORRÊNCIA -->
+    <div class="modal-overlay" id="occModalOverlay">
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <div>
+            <h3 class="modal-title">
+              <i data-lucide="file-search"></i>
+              Detalhes da ocorrência
+            </h3>
+            <p class="modal-sub" id="occModalProtocol">—</p>
+          </div>
+          <button class="modal-close" id="occModalClose" aria-label="Fechar">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="modal-body" id="occModalBody"></div>
+        <div class="modal-foot">
+          <button class="btn btn-outline" id="occModalCloseBtn">Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MODAL EDITAR USUÁRIO -->
+    <div class="modal-overlay" id="userModalOverlay">
+      <div class="modal" role="dialog" aria-modal="true">
+        <div class="modal-head">
+          <div>
+            <h3 class="modal-title">
+              <i data-lucide="user-cog"></i>
+              Editar usuário
+            </h3>
+            <p class="modal-sub" id="userModalSub">—</p>
+          </div>
+          <button class="modal-close" id="userModalClose" aria-label="Fechar">
+            <i data-lucide="x"></i>
+          </button>
+        </div>
+        <div class="modal-body">
+          <div class="field">
+            <label for="editUserName">
+              Nome completo
+              <span class="req">*</span>
+            </label>
+            <input id="editUserName" type="text" placeholder="Nome do usuário">
+          </div>
+          <div class="field">
+            <label for="editUserEmail">
+              E-mail
+              <span class="req">*</span>
+            </label>
+            <input id="editUserEmail" type="email" readonly="" aria-describedby="userEmailHint"><p id="userEmailHint">O e-mail de acesso não é editado por este painel.</p>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="editUserPerfil">Perfil</label>
+              <select id="editUserPerfil">
+                <option value="cidadao">Cidadão</option>
+                <option value="bombeiro">Bombeiro</option>
+                <option value="admin">Administrador</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="editUserStatus">Situação</label>
+              <select id="editUserStatus">
+                <option value="ativo">Ativo</option>
+                <option value="inativo">Inativo</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-outline" id="userModalCancel">Cancelar</button>
+          <button class="btn btn-primary" id="userModalSave">
+            <i data-lucide="save"></i>
+            Salvar alterações
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONFIRM DIALOG -->
+    <div class="confirm-overlay" id="confirmOverlay">
+      <div class="confirm-box">
+        <div class="confirm-icon" id="confirmIcon">
+          <i data-lucide="alert-triangle"></i>
+        </div>
+        <h3 class="confirm-title" id="confirmTitle">Confirmar ação?</h3>
+        <p class="confirm-msg" id="confirmMsg">—</p>
+        <div class="confirm-actions">
+          <button class="btn btn-outline" id="confirmCancel">Cancelar</button>
+          <button class="btn btn-danger" id="confirmOk">Confirmar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- Google Maps + camada de calor compatível com a API atual -->
+
+    <dialog class="report-dialog" id="reportDialog" aria-labelledby="reportTitle" aria-describedby="reportRoleNote">
+      <div class="report-dialog-inner">
+        <div class="report-header">
+          <h2 id="reportTitle">Personalizar relatório</h2>
+          <button type="button" id="reportClose" class="report-close" aria-label="Fechar configuração do relatório" autofocus="">
+            ×
+          </button>
+        </div>
+        <p id="reportRoleNote"></p>
+        <div class="report-filters">
+          <label for="reportStart">
+            Data inicial
+            <input type="date" id="reportStart">
+          </label>
+          <label for="reportEnd">
+            Data final
+            <input type="date" id="reportEnd">
+          </label>
+
+          <label for="reportCity">
+            Município
+            <select id="reportCity"></select>
+          </label>
+          <label for="reportStatus">
+            Status
+            <select id="reportStatus">
               <option value="">Todos os status</option>
               <option value="pendente">Pendente</option>
               <option value="analise">Em análise</option>
@@ -152,200 +438,40 @@
               <option value="concluida">Concluída</option>
               <option value="invalida">Inválida</option>
             </select>
-          </div>
+          </label>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Protocolo</th>
-                <th>Município</th>
-                <th>Tipo</th>
-                <th>Status</th>
-                <th>Data</th>
-                <th style="text-align:right">Ações</th>
-              </tr>
-            </thead>
-            <tbody id="occBody"></tbody>
-          </table>
+        <fieldset>
+          <legend>Quais dados incluir no relatório?</legend>
+          <div class="report-columns" id="reportColumns"></div>
+        </fieldset>
+        <div class="report-actions">
+          <button type="button" class="btn btn-outline" id="reportAll">
+            Selecionar todos os campos permitidos
+          </button>
+          <button type="button" class="btn btn-outline" id="reportDefault">
+            Restaurar seleção padrão
+          </button>
         </div>
-      </div>
+        <p class="report-error" id="reportError" role="alert"></p>
+        <p class="pdf-layout-note">
+          PDF em ficha compacta, A4 deitado. Todos os campos escolhidos são preservados e agrupados
+          por ocorrência.
+        </p>
+        <p id="reportSummary" role="status" aria-live="polite"></p><div class="report-table-wrap" tabindex="0" role="region" aria-label="Prévia do relatório, role para ver todas as colunas"><table><caption>Prévia dos dados selecionados</caption><thead id="reportPreviewHead"></thead><tbody id="reportPreviewBody"></tbody></table></div>
 
-      <!-- USUÁRIOS -->
-      <div class="card" id="usuarios">
-        <div class="card-head">
-          <div class="card-head-left">
-            <h3 class="card-title"><i data-lucide="users"></i> Usuários cadastrados</h3>
-            <p class="card-sub" id="userCount">—</p>
-          </div>
-          <div class="mini-filters">
-            <select id="userPerfilFilter">
-              <option value="">Todos os perfis</option>
-              <option value="admin">Administrador</option>
-              <option value="bombeiro">Bombeiro</option>
-              <option value="cidadao">Cidadão</option>
-            </select>
-            <select id="userStatusFilter">
-              <option value="">Todas as situações</option>
-              <option value="ativo">Ativos</option>
-              <option value="inativo">Inativos</option>
-            </select>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>E-mail</th>
-                <th>Perfil</th>
-                <th>Situação</th>
-                <th>Cadastro</th>
-                <th style="text-align:right">Ações</th>
-              </tr>
-            </thead>
-            <tbody id="userBody"></tbody>
-          </table>
+        <div class="report-actions">
+          <button type="button" class="btn btn-primary" id="reportDownload">Baixar CSV</button>
+          <button id="reportPdf" type="button" class="btn btn-primary">Baixar PDF</button>
         </div>
       </div>
+    </dialog>
 
-      <!-- LOGS -->
-      <div class="card" id="logs">
-        <div class="card-head">
-          <h3 class="card-title"><i data-lucide="scroll-text"></i> Logs de auditoria</h3>
-          <p class="card-sub">Ações recentes no sistema</p>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Quando</th>
-                <th>Usuário</th>
-                <th>Ação</th>
-                <th>Detalhes</th>
-              </tr>
-            </thead>
-            <tbody id="logBody"></tbody>
-          </table>
-        </div>
-      </div>
-    
-
-
-</main>
-
-    <footer>
-      <div class="footer-bottom">
-        Emergência: <strong>ligue 193 (Corpo de Bombeiros)</strong>
-      </div>
-    </footer>
-  </div>
-
-  <!-- MODAL OCORRÊNCIA -->
-  <div class="modal-overlay" id="occModalOverlay">
-    <div class="modal" role="dialog" aria-modal="true">
-      <div class="modal-head">
-        <div>
-          <h3 class="modal-title"><i data-lucide="file-search"></i> Detalhes da ocorrência</h3>
-          <p class="modal-sub" id="occModalProtocol">—</p>
-        </div>
-        <button class="modal-close" id="occModalClose" aria-label="Fechar"><i data-lucide="x"></i></button>
-      </div>
-      <div class="modal-body" id="occModalBody"></div>
-      <div class="modal-foot">
-        <button class="btn btn-outline" id="occModalCloseBtn">Fechar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL EDITAR USUÁRIO -->
-  <div class="modal-overlay" id="userModalOverlay">
-    <div class="modal" role="dialog" aria-modal="true">
-      <div class="modal-head">
-        <div>
-          <h3 class="modal-title"><i data-lucide="user-cog"></i> Editar usuário</h3>
-          <p class="modal-sub" id="userModalSub">—</p>
-        </div>
-        <button class="modal-close" id="userModalClose" aria-label="Fechar"><i data-lucide="x"></i></button>
-      </div>
-      <div class="modal-body">
-        <div class="field">
-          <label for="editUserName">Nome completo <span class="req">*</span></label>
-          <input id="editUserName" type="text" placeholder="Nome do usuário" />
-        </div>
-        <div class="field">
-          <label for="editUserEmail">E-mail <span class="req">*</span></label>
-          <input id="editUserEmail" type="email" readonly aria-describedby="userEmailHint" />
-          <p id="userEmailHint">O e-mail de acesso não é editado por este painel.</p>
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="editUserPerfil">Perfil</label>
-            <select id="editUserPerfil">
-              <option value="cidadao">Cidadão</option>
-              <option value="bombeiro">Bombeiro</option>
-              <option value="admin">Administrador</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="editUserStatus">Situação</label>
-            <select id="editUserStatus">
-              <option value="ativo">Ativo</option>
-              <option value="inativo">Inativo</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      <div class="modal-foot">
-        <button class="btn btn-outline" id="userModalCancel">Cancelar</button>
-        <button class="btn btn-primary" id="userModalSave">
-          <i data-lucide="save"></i> Salvar alterações
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- CONFIRM DIALOG -->
-  <div class="confirm-overlay" id="confirmOverlay">
-    <div class="confirm-box">
-      <div class="confirm-icon" id="confirmIcon">
-        <i data-lucide="alert-triangle"></i>
-      </div>
-      <h3 class="confirm-title" id="confirmTitle">Confirmar ação?</h3>
-      <p class="confirm-msg" id="confirmMsg">—</p>
-      <div class="confirm-actions">
-        <button class="btn btn-outline" id="confirmCancel">Cancelar</button>
-        <button class="btn btn-danger" id="confirmOk">Confirmar</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <!-- Google Maps; camada de calor local em heatmap-layer.js -->
-  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCFvc0jdHgleTOb5kf-G6Wb4TLfNcbC1ms" async defer></script>
-
-  <script src="heatmap-layer.js"></script>
-  <script src="painel-admin.js"></script>
-
-<dialog class="report-dialog" id="reportDialog" aria-labelledby="reportTitle" aria-describedby="reportRoleNote">
-<div class="report-dialog-inner">
-<div class="report-header"><h2 id="reportTitle">Personalizar relatório</h2><button type="button" id="reportClose" class="report-close" aria-label="Fechar configuração do relatório" autofocus>×</button></div>
-<p id="reportRoleNote"></p>
-<div class="report-filters">
-<label for="reportStart">Data inicial<input type="date" id="reportStart"></label><label for="reportEnd">Data final<input type="date" id="reportEnd"></label>
-<label for="reportCity">Município<select id="reportCity"></select></label>
-<label for="reportStatus">Status<select id="reportStatus"><option value="">Todos os status</option><option value="pendente">Pendente</option><option value="analise">Em análise</option><option value="em_andamento">Em andamento</option><option value="concluida">Concluída</option><option value="invalida">Inválida</option></select></label>
-</div>
-<fieldset><legend>Quais dados incluir no relatório?</legend><div class="report-columns" id="reportColumns"></div></fieldset>
-<div class="report-actions"><button type="button" class="btn btn-outline" id="reportAll">Selecionar todos os campos permitidos</button><button type="button" class="btn btn-outline" id="reportDefault">Restaurar seleção padrão</button></div>
-<p class="report-error" id="reportError" role="alert"></p><p id="reportSummary" role="status" aria-live="polite"></p>
-<div class="report-table-wrap" tabindex="0" role="region" aria-label="Prévia do relatório, role para ver todas as colunas"><table><caption>Prévia dos dados selecionados</caption><thead id="reportPreviewHead"></thead><tbody id="reportPreviewBody"></tbody></table></div>
-<div class="report-actions"><button type="button" class="btn btn-primary" id="reportDownload">Baixar CSV com os campos selecionados</button></div>
-</div></dialog>
-
-  <script src="relatorio-dados.js"></script>
-  <script src="relatorios.js"></script>
-  <script src="acessibilidade.js"></script>
-</body>
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCFvc0jdHgleTOb5kf-G6Wb4TLfNcbC1ms" async="" defer=""></script>
+    <script src="heatmap-layer.js"></script>
+    <script src="painel-admin.js"></script>
+    <script src="relatorio-dados.js"></script>
+    <script src="bibliotecas/pdf/jspdf.umd.min.js"></script>
+    <script src="relatorios.js"></script>
+    <script src="acessibilidade.js"></script>
+  </body>
 </html>

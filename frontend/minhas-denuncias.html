@@ -1,32 +1,33 @@
-<!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#e8622c" />
-  <meta name="robots" content="noindex, nofollow" />
+<!DOCTYPE html><html lang="pt-BR" data-theme="light"><head><meta name="robots" content="noindex, nofollow">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#e8622c">
   <title>Minhas denúncias — Alerta Queimada MT</title>
-  <script src="https://unpkg.com/lucide@1.64.0/dist/umd/lucide.min.js"></script>
-  <script src="account-utils.js"></script>
-  <script src="vendor/supabase-2.118.0.js"></script>
-  <script src="supabase-config.js"></script>
-  <script src="auth-client.js"></script>
-  <script src="reports-client.js"></script>
-  <script src="session-guard.js"></script>
-  <script src="theme.js"></script>
-  <script src="user-menu.js"></script>
-  <script>
+
+    <script src="bibliotecas/icones/lucide.min.js"></script>
+    <script src="account-utils.js"></script>
+    <script src="vendor/supabase-2.118.0.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="auth-client.js"></script>
+    <script src="reports-client.js"></script>
+    <script src="session-guard.js"></script>
+    <script src="theme.js"></script>
+    <script src="user-menu.js"></script>
+    <script>
     (function(){
       const saved = localStorage.getItem("theme");
       const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
       document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
     })();
   </script>
-  <link rel="stylesheet" href="base.css" />
-  <link rel="stylesheet" href="minhas.css" />
-  <link rel="stylesheet" href="acessibilidade.css" />
-</head>
-<body>
+
+<link rel="stylesheet" href="css/base.css">
+
+<link rel="stylesheet" href="css/comum.css">
+<link rel="stylesheet" href="css/minhas-denuncias.css">
+    <link rel="stylesheet" href="acessibilidade.css">
+  </head>
+<body class="citizen-workspace">
   <div class="page">
 
     <header>
@@ -123,6 +124,7 @@
   </div>
 
   <!-- MODAL DETALHES -->
+
   <div class="modal-overlay" id="modalOverlay">
     <div class="modal" role="dialog" aria-modal="true">
       <div class="modal-head">
@@ -139,11 +141,9 @@
         <button class="btn btn-outline" id="modalCloseBtn">Fechar</button>
       </div>
     </div>
-  </div>
+  </div><div class="toast" id="toast"></div>
 
-  <div class="toast" id="toast"></div>
-
-  <script src="minhas-denuncias.js"></script>
-  <script src="acessibilidade.js"></script>
-</body>
+    <script src="minhas-denuncias.js"></script>
+    <script src="acessibilidade.js"></script>
+  </body>
 </html>

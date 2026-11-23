@@ -1,80 +1,94 @@
-<!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#e8622c" />
-  <meta name="robots" content="noindex, nofollow" />
-  <title>Recuperar senha — Alerta Queimada MT</title>
+<!DOCTYPE html><html lang="pt-BR" data-theme="light"><head><meta name="robots" content="noindex, nofollow">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#e8622c">
+    <title>Recuperar senha — Alerta Queimada MT</title>
 
-  <script src="https://unpkg.com/lucide@1.64.0/dist/umd/lucide.min.js"></script>
-  <script src="account-utils.js"></script>
-  <script src="vendor/supabase-2.118.0.js"></script>
-  <script src="supabase-config.js"></script>
-  <script src="auth-client.js"></script>
-  <script src="session-guard.js"></script>
-  <script src="theme.js"></script>
+    <script src="bibliotecas/icones/lucide.min.js"></script>
+    <script src="account-utils.js"></script>
+    <script src="vendor/supabase-2.118.0.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="auth-client.js"></script>
+    <script src="session-guard.js"></script>
+    <script src="theme.js"></script>
+    <script>
+      (function () {
+        const saved = localStorage.getItem("theme");
+        const prefersDark =
+          window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved || (prefersDark ? "dark" : "light"),
+        );
+      })();
+    </script>
 
-  <script>
-    (function(){
-      const saved = localStorage.getItem("theme");
-      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
-    })();
-  </script>
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/autenticacao.css">
+    <link rel="stylesheet" href="css/comum.css">
+  <link rel="stylesheet" href="acessibilidade.css">
+  </head>
 
-  <link rel="stylesheet" href="base.css" />
-  <link rel="stylesheet" href="auth.css" />
-  <link rel="stylesheet" href="acessibilidade.css" />
-</head>
-
-<body>
-  <div class="page">
-
-    <header>
-      <a href="index.html" class="brand">
-        <span class="brand-mark"><i data-lucide="flame"></i></span>
-        <span class="brand-title">Alerta<span>Queimada</span></span>
-      </a>
-
-      <nav id="mainNav">
-        <a href="index.html">Início</a>
-        <a href="denuncia.html">Registrar denúncia</a>
-        <a href="login.html">Entrar</a>
-        <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
-          <i data-lucide="moon"></i>
-        </button>
-      </nav>
-
-      <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false">
-        <i data-lucide="menu"></i>
-      </button>
-    </header>
-
-    <main>
-      <div class="auth-card">
-
-        <div class="auth-logo">
+  <body>
+    <div class="page">
+      <header>
+        <a href="index.html" class="brand">
           <span class="brand-mark"><i data-lucide="flame"></i></span>
-          <span class="brand-title">Alerta<span>Queimada</span></span>
-        </div>
+          <span class="brand-title">
+            Alerta
+            <span>Queimada</span>
+          </span>
+        </a>
 
-        <h1 class="auth-title" id="authTitle">Recuperar senha</h1>
-        <p class="auth-subtitle" id="authSubtitle">
-          Informe seu e-mail cadastrado para receber um código de verificação.
-        </p>
+        <nav id="mainNav">
+          <a href="index.html">Início</a>
+          <a href="denuncia.html">Registrar denúncia</a>
+          <a href="login.html">Entrar</a>
+          <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+            <i data-lucide="moon"></i>
+          </button>
+        </nav>
 
-        <!-- Indicador de etapas -->
-        <div class="steps" id="recoverSteps">
-          <span class="step-dot active" data-step="1"><span class="num">1</span> Identificar</span>
-          <span class="step-line"></span>
-          <span class="step-dot" data-step="2"><span class="num">2</span> Código</span>
-          <span class="step-line"></span>
-          <span class="step-dot" data-step="3"><span class="num">3</span> Nova senha</span>
-        </div>
+        <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false">
+          <i data-lucide="menu"></i>
+        </button>
+      </header>
 
-        <!-- ================= ETAPA 1 — IDENTIFICAR ================= -->
-        <form class="auth-form active" id="stepIdentifyForm" novalidate>
+      <main>
+        <div class="auth-card">
+          <div class="auth-logo">
+            <span class="brand-mark"><i data-lucide="flame"></i></span>
+            <span class="brand-title">
+              Alerta
+              <span>Queimada</span>
+            </span>
+          </div>
+
+          <h1 class="auth-title" id="authTitle">Recuperar senha</h1>
+          <p class="auth-subtitle" id="authSubtitle">
+            Informe seu e-mail cadastrado para receber um código de verificação.
+          </p>
+
+          <!-- Indicador de etapas -->
+          <div class="steps" id="recoverSteps">
+            <span class="step-dot active" data-step="1">
+              <span class="num">1</span>
+              Identificar
+            </span>
+            <span class="step-line"></span>
+            <span class="step-dot" data-step="2">
+              <span class="num">2</span>
+              Código
+            </span>
+            <span class="step-line"></span>
+            <span class="step-dot" data-step="3">
+              <span class="num">3</span>
+              Nova senha
+            </span>
+          </div>
+
+          <!-- ================= ETAPA 1 — IDENTIFICAR ================= -->
+          <form class="auth-form active" id="stepIdentifyForm" novalidate="">
 
           <!-- ESCOLHA DO MÉTODO (mesmo componente do cadastro) -->
           <div class="verify-choice">
@@ -92,14 +106,14 @@
           <!-- Campo de e-mail -->
           <div class="field" id="recEmailField">
             <label for="recEmail">E-mail cadastrado <span class="req">*</span></label>
-            <input id="recEmail" type="email" placeholder="seu@email.com" autocomplete="email" />
+            <input id="recEmail" type="email" placeholder="seu@email.com" autocomplete="email">
             <p class="field-error-msg" id="recEmailError">Informe um e-mail válido.</p>
           </div>
 
           <!-- Campo de telefone -->
           <div class="field" id="recPhoneField" style="display:none">
             <label for="recPhone">Celular cadastrado <span class="req">*</span></label>
-            <input id="recPhone" type="text" inputmode="numeric" placeholder="(65) 90000-0000" autocomplete="tel" />
+            <input id="recPhone" type="text" inputmode="numeric" placeholder="(65) 90000-0000" autocomplete="tel">
             <p class="field-error-msg" id="recPhoneError">Celular inválido ou não cadastrado.</p>
           </div>
 
@@ -113,105 +127,122 @@
           </div>
         </form>
 
-        <!-- ================= ETAPA 2 — CÓDIGO ================= -->
-        <form class="auth-form" id="stepCodeForm" novalidate>
+          <!-- ================= ETAPA 2 — CÓDIGO ================= -->
+          <form class="auth-form" id="stepCodeForm" novalidate="">
+            <div class="info-box">
+              <i data-lucide="shield-check"></i>
+              <span id="codeInfoText">
+                Enviamos um código de
+                <strong>6 dígitos</strong>
+                para
+                <strong id="codeDestinoLabel">seu contato</strong>
+                . Ele vale por 5 minutos.
+              </span>
+            </div>
 
-          <div class="info-box">
-            <i data-lucide="shield-check"></i>
-            <span id="codeInfoText">
-              Enviamos um código de <strong>6 dígitos</strong> para
-              <strong id="codeDestinoLabel">seu contato</strong>.
-              Ele vale por 5 minutos.
-            </span>
-          </div>
 
-          <div class="field" id="recCodeField">
-            <label for="recCode">Código de verificação <span class="req">*</span></label>
-            <input id="recCode" type="text" inputmode="numeric" maxlength="7"
-                   placeholder="000000" autocomplete="one-time-code" class="code-input" />
-            <p class="field-error-msg" id="recCodeError">Código inválido.</p>
-          </div>
+            <div class="field" id="recCodeField">
+              <label for="recCode">
+                Código de verificação
+                <span class="req">*</span>
+              </label>
+              <input id="recCode" type="text" inputmode="numeric" maxlength="7" placeholder="000000" autocomplete="one-time-code" class="code-input">
+              <p class="field-error-msg" id="recCodeError">Código inválido.</p>
+            </div>
 
-          <div class="sms-meta">
-            <span id="recTimer"><i data-lucide="clock"></i> Expira em 5:00</span>
-            <button type="button" class="link-btn" id="recResend">Reenviar código</button>
-          </div>
+            <div class="sms-meta">
+              <span id="recTimer">
+                <i data-lucide="clock"></i>
+                Expira em 5:00
+              </span>
+              <button type="button" class="link-btn" id="recResend">Reenviar código</button>
+            </div>
 
-          <div class="step-actions">
-            <button type="button" class="btn btn-outline" id="btnVoltarIdent">
-              <i data-lucide="arrow-left" style="width:16px;height:16px"></i>
-              Voltar
-            </button>
-            <button type="button" class="btn btn-primary btn-auth" id="btnVerificarCodigo" style="margin-top:0">
-              <i data-lucide="check" style="width:16px;height:16px"></i>
-              Verificar
-            </button>
-          </div>
-        </form>
-
-        <!-- ================= ETAPA 3 — NOVA SENHA ================= -->
-        <form class="auth-form" id="stepNewPassForm" novalidate>
-
-          <div class="info-box">
-            <i data-lucide="lock"></i>
-            <span>
-              Código verificado! Agora crie uma nova senha.
-              Ela precisa ter pelo menos <strong>8 caracteres</strong>.
-            </span>
-          </div>
-
-          <div class="field" id="recNewPassField">
-            <label for="recNewPass">Nova senha <span class="req">*</span></label>
-            <div class="password-wrap">
-              <input id="recNewPass" type="password" minlength="8"
-                     placeholder="Mínimo de 8 caracteres" autocomplete="new-password" />
-              <button type="button" class="toggle-pass" data-target="recNewPass" aria-label="Mostrar senha">
-                <i data-lucide="eye"></i>
+            <div class="step-actions">
+              <button type="button" class="btn btn-outline" id="btnVoltarIdent">
+                <i data-lucide="arrow-left" style="width: 16px; height: 16px"></i>
+                Voltar
+              </button>
+              <button type="button" class="btn btn-primary btn-auth" id="btnVerificarCodigo" style="margin-top: 0">
+                <i data-lucide="check" style="width: 16px; height: 16px"></i>
+                Verificar
               </button>
             </div>
-            <div class="strength s0" id="recStrength">
-              <div class="bars"><span></span><span></span><span></span><span></span></div>
-              <div class="lbl">Combine letras maiúsculas, números e símbolos</div>
-            </div>
-            <p class="field-error-msg">A senha precisa ter pelo menos 8 caracteres.</p>
-          </div>
+          </form>
 
-          <div class="field" id="recNewPass2Field">
-            <label for="recNewPass2">Confirmar senha <span class="req">*</span></label>
-            <div class="password-wrap">
-              <input id="recNewPass2" type="password" placeholder="Repita a nova senha" autocomplete="new-password" />
-              <button type="button" class="toggle-pass" data-target="recNewPass2" aria-label="Mostrar senha">
-                <i data-lucide="eye"></i>
+          <!-- ================= ETAPA 3 — NOVA SENHA ================= -->
+          <form class="auth-form" id="stepNewPassForm" novalidate="">
+            <div class="info-box">
+              <i data-lucide="lock"></i>
+              <span>
+                Código verificado! Agora crie uma nova senha. Ela precisa ter pelo menos
+                <strong>8 caracteres</strong>
+                .
+              </span>
+            </div>
+
+            <div class="field" id="recNewPassField">
+              <label for="recNewPass">
+                Nova senha
+                <span class="req">*</span>
+              </label>
+              <div class="password-wrap">
+                <input id="recNewPass" type="password" minlength="8" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+                <button type="button" class="toggle-pass" data-target="recNewPass" aria-label="Mostrar senha">
+                  <i data-lucide="eye"></i>
+                </button>
+              </div>
+              <div class="strength s0" id="recStrength">
+                <div class="bars">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+                <div class="lbl">Combine letras maiúsculas, números e símbolos</div>
+              </div>
+              <p class="field-error-msg">A senha precisa ter pelo menos 8 caracteres.</p>
+            </div>
+
+            <div class="field" id="recNewPass2Field">
+              <label for="recNewPass2">
+                Confirmar senha
+                <span class="req">*</span>
+              </label>
+              <div class="password-wrap">
+                <input id="recNewPass2" type="password" placeholder="Repita a nova senha" autocomplete="new-password">
+                <button type="button" class="toggle-pass" data-target="recNewPass2" aria-label="Mostrar senha">
+                  <i data-lucide="eye"></i>
+                </button>
+              </div>
+              <p class="field-error-msg">As senhas não conferem.</p>
+            </div>
+
+            <div class="step-actions">
+              <button type="button" class="btn btn-outline" id="btnVoltarCodigo">
+                <i data-lucide="arrow-left" style="width: 16px; height: 16px"></i>
+                Voltar
+              </button>
+              <button type="submit" class="btn btn-primary btn-auth" style="margin-top: 0">
+                <i data-lucide="save" style="width: 16px; height: 16px"></i>
+                Salvar nova senha
               </button>
             </div>
-            <p class="field-error-msg">As senhas não conferem.</p>
-          </div>
+          </form>
+        </div>
+      </main>
 
-          <div class="step-actions">
-            <button type="button" class="btn btn-outline" id="btnVoltarCodigo">
-              <i data-lucide="arrow-left" style="width:16px;height:16px"></i>
-              Voltar
-            </button>
-            <button type="submit" class="btn btn-primary btn-auth" style="margin-top:0">
-              <i data-lucide="save" style="width:16px;height:16px"></i>
-              Salvar nova senha
-            </button>
-          </div>
-        </form>
+      <footer>
+        <div class="footer-bottom">
+          Emergência:
+          <strong>ligue 193 (Corpo de Bombeiros)</strong>
+        </div>
+      </footer>
+    </div>
 
-      </div>
-    </main>
+    <div class="toast" id="toast"></div>
 
-    <footer>
-      <div class="footer-bottom">
-        Emergência: <strong>ligue 193 (Corpo de Bombeiros)</strong>
-      </div>
-    </footer>
-  </div>
-
-  <div class="toast" id="toast"></div>
-
-  <script src="recuperar-senha.js"></script>
-  <script src="acessibilidade.js"></script>
-</body>
+    <script src="recuperar-senha.js"></script>
+    <script src="acessibilidade.js"></script>
+  </body>
 </html>
