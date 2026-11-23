@@ -103,3 +103,65 @@ expireLink();assert.equal(link.hidden,true);assert.equal(link.hasAttribute('href
 storageError=true;button.click();await new Promise(r=>setImmediate(r));assert.equal(link.hidden,true);assert.match(notice,/Não foi possível abrir/);assert.equal(button.disabled,false);
 mediaDom.window.close();
 console.log('PASS: anexo gera links privados de 60s, permite renovar e remove links expirados ou acesso negado.');
+
+const citizenDom = new JSDOM(read('minhas-denuncias.html'), {
+  url: 'http://localhost:5500/minhas-denuncias.html',
+  runScripts: 'outside-only',
+});
+const citizen = citizenDom.window;
+const citizenPage = citizen.document;
+const profile = { id: 'citizen', perfil: 'cidadao', nome: 'Ana Teste' };
+let listUnavailable = false;
+citizen.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+citizen.HTMLDialogElement.prototype.close = function () { this.open = false; };
+citizen.AQ = {
+  authReady: Promise.resolve(profile),
+  auth: { current: profile },
+  reports: {
+    async mine() {
+      if (listUnavailable) throw Error('Servidor indisponível');
+      return [{
+        id: 'report', protocolo: protocol, status: 'analise', tipo: 'queimada',
+        criadaEm: Date.now(), descricao: payload.descricao, endereco: payload.endereco,
+        arquivos: [{ id: 'foto' }],
+        historico: [{ status: 'analise', data: Date.now(), nota: 'Equipe acionada' }],
+      }];
+    },
+    mountMedia(host, files) {
+      assert.equal(files[0].id, 'foto');
+      host.textContent = 'Anexo privado';
+    },
+  },
+};
+const renderCitizen = () => new Promise(resolve => setImmediate(resolve));
+try {
+  citizen.eval(read('bibliotecas/vue/vue.global.prod.js'));
+  citizen.eval(read('minhas-denuncias.js'));
+  await renderCitizen();
+  assert.match(citizenPage.querySelector('.citizen-greeting').textContent, /Ana/);
+  assert.match(citizenPage.getElementById('reportList').textContent, /Cuiabá/);
+
+  const search = citizenPage.querySelector('input[type="search"]');
+  search.value = 'sem registro';
+  search.dispatchEvent(new citizen.Event('input'));
+  await renderCitizen();
+  assert.equal(citizenPage.querySelectorAll('.report-open').length, 0);
+  citizenPage.querySelector('#emptyState button').click();
+  await renderCitizen();
+
+  citizenPage.querySelector('.report-open').click();
+  await renderCitizen();
+  assert.equal(citizenPage.querySelector('dialog').open, true);
+  assert.match(citizenPage.querySelector('.citizen-history').textContent, /Equipe acionada/);
+  assert.match(citizenPage.querySelector('.citizen-attachments').textContent, /Anexo privado/);
+
+  listUnavailable = true;
+  citizenPage.querySelector('.citizen-refresh').click();
+  await renderCitizen();
+  assert.equal(citizenPage.querySelector('dialog').open, false);
+  assert.equal(citizenPage.querySelectorAll('.report-open').length, 0);
+  assert.match(citizenPage.querySelector('.citizen-notice').textContent, /Servidor indisponível/);
+} finally {
+  citizenDom.window.close();
+}
+console.log('PASS: painel do cidadão renderiza busca, histórico, anexos e falha de carregamento.');

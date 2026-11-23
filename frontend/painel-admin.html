@@ -84,37 +84,6 @@
           <button class="btn btn-outline" id="exportBtn">Exportar relatório</button>
         </div>
 
-        <!-- STATS -->
-        <div class="stats">
-          <div class="stat-card">
-            <div class="stat-head">
-              <span class="stat-icon"><i data-lucide="inbox"></i></span>
-            </div>
-            <span class="stat-label">Total de denúncias</span>
-            <span class="stat-value" id="kTotal">0</span>
-          </div>
-          <div class="stat-card">
-            <div class="stat-head">
-              <span class="stat-icon yellow"><i data-lucide="clock"></i></span>
-            </div>
-            <span class="stat-label">Pendentes + em análise</span>
-            <span class="stat-value" id="kPending">0</span>
-          </div>
-          <div class="stat-card">
-            <div class="stat-head">
-              <span class="stat-icon green"><i data-lucide="check-circle-2"></i></span>
-            </div>
-            <span class="stat-label">Concluídas</span>
-            <span class="stat-value" id="kDone">0</span>
-          </div>
-          <div class="stat-card">
-            <div class="stat-head">
-              <span class="stat-icon purple"><i data-lucide="users"></i></span>
-            </div>
-            <span class="stat-label">Usuários cadastrados</span>
-            <span class="stat-value" id="kUsers">0</span>
-          </div>
-        </div>
         <div class="admin-tabs" role="tablist" aria-label="Seções do painel">
           <button id="aba-geral" type="button" data-admin-tab="geral" role="tab" aria-controls="conteudo-geral" aria-selected="true" tabindex="0">Visão geral</button>
           <button id="aba-usuarios" type="button" data-admin-tab="usuarios" role="tab" aria-controls="conteudo-usuarios" aria-selected="false" tabindex="-1">
@@ -129,30 +98,24 @@
           </button>
         </div>
 
-        <!-- MAPA DE CALOR -->
-
-        <!-- DASHBOARD -->
-
-        <!-- OCORRÊNCIAS -->
-
-        <!-- USUÁRIOS -->
-
-        <!-- LOGS -->
-
-        <section id="conteudo-geral" role="tabpanel" aria-labelledby="aba-geral"><div class="dash-grid">
-        <div class="card">
-          <div class="card-head">
-            <h3 class="card-title"><i data-lucide="pie-chart"></i> Denúncias por status</h3>
+        <section id="conteudo-geral" role="tabpanel" aria-labelledby="aba-geral">
+          <div class="signal-strip" aria-label="Resumo do painel">
+            <div><span>Total de denúncias</span><strong id="kTotal">—</strong></div>
+            <div><span>Pendentes ou em análise</span><strong id="kPending">—</strong></div>
+            <div><span>Concluídas</span><strong id="kDone">—</strong></div>
+            <div><span>Usuários cadastrados</span><strong id="kUsers">—</strong></div>
           </div>
-          <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
-        </div>
-        <div class="card">
-          <div class="card-head">
-            <h3 class="card-title"><i data-lucide="bar-chart-3"></i> Top municípios</h3>
+          <div class="insight-grid">
+            <section class="analysis-surface">
+              <h2>Denúncias por município</h2>
+              <div class="chart-wrap"><canvas id="cityChart" role="img" aria-label="Municípios com mais denúncias"></canvas></div>
+            </section>
+            <section class="analysis-surface">
+              <h2>Denúncias por situação</h2>
+              <div class="chart-wrap"><canvas id="statusChart" role="img" aria-label="Distribuição das denúncias por situação"></canvas></div>
+            </section>
           </div>
-          <div class="chart-wrap"><canvas id="cityChart"></canvas></div>
-        </div>
-      </div></section>
+        </section>
 
         <section id="conteudo-operacao" role="tabpanel" aria-labelledby="aba-operacao" hidden="">
           <div class="section-explainer">
