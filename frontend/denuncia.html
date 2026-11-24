@@ -6,7 +6,8 @@
 
     <script src="bibliotecas/icones/lucide.min.js"></script>
     <script src="account-utils.js"></script>
-    <script src="cidades.js"></script>
+    <script src="dados/municipios.js"></script>
+    <script src="js/municipios.js"></script>
     <script src="vendor/supabase-2.118.0.js"></script>
     <script src="supabase-config.js"></script>
     <script src="auth-client.js"></script>
@@ -140,12 +141,56 @@
                 Descrição por texto
                 <span class="opt">(ou grave o relato abaixo)</span>
               </label>
-              <textarea id="description" required="" minlength="20" maxlength="300" placeholder="Ex.: fumaça densa próxima à área de mata, aumentando com o vento, cheiro forte de queimado..."></textarea>
-
+              <textarea
+                id="description"
+                maxlength="300"
+                placeholder="Ex.: fumaça densa próxima à área de mata, aumentando com o vento, cheiro forte de queimado..."
+              ></textarea>
+              <p id="descriptionHint" class="field-hint">
+                Escreva o relato ou grave um áudio. Uma das duas opções é suficiente.
+              </p>
               <div class="char-counter" id="charCounter">0 / 300</div>
-              <p class="field-error-msg" id="descriptionError">Escreva uma descrição de 20 a 300 caracteres.</p>
+              <p class="field-error-msg" id="descriptionError">
+                Escreva uma descrição ou grave um áudio. O texto pode ter até 300 caracteres.
+              </p>
             </div>
-
+            <div class="audio-card" id="audioCard">
+              <div class="audio-card-header">
+                <strong>
+                  <span class="record-dot" aria-hidden="true"></span>
+                  Prefere contar por voz?
+                </strong>
+                <small>
+                  <span id="audioTime">00:00</span>
+                  / 02:00
+                </small>
+              </div>
+              <div class="audio-actions">
+                <button
+                  type="button"
+                  id="audioRecord"
+                  aria-describedby="audioStatus"
+                  class="btn btn-outline"
+                  aria-pressed="false"
+                >
+                  Gravar relato
+                </button>
+                <button type="button" id="audioDelete" class="btn btn-ghost" hidden="">
+                  Excluir áudio
+                </button>
+                <a id="audioDownload" class="btn btn-ghost" hidden="">Baixar áudio</a>
+              </div>
+              <audio
+                id="audioPlayer"
+                aria-label="Ouvir o relato gravado antes de enviar"
+                controls=""
+                hidden=""
+                preload="metadata"
+              ></audio>
+              <p id="audioStatus" role="status" aria-live="polite">
+                Até 2 minutos. Você pode ouvir e refazer antes de enviar.
+              </p>
+            </div>
           </section>
           <section class="form-section">
             <h2 class="form-section-title" data-step="3">
@@ -439,7 +484,7 @@
                   <label class="upload" for="media">
               <span class="upload-icon"><i data-lucide="image-plus"></i></span>
               <span class="upload-title">Clique para enviar imagens ou vídeos</span>
-              <span class="upload-hint">até 5 arquivos, 25 MB cada e 50 MB no total</span>
+              <span class="upload-hint">até 5 fotos ou vídeos, 25 MB cada e 50 MB no total com o áudio</span>
             </label>
                   <input id="media" type="file" multiple="" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" style="display: none">
                   <ul class="file-list" id="fileList"></ul>
@@ -561,12 +606,14 @@
     <div class="toast" id="toast"></div>
 
     <script src="localizacao-inicial.js"></script>
+    <script src="js/relato-audio.js"></script>
+    <script src="js/vinculo-servidor.js"></script>
     <script src="denuncia.js"></script>
     <script>
     window.initGoogleMaps = function(){ AQ.authReady.then(() => window.initApp()).catch(console.error); };
   </script>
     <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCFvc0jdHgleTOb5kf-G6Wb4TLfNcbC1ms&amp;libraries=places&amp;callback=initGoogleMaps" async="" defer="">
 </script>
-    <script src="acessibilidade.js"></script>
+    <script src="js/acessibilidade.js"></script>
   </body>
 </html>

@@ -28,6 +28,10 @@ menuBtn.addEventListener("click", () => {
    Aqui só cuidamos do botão "Entrar" para quem NÃO tem sessão. */
 const navUserSlot = document.getElementById("navUserSlot");
 const currentUser = AQ.auth.current;
+if (currentUser?.perfil !== "cidadao") {
+  location.replace("entrar.html");
+  return;
+}
 if(!currentUser && navUserSlot){
   navUserSlot.innerHTML = `<a href="entrar.html" class="btn btn-outline">Entrar</a>`;
 }

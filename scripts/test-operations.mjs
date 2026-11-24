@@ -10,7 +10,7 @@ async function setup(page,role='admin'){
   w.localStorage.setItem('reports',JSON.stringify([{protocolo:'DEMO-FORJADA'}]));w.localStorage.setItem('admin',JSON.stringify({perfil:'admin'}));
   const profile={id:'admin-id',nome:'Admin Teste',email:'admin@example.invalid',perfil:role,ativo:true};
   let report=raw(),error=null,listError=null,statusCalls=0,userCalls=0,listCalls=0;
-  const users=[{id:'admin-id',nome:'Admin Teste',email:profile.email,papel:'administrador',ativo:true,criado_em:'2026-10-26'},{id:'citizen-id',nome:'Cidadão Teste',email:'citizen@example.invalid',papel:'cidadao',ativo:true,criado_em:'2026-10-26'}];
+  const users=[{id:'admin-id',nome:'Admin Teste',email:profile.email,papel:'administrador',ativo:true,criado_em:'2026-10-26'},{id:'citizen-id',nome:'Cidadão Teste',email:'citizen@example.invalid',papel:'cidadao',cidade:'Cuiabá',uf:'MT',municipio_ibge:'5103403',ativo:true,criado_em:'2026-10-26'}];
   const client={
     rpc:async(name,args)=>{
       if(name==='listar_ocorrencias'){listCalls++;return listError?{error:listError}:{data:[report]};}
@@ -40,7 +40,7 @@ for(const page of ['painel-admin','painel-bombeiro']){
     const city=w.document.getElementById('gestaoCity');
     city.value='cidade ausente';
     city.dispatchEvent(new w.Event('input'));
-    assert.match(w.document.getElementById('gestaoTerritoryCount').textContent,/0 ocorrências/);
+    assert.match(w.document.getElementById('gestaoTerritoryCount').textContent,/0 cadastros/);
     const tab=w.document.getElementById('aba-operacao');
     tab.click();
     assert.equal(tab.getAttribute('aria-selected'),'true');
@@ -76,14 +76,17 @@ for(const page of ['painel-admin','painel-bombeiro']){
   w.eval(source('bibliotecas/pdf/jspdf.umd.min.js'));
   const JsPdf=w.jspdf.jsPDF;
   let pdf;
+  const pdfText=[];
   w.jspdf.jsPDF=function(){
     const document=new JsPdf();
+    const text=document.text.bind(document);
+    document.text=(value,...args)=>{pdfText.push(value);return text(value,...args);};
     document.save=filename=>{assert.match(filename,/^ocorrencias-\d{4}-\d{2}-\d{2}\.pdf$/);pdf=document.output();};
     return document;
   };
   let blob,downloads=0;w.Blob=Blob;w.URL.createObjectURL=b=>{blob=b;return 'blob:teste';};w.URL.revokeObjectURL=()=>{};
   w.HTMLAnchorElement.prototype.click=function(){downloads++;assert.match(this.download,/^ocorrencias-\d{4}-\d{2}-\d{2}\.csv$/);};
-  w.eval(source('relatorios.js'));await flush();
+  w.eval(source('js/relatorio-pdf.js'));w.eval(source('relatorios.js'));await flush();
   const el=id=>w.document.getElementById(id),change=()=>el('reportDialog').dispatchEvent(new w.Event('change'));
   el('exportBtn').click();await flush();assert.equal(el('reportDialog').open,true);assert.doesNotMatch(el('reportPreviewBody').textContent,/DEMO/);
   el('reportAll').click();
@@ -97,8 +100,8 @@ for(const page of ['painel-admin','painel-bombeiro']){
   if(page==='painel-admin')assert.match(csv,/contato privado/);else assert.doesNotMatch(csv,/contato privado|citizen@example.invalid|Contato informado|E-mail do denunciante/);
   el('reportPdf').click();await flush();
   assert.match(pdf,/^%PDF-/);
-  assert.match(pdf,/QMD-2026-B{32}/);
-  if(page==='painel-admin')assert.match(pdf,/contato privado/);else assert.doesNotMatch(pdf,/contato privado|citizen@example.invalid/);
+  assert.match(pdfText.flat().join(''),/QMD-2026-B{32}/);
+  if(page==='painel-admin')assert.match(pdfText.join(' '),/contato privado/);else assert.doesNotMatch(pdfText.join(' '),/contato privado|citizen@example.invalid/);
   el('reportStart').value='2099-01-01';change();assert.equal(el('reportDownload').disabled,true);
   el('reportStart').value='';change();assert.equal(el('reportDownload').disabled,false);
   el('reportDialog').close();test.listError={code:'42501'};el('exportBtn').click();await flush();

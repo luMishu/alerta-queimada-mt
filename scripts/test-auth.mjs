@@ -8,7 +8,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 const storage = new Map([['admin','{"perfil":"admin"}']]);
 const user = { id:'test-id', email:'test@example.invalid', email_confirmed_at:'2026-10-24', user_metadata:{papel:'administrador'}, app_metadata:{} };
 let session = {user}, otpError = null, logoutCalls=0, signupPayload, sessionError=null, userError=null,profileError=null;
-const profile = { id:user.id,nome:'Teste Conta',ativo:true,papel:'administrador',criado_em:'2026-10-24',nascimento:'2000-01-02' };
+const profile = { id:user.id,nome:'Teste Conta',ativo:true,papel:'cidadao',criado_em:'2026-10-24',nascimento:'2000-01-02' };
 const client = { auth:{
   getSession:async()=>({data:{session},error:sessionError}), getUser:async()=>({data:{user},error:userError}),
   onAuthStateChange(){}, signOut:async()=>{session=null;logoutCalls++;return{};},
@@ -24,6 +24,10 @@ assert.equal(storage.has('admin'),false);
 assert.equal((await auth.refresh()).perfil,'cidadao');
 otpError=Error('Token has expired'); await assert.rejects(auth.verifySignup('test@example.invalid','000000'),/expired/);
 profile.ativo=false; await assert.rejects(auth.refresh(),/desativada/); assert.ok(logoutCalls>0); profile.ativo=true;
+profile.papel='administrador';
+session={user};
+await assert.rejects(auth.refresh(),/Perfil de acesso inválido/);
+profile.papel='cidadao';
 await auth.signup(user.email,'NotSavedPassword!',{nome:'Teste Conta',cpf:'',nascimento:'',telefone:'',genero:'',endereco:{cep:'',cidade:'',uf:''},notifEmail:false});
 assert.equal(signupPayload.options.data.papel,undefined);
 assert.equal([...storage.values()].some(v=>v.includes('NotSavedPassword!')),false);
@@ -38,7 +42,7 @@ console.log('PASS: sessão de conta excluída é removida sem bloquear um novo c
 console.log('PASS: cache forjado rejeitado, papel seguro, código inválido rejeitado e conta inativa bloqueada.');
 // Formulário: não avança se o servidor rejeitar o envio, e bloqueia cliques duplicados.
 const dom = new JSDOM(source('entrar.html'),{url:'https://example.invalid/login.html',runScripts:'outside-only'});
-const w=dom.window; w.lucide={createIcons(){}}; w.eval(source('account-utils.js'));
+const w=dom.window; w.lucide={createIcons(){}}; w.eval(source('account-utils.js'));w.eval(source('dados/municipios.js'));w.eval(source('js/municipios.js'));
 let release, sent=0;
 w.AQ.authReady=Promise.resolve(null);
 w.AQ.auth={message:auth.message,signup:async()=>{sent++;await new Promise(r=>release=r);throw Error('SMTP indisponível');},resendSignup:async()=>{}};
@@ -55,6 +59,21 @@ $('signupSendCode').click(); await flush(); $('signupSendCode').click(); assert.
 release(); await flush(); assert.equal(w.document.querySelector('.step-pane.active').dataset.step,'2');
 assert.match($('toast').textContent,/SMTP/); assert.equal($('signupSendCode').disabled,false);
 assert.equal(w.document.querySelector('.demo-card'),null);assert.equal(w.document.querySelector('#verifyOptionSms'),null);
+w.fetch=async url=>{
+  assert.match(url,/viacep\.com\.br\/ws\/01001000\/json/);
+  return {ok:true,json:async()=>({cep:'01001-000',localidade:'São Paulo',uf:'SP',ibge:'3550308'})};
+};
+w.eval(source('js/cep-cadastro.js'));
+$('signupCep').value='01001-000';
+$('signupCep').dispatchEvent(new w.Event('change'));
+await new Promise(resolve=>setTimeout(resolve,80));
+assert.equal($('signupUf').value,'SP');
+assert.equal($('signupCity').value,'São Paulo');
+$('signupUf').value='MT';
+$('signupUf').dispatchEvent(new w.Event('change'));
+$('signupCity').value='Cuiabá';
+assert.equal(w.AQ.municipio($('signupCity').value,$('signupUf').value).id,'5103403');
+console.log('PASS: CEP preenche município e UF oficiais e permite correção manual.');
 dom.window.close();
 console.log('PASS: cadastro espera o servidor, mostra falha SMTP, permite nova tentativa e não duplica envios.');
 // Recuperação: mensagem genérica evita revelar quais e-mails possuem conta.

@@ -220,14 +220,14 @@
               <div class="analysis-heading">
                 <div>
                   <span class="section-index">03 / PRESENÇA</span>
-                  <h2>Onde estão as ocorrências</h2>
+                  <h2>Onde estão os cadastros</h2>
                 </div>
                 <button type="button" id="gestaoExplore" class="text-action">
                   Explorar território →
                 </button>
               </div>
               <p class="analysis-note">
-                Município informado na denúncia.
+                Município informado no cadastro.
               </p>
               <div id="gestaoTopRegions" class="region-ranking"></div>
             </section>
@@ -250,10 +250,10 @@
           hidden=""
         >
           <div class="section-explainer territory-intro">
-            <span class="section-index">DISTRIBUIÇÃO DAS DENÚNCIAS</span>
-            <h2>Ocorrências por território</h2>
+            <span class="section-index">DISTRIBUIÇÃO DOS CADASTROS</span>
+            <h2>Território &amp; participação</h2>
             <p>
-              Compare o volume de denúncias por município.
+              Compare o número de cadastros por município.
             </p>
           </div>
           <div class="territory-toolbar">
@@ -277,16 +277,16 @@
               <div class="analysis-heading">
                 <div>
                   <span class="section-index">PRESENÇA LOCAL</span>
-                  <h3>Ocorrências por município</h3>
+                  <h3>Cadastros por município</h3>
                 </div>
-                <span class="territory-chart-unit">TOTAL DE OCORRÊNCIAS</span>
+                <span class="territory-chart-unit">TOTAL DE CADASTROS</span>
               </div>
               <p class="analysis-note" id="gestaoGeoNote"></p>
               <div
                 id="gestaoGeo"
                 class="territory-bars"
                 role="list"
-                aria-label="Distribuição das ocorrências por município"
+                aria-label="Distribuição dos cadastros por município"
               ></div>
               <details class="territory-all">
                 <summary>Consultar lista completa de municípios</summary>
@@ -298,7 +298,7 @@
               <h3>Onde há maior presença?</h3>
               <div id="gestaoTerritoryInsight" aria-live="polite"></div>
               <p class="territory-data-note">
-                A distribuição usa o município informado na denúncia.
+                A distribuição usa o município registrado na conta.
               </p>
               <p class="analysis-note" id="gestaoTerritoryMissing"></p>
             </aside>
@@ -622,7 +622,9 @@
     <script src="js/gestao-servidor.js"></script>
     <script src="painel-admin.js"></script>
     <script src="bibliotecas/pdf/jspdf.umd.min.js"></script>
+    <script src="bibliotecas/pdf/fontes.js"></script>
+    <script src="js/relatorio-pdf.js"></script>
     <script src="relatorios.js"></script>
-    <script src="acessibilidade.js"></script>
+    <script src="js/acessibilidade.js"></script>
   </body>
 </html>

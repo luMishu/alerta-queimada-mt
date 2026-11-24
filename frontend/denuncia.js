@@ -42,6 +42,20 @@ const lgpdConsent   = document.getElementById("lgpdConsent");
 const lgpdError     = document.getElementById("lgpdError");
 
 const currentUser = AQ.auth.current;
+if (currentUser && currentUser.perfil !== "cidadao") {
+  const notice = document.createElement("p");
+  notice.setAttribute("role", "alert");
+  notice.textContent = "Apenas cidadãos podem registrar denúncias com uma conta.";
+  reportForm.replaceWith(notice);
+  return;
+}
+const audio = window.FFAudio;
+await audio?.ready;
+if (audio?.draftFiles().length && typeof DataTransfer !== "undefined") {
+  const transfer = new DataTransfer();
+  for (const file of audio.draftFiles()) transfer.items.add(file);
+  mediaInput.files = transfer.files;
+}
 let linkChoice = currentUser ? "acompanhar" : "anonima";
 
 /* Inicializar antes da primeira chamada a restaurarRascunho(). */
@@ -155,15 +169,15 @@ setupRadioGroup("linkGroup", (val) => {
     loginInfoBox.style.display = "flex";
     loggedInfoBox.style.display = "none";
     loginInfoBox.querySelector("span").innerHTML = val === "acompanhar"
-      ? 'Para acompanhar com conta, você precisa estar logado. <a href="#" class="js-ir-login">Entrar</a> ou <a href="#" class="js-ir-login">criar conta</a>. Você <strong>também pode</strong> consultar pelo protocolo em <a href="consulta.html">Acompanhar denúncia</a>.'
-      : 'Sua denúncia será <strong>anônima</strong>. Você receberá um protocolo e poderá consultar o status em <a href="consulta.html">Acompanhar denúncia</a>.';
+      ? 'Para acompanhar com conta, você precisa estar logado. <a href="#" class="js-ir-login">Entrar</a> ou <a href="#" class="js-ir-login">criar conta</a>. '
+      : 'Sua denúncia será <strong>anônima</strong>. Após enviar, você poderá escolher acompanhar com uma conta.';
 
     /* Antes de ir para o login, salva o que já foi preenchido no formulário
        até agora — senão, ao voltar logado, não há nada para restaurar. */
     loginInfoBox.querySelectorAll(".js-ir-login").forEach(a => {
-      a.addEventListener("click", (e) => {
+      a.addEventListener("click", async (e) => {
         e.preventDefault();
-        salvarRascunho();
+        if (!await salvarRascunhoCompleto()) return;
         showToast("Seus dados foram salvos. Faça login para continuar.");
         window.location.href = "entrar.html?redirect=denuncia&motivo=acompanhar";
       });
@@ -521,6 +535,7 @@ function renderListaArquivos(){
   lucide.createIcons();
 }
 
+if (mediaInput.files.length) renderListaArquivos();
 mediaInput.addEventListener("change", () => {
   renderListaArquivos();
   validarArquivos();
@@ -547,7 +562,7 @@ function getReportCoords(){
 function validateForm(){
   const errors = [];
   [descriptionField, ...["streetTypeField","streetNameField","streetNumberField","neighborhoodField","cityField","accessField"].map(id => document.getElementById(id))].forEach(clearError);
-  if(descriptionInput.value.trim().length < 20 || descriptionInput.value.length > MAX_DESC){ markError(descriptionField); errors.push(descriptionField); }
+  if((!audio?.has() && descriptionInput.value.trim().length < 20) || descriptionInput.value.length > MAX_DESC){ markError(descriptionField); errors.push(descriptionField); }
   if(!city.value.trim()){const field=document.getElementById('cityField');markError(field);errors.push(field);}
   if(!getReportCoords()){
     if(!city.value.trim()){
@@ -611,7 +626,18 @@ function salvarRascunho(){
   try {
     sessionStorage.setItem(FORM_DRAFT_KEY, JSON.stringify(draft));
   } catch (e) {
-    console.warn("[draft] não foi possível salvar:", e);
+    throw new Error("Não foi possível guardar o formulário.", { cause: e });
+  }
+}
+
+async function salvarRascunhoCompleto(){
+  try {
+    await audio?.saveDraft(Array.from(mediaInput.files || []));
+    salvarRascunho();
+    return true;
+  } catch {
+    showToast("Não foi possível salvar o rascunho de áudio. Continue nesta página ou baixe o áudio antes de sair.");
+    return false;
   }
 }
 
@@ -710,10 +736,12 @@ function limparRascunho(){
 }
 
 /* SUBMIT */
-let submitting=false, submissionKey=crypto.randomUUID(), submissionSignature='';
+let submitting=false, submissionKey=crypto.randomUUID(), submissionSignature='', proof;
+const newProof = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
 reportForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if(submitting)return;
+  if(audio?.isRecording()){showToast("Finalize a gravação antes de enviar.");return;}
 
   if(!lgpdConsent.checked){
     lgpdError.style.display = "block";
@@ -736,7 +764,7 @@ reportForm.addEventListener("submit", async (e) => {
   }
 
   if(linkChoice === "acompanhar" && !currentUser){
-    salvarRascunho();
+    if (!await salvarRascunhoCompleto()) return;
     showToast("Faça login para acompanhar. Seus dados foram salvos.");
     setTimeout(() => {
       window.location.href = "entrar.html?redirect=denuncia&motivo=acompanhar";
@@ -765,7 +793,8 @@ reportForm.addEventListener("submit", async (e) => {
       nomeVia: streetName.value.trim() || null,
       numeroOuKm: streetNumber.value.trim() || null,
       bairro: neighborhood.value.trim() || null,
-      municipio: city.value.trim() || null,
+      municipio: AQ.municipio(city.value, "MT")?.nome || city.value.trim() || null,
+      municipioIbge: AQ.municipio(city.value, "MT")?.id,
       pontoReferencia: reference.value.trim() || null,
       coordenadas: coords
     },
@@ -774,14 +803,21 @@ reportForm.addEventListener("submit", async (e) => {
     privacidade: { aceito: true }
   };
   const files=Array.from(mediaInput.files||[]);
+  const recording=audio?.file();
+  if(recording) files.push(recording);
+  if(files.reduce((total,file)=>total+file.size,0)>50*1024*1024){
+    showToast('O áudio e os anexos juntos devem ter até 50 MB.');
+    return;
+  }
   const signature=JSON.stringify([novaDenuncia,files.map(f=>[f.name,f.size,f.lastModified])]);
-  if(submissionSignature&&signature!==submissionSignature)submissionKey=crypto.randomUUID();
+  if(submissionSignature&&signature!==submissionSignature){submissionKey=crypto.randomUUID();proof=undefined;}
+  if(!novaDenuncia.vincular) proof ||= newProof();
   submissionSignature=signature;
   submitting=true;
   const submitBtn=reportForm.querySelector('button[type="submit"]'),original=submitBtn.innerHTML;
   submitBtn.disabled=true;submitBtn.textContent='Enviando denúncia e anexos...';cancelBtn.disabled=true;
   let result;
-  try { result=await AQ.reports.submit(novaDenuncia,files,submissionKey); }
+  try { result=await AQ.reports.submit(novaDenuncia,files,submissionKey,novaDenuncia.vincular ? null : proof); }
   catch(error){showToast(error.message);return;}
   finally {submitting=false;submitBtn.disabled=false;submitBtn.innerHTML=original;cancelBtn.disabled=false;lucide.createIcons();}
   const protocol=result.protocolo;
@@ -789,24 +825,24 @@ reportForm.addEventListener("submit", async (e) => {
   limparRascunho();
   showToast("Denúncia registrada! Protocolo " + protocol);
 
-  setTimeout(() => {
-    if(novaDenuncia.vincular){
-      const irPainel = confirm(
-        "Denúncia registrada!\n\nProtocolo: " + protocol +
-        "\n\nOK → Acompanhar via consulta pública\nCancelar → Ver em Minhas denúncias"
-      );
-      window.location.href = irPainel
-        ? "consulta.html?protocolo=" + encodeURIComponent(protocol)
-        : "minhas-denuncias.html";
-    } else {
-      window.location.href = "consulta.html?protocolo=" + encodeURIComponent(protocol);
-    }
-  }, 1200);
+  audio?.clear();
+  void audio?.deleteDraft();
+  if (novaDenuncia.vincular) {
+    location.assign("minhas-denuncias.html");
+    return;
+  }
+  try {
+    AQ.reportClaim.offer(protocol, proof, currentUser);
+  } catch {
+    showToast("Denúncia registrada. Protocolo " + protocol + ". O navegador não pôde guardar o comprovante de acompanhamento.");
+  }
 });
 
 /* CANCELAR */
 cancelBtn.addEventListener("click", () => {
   limparRascunho();
+  audio?.clear();
+  void audio?.deleteDraft();
   reportForm.reset();
   clearMarker();
   if(map){ map.setCenter(MT_CENTER); map.setZoom(MT_ZOOM); }

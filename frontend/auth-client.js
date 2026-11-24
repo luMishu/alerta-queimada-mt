@@ -63,7 +63,7 @@
     // Autorização vem de app_metadata, nunca dos metadados editáveis pelo usuário.
     const papel = user.app_metadata?.papel || 'cidadao';
     const perfil = ({ administrador: 'admin', operador: 'bombeiro', cidadao: 'cidadao' })[papel];
-    if (!perfil || (papel !== 'cidadao' && data.papel !== papel)) throw Error('Perfil de acesso inválido. Contate o administrador.');
+    if (!perfil || data.papel !== papel) throw Error('Perfil de acesso inválido. Contate o administrador.');
     return cache({ id: user.id, email: user.email, nome: data.nome, perfil, ativo: data.ativo,
       cpf: data.cpf || '', nascimento: data.nascimento ? data.nascimento.split('-').reverse().join('/') : '',
       telefone: data.telefone || '', genero: data.genero || '', avatarDataUrl: readAvatar(user.id) || data.avatar_url || '',

@@ -21,7 +21,7 @@ const admin={
     if(name==='consumir_limite_denuncias'){limitKeys.push(args.p_chave);return{data:typeof allow==='function'?allow(args.p_chave):allow};}
     if(name==='verificar_sessao_denuncia')return{data:validSession};
     if(name==='consultar_denuncia_publica')return{data:{protocolo:protocol,status:'recebida',municipio:'Cuiabá'}};
-    if(name==='registrar_denuncia'){stored=args;if(writeError)return{error:{message:'db error'}};return{data:{id:args.p_id,protocolo:protocol}};}
+    if(name==='registrar_denuncia'||name==='registrar_denuncia_com_comprovante'){stored=args;if(writeError)return{error:{message:'db error'}};return{data:{id:args.p_id,protocolo:protocol}};}
     throw Error(name);
   },
   from:()=>({select:()=>({eq:(field,id)=>({maybeSingle:async()=>field==='id'
@@ -31,8 +31,8 @@ const admin={
   storage:{from:()=>({upload:async()=>{uploads++;return uploads===uploadErrorAt?{error:{message:'upload error'}}:{};},remove:async()=>{removed++;return{};}})}
 };
 const handler=createHandler({admin,secret:'TEST-ONLY-SECRET'});
-const request=(data=payload,files=[])=>{
-  const body=new FormData();body.append('dados',JSON.stringify(data));body.append('chave',crypto.randomUUID());for(const f of files)body.append('arquivos',f);
+const request=(data=payload,files=[],proof=null)=>{
+  const body=new FormData();body.append('dados',JSON.stringify(data));body.append('chave',crypto.randomUUID());for(const f of files)body.append('arquivos',f);if(proof)body.append('comprovante',proof);
   return new Request('https://example.invalid',{method:'POST',headers:{Origin:'http://localhost:5500'},body});
 };
 let response=await handler(request({...payload,acesso:null},[image]));assert.equal(response.status,200);assert.equal((await response.json()).protocolo,protocol);assert.equal(uploads,1);assert.equal(stored.p_usuario,null);assert.equal(stored.p_midias.length,1);assert.equal(stored.p_dados.acesso,null);
@@ -61,14 +61,25 @@ for(const [kind,prefix] of [['envio','envio:'],['consulta','consulta:']]){
 }
 allow=true;
 response=await handler(new Request('https://example.invalid',{method:'POST',headers:{Origin:'https://untrusted.invalid'}}));assert.equal(response.status,403);
-response=await handler(new Request('https://example.invalid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({protocolo:protocol})}));assert.equal(response.status,200);
+response=await handler(new Request('https://example.invalid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({protocolo:protocol})}));assert.equal(response.status,403);
+const proof='a'.repeat(64);
+const audio=new File([new Uint8Array([0x1a,0x45,0xdf,0xa3]), 'A_OPUS'], 'relato.webm', {type:'audio/webm'});
+response=await handler(request({...payload,descricao:''},[audio],proof));
+assert.equal(response.status,200);
+assert.equal(stored.p_midias[0].kind,'audio');
+assert.equal(stored.p_dados.descricao,'');
+assert.match(stored.p_hash,/^[a-f0-9]{64}$/);
+assert.notEqual(stored.p_hash,proof);
+assert.equal((await handler(request({...payload,descricao:''},[image]))).status,400);
+assert.equal((await handler(request({...payload,descricao:''},[new File(['texto'],'falso.webm',{type:'audio/webm'})],proof))).status,400);
+console.log('PASS: áudio aceito sem texto e comprovante armazenado somente como hash.');
 for(const file of ['denuncia.js','minhas-denuncias.js','consulta.js'])assert.doesNotMatch(fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8'),/localStorage\.(getItem|setItem)\(["']reports["']/);
 console.log('PASS: handler publicado valida dados e assinatura de arquivos, envio anônimo, idempotência, limpeza em falha, sessão obrigatória, limite remoto e origem.');
 console.log('PASS: falha antes da gravação limpa uploads; resposta perdida ou resultado incerto da gravação preservam as fotos.');
 // Formulário real: falha do servidor preserva campos e não grava falso sucesso local.
 const read=file=>fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8');
 const dom=new JSDOM(read('denuncia.html'),{url:'http://localhost:5500/denuncia.html',runScripts:'outside-only'});
-const w=dom.window;w.lucide={createIcons(){}};w.HTMLElement.prototype.scrollIntoView=function(){};w.eval(read('account-utils.js'));
+const w=dom.window;w.lucide={createIcons(){}};w.HTMLElement.prototype.scrollIntoView=function(){};w.eval(read('account-utils.js'));w.eval(read('dados/municipios.js'));w.eval(read('js/municipios.js'));
 let sends=0,releaseSend,submittedPayload;
 w.AQ.authReady=Promise.resolve(null);w.AQ.auth={current:null,message:e=>e.message};
 w.AQ.reports={submit:async data=>{sends++;submittedPayload=data;await new Promise(r=>releaseSend=r);throw Error('Falha no servidor de teste');}};

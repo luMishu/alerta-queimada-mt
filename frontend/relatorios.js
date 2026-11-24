@@ -76,38 +76,13 @@ try { await AQ.authReady; } catch (error) {
   dialog.addEventListener('change',preview);
   $('reportAll').addEventListener('click',()=>{dialog.querySelectorAll('input[name="reportColumn"]').forEach(c=>c.checked=true);preview()});
   $('reportDefault').addEventListener('click',()=>{const current=role();if(current)configure(current);preview()});
-  function savePdf(rows, filename){
-    const Pdf=window.jspdf?.jsPDF;
-    if(!Pdf)throw Error('Não foi possível carregar o gerador de PDF.');
-    const pdf=new Pdf();
-    pdf.setFontSize(11);
-    const margin=15, lineHeight=5;
-    const width=pdf.internal.pageSize.getWidth()-2*margin;
-    const bottom=pdf.internal.pageSize.getHeight()-margin;
-    let y=margin;
-    const write=text=>{
-      for(const line of pdf.splitTextToSize(text,width)){
-        if(y>bottom){pdf.addPage();y=margin;}
-        pdf.text(line,margin,y);
-        y+=lineHeight;
-      }
-    };
-    write('Alerta Queimada · Relatório de ocorrências');
-    const [headings,...records]=rows;
-    for(const [index,record] of records.entries()){
-      y+=lineHeight;
-      write(`Ocorrência ${index+1} de ${records.length}`);
-      for(const [column,heading] of headings.entries())write(`${heading}: ${record[column]}`);
-    }
-    pdf.save(filename);
-  }
   async function download(format){
     if(downloading)return;downloading=true;setDownloadsDisabled(true);
     try{
       exportRecords=await AQ.operations.list();
       const rows=build();if(rows.length===1)throw Error('Nenhuma ocorrência para exportar.');
       const filename=`ocorrencias-${api.dateKey(Date.now())}.${format}`;
-      if(format==='pdf')savePdf(rows,filename);
+      if(format==='pdf')window.AQCompactPDF.create({rows,filters:filters(),perfil:role()}).save(filename);
       else{
         const url=URL.createObjectURL(new Blob([api.csv(rows)],{type:'text/csv;charset=utf-8'}));
         const link=document.createElement('a');link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);

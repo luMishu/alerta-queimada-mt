@@ -546,7 +546,7 @@ const renderOverview = AQ.mountAdminOverview(reloadAdmin);
 let loadingAdmin=false;
 async function reloadAdmin(){
   if(loadingAdmin)return;loadingAdmin=true;refreshButton.disabled=true;
-  try{const [rows,users,audit]=await Promise.all([AQ.operations.list(),AQ.operations.users(),AQ.operations.logs()]);reports=rows;citizens=users.filter(u=>u.perfil==='cidadao');internalUsers=users.filter(u=>u.perfil!=='cidadao');logs=audit;renderStats();renderOcc();renderUsers();renderLogs();renderOverview(reports,users,audit);updateHeatMapAdmin();}
+  try{const [rows,users,audit]=await Promise.all([AQ.operations.list(),AQ.operations.users(),AQ.operations.logs()]);reports=rows;citizens=users.filter(u=>u.perfil==='cidadao');internalUsers=users.filter(u=>u.perfil!=='cidadao');logs=audit;renderStats();renderOcc();renderUsers();renderLogs();renderOverview(users,audit);updateHeatMapAdmin();}
   catch(error){showToast(error.message);}
   finally{loadingAdmin=false;refreshButton.disabled=false;}
 }

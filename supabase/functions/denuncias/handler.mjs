@@ -1,4 +1,4 @@
-import { InputError, MAX_TOTAL, PROTOCOL, validateReport, validateFiles } from './validation.mjs';
+import { InputError, MAX_TOTAL, validateReport, validateFiles, audioTypes, mediaType } from './validation.mjs';
 
 // Injeção de dependências permite testar o mesmo handler publicado sem gravar dados reais.
 export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500','http://localhost:5500']}){
@@ -52,21 +52,20 @@ export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500'
       if(!reader)throw new InputError('Envio vazio.');
       for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>max){await reader.cancel();throw new InputError('Envio acima do limite de tamanho.',413);}chunks.push(value);}
       const body=new Blob(chunks,{type:contentType});
-      if(isQuery){
-        const data=JSON.parse(await body.text());
-        const protocol=String(data.protocolo||'').trim().toUpperCase();
-        if(!PROTOCOL.test(protocol))throw new InputError('Informe o protocolo completo recebido no envio.');
-        const {data:result,error}=await admin.rpc('consultar_denuncia_publica',{p_protocolo:protocol});
-        if(error)throw Error('query_backend');
-        return respond({denuncia:result});
-      }
+      if(isQuery)return respond({error:'Entre em sua conta para acompanhar as denúncias vinculadas.'},403);
       const form=await new Response(body,{headers:{'Content-Type':contentType}}).formData();
       const raw=JSON.parse(String(form.get('dados')||'null'));
-      const dados=validateReport(raw), key=String(form.get('chave')||'');
+      const files=form.getAll('arquivos');
+      if(files.some(f=>typeof f==='string'))throw new InputError('Arquivo inválido.');
+      await validateFiles(files);
+      const dados=validateReport(raw, files.some(file=>audioTypes.includes(mediaType(file))));
+      const key=String(form.get('chave')||''), proof=form.get('comprovante');
+      if(proof!==null && (raw.vincular===true || typeof proof!=='string'||!/^[a-f0-9]{64}$/.test(proof)))throw new InputError('Comprovante inválido.');
+      const proofHash=proof===null ? null : [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(proof)))].map(b=>b.toString(16).padStart(2,'0')).join('');
       if(!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key))throw new InputError('Identificador de envio inválido. Atualize a página.');
       let userId=null,sessionId=null;
-      if(raw.vincular===true){
-        const token=(req.headers.get('authorization')||'').replace(/^Bearer /i,'');
+      const token=(req.headers.get('authorization')||'').replace(/^Bearer /i,'');
+      if(raw.vincular===true || token){
         if(!token)throw new InputError('Entre na sua conta antes de enviar.',401);
         const {data,error}=await admin.auth.getUser(token);
         if(error||!data.user?.email_confirmed_at)throw new InputError('Sua sessão expirou. Entre novamente.',401);
@@ -78,25 +77,38 @@ export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500'
         if(sessionError)throw Error('session_backend');
         if(!valid)throw new InputError('Sua sessão expirou ou a conta está inativa. Entre novamente.',401);
         await limit('usuario:'+userId,10,3600);
+        if(raw.vincular!==true){userId=null;sessionId=null;}
       }
-      const files=form.getAll('arquivos');
-      if(files.some(f=>typeof f==='string'))throw new InputError('Arquivo inválido.');
-      await validateFiles(files);
       // Idempotência antes do upload evita reenviar anexos depois de uma resposta perdida.
       const {data:existing,error:existingError}=await admin.from('denuncias').select('id,protocolo,denunciante_id').eq('chave_envio',key).maybeSingle();
       if(existingError)throw Error('query_backend');
-      if(existing){if(existing.denunciante_id!==userId)throw new InputError('Identificador de envio inválido.',409);return respond({id:existing.id,protocolo:existing.protocolo});}
+      if(existing){if(existing.denunciante_id!==userId)throw new InputError('Identificador de envio inválido.',409);if(!proofHash)return respond({id:existing.id,protocolo:existing.protocolo});
+        const {data:verified,error}=await admin.rpc('registrar_denuncia_com_comprovante',{p_id:crypto.randomUUID(),p_chave:key,p_usuario:null,p_sessao:null,p_dados:dados,p_midias:[],p_hash:proofHash});
+        if(error)throw new InputError('Comprovante inválido.',409);
+        return respond(verified);
+      }
       const id=crypto.randomUUID(), media=[];reportId=id;
       for(const file of files){
-        const extension=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/quicktime':'mov'})[file.type];
+        const type=mediaType(file);
+        const extension=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/quicktime':'mov','audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'m4a'})[type];
         const path=`${id}/${crypto.randomUUID()}.${extension}`;
-        const {error}=await admin.storage.from('denuncias').upload(path,file,{contentType:file.type,upsert:false});
+        const {error}=await admin.storage.from('denuncias').upload(path,file,{contentType:type,upsert:false});
         if(error)throw Error('upload_backend');
-        staged.push(path);media.push({path,type:file.type,size:file.size,kind:file.type.startsWith('image/')?'imagem':'video'});
+        staged.push(path);media.push({path,type,size:file.size,kind:type.startsWith('image/')?'imagem':audioTypes.includes(type)?'audio':'video'});
       }
       attemptedCommit=true;
-      const {data:result,error}=await admin.rpc('registrar_denuncia',{p_id:id,p_chave:key,p_usuario:userId,p_sessao:sessionId,p_dados:dados,p_midias:media});
-      if(error){if(error.message?.includes('Sessão inválida'))throw new InputError('Sua sessão expirou. Entre novamente.',401);throw Error('write_backend');}
+      const args={p_id:id,p_chave:key,p_usuario:userId,p_sessao:sessionId,p_dados:dados,p_midias:media};
+      if(proofHash)args.p_hash=proofHash;
+      const {data:result,error}=await admin.rpc(proofHash?'registrar_denuncia_com_comprovante':'registrar_denuncia',args);
+      if(error){
+        if(error.code==='23514' && error.message?.includes('Município inválido')){
+          // O Postgres confirmou a rejeição da transação. Os uploads não têm referência.
+          attemptedCommit=false;
+          throw new InputError('Selecione um município válido de Mato Grosso.');
+        }
+        if(error.message?.includes('Sessão inválida'))throw new InputError('Sua sessão expirou. Entre novamente.',401);
+        throw Error('write_backend');
+      }
       writeSucceeded=true;
       committed=result.id===id;
       // Uma resposta perdida pode ter ocorrido APÓS o commit. Só limpar anexos

@@ -15,10 +15,10 @@ window.AQ.mountAdminOverview = function (reload) {
 
   function regions() {
     const counts = new Map();
-    for (const report of data.reports) {
-      const city = report.endereco?.municipio?.trim();
-      if (!city) continue;
-      const uf = report.endereco.uf || 'MT';
+    for (const user of data.users) {
+      const city = user.cidade?.trim();
+      if (!city || !user.municipio_ibge || !user.uf) continue;
+      const uf = user.uf;
       const key = uf + ':' + normalize(city);
       const region = counts.get(key) || { city, uf, count: 0 };
       region.count++;
@@ -29,7 +29,7 @@ window.AQ.mountAdminOverview = function (reload) {
   function ranking(id, rows) {
     const host = $(id);
     host.replaceChildren();
-    if (!rows.length) host.append(node('p', 'Nenhuma ocorrência com município neste recorte.'));
+    if (!rows.length) host.append(node('p', 'Nenhuma conta com município neste recorte.'));
     for (const region of rows) {
       const row = node('button', '');
       row.type = 'button';
@@ -70,10 +70,10 @@ window.AQ.mountAdminOverview = function (reload) {
       chart.append(row);
     }
     const total = rows.reduce((sum, region) => sum + region.count, 0);
-    text('gestaoTerritoryCount', `${rows.length} municípios · ${total} ocorrências`);
-    text('gestaoTerritoryInsight', rows.length ? `${rows[0].city} · ${rows[0].count} ocorrências` : 'Sem ocorrências neste recorte.');
-    text('gestaoGeoNote', rows.length > 8 ? 'Os oito municípios com mais ocorrências neste recorte.' : '');
-    text('gestaoTerritoryMissing', `${data.reports.filter(r => !r.endereco?.municipio?.trim()).length} ocorrências sem município informado.`);
+    text('gestaoTerritoryCount', `${rows.length} municípios · ${total} cadastros`);
+    text('gestaoTerritoryInsight', rows.length ? `${rows[0].city} · ${rows[0].count} cadastros` : 'Sem cadastros neste recorte.');
+    text('gestaoGeoNote', rows.length > 8 ? 'Os oito municípios com mais cadastros neste recorte.' : '');
+    text('gestaoTerritoryMissing', `${data.users.filter(user => !user.municipio_ibge).length} cadastros sem município confirmado.`);
   }
   function render() {
     if (!data) return;
@@ -145,8 +145,8 @@ window.AQ.mountAdminOverview = function (reload) {
   for (const [button, tab] of [['gestaoManage', 'usuarios'], ['gestaoExplore', 'territorio'], ['gestaoAudit', 'auditoria']]) {
     $(button).onclick = () => $('aba-' + tab).click();
   }
-  return (reports, users, logs) => {
-    data = { reports, users, logs };
+  return (users, logs) => {
+    data = { users, logs };
     text('gestaoUpdated', ' / atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
     render();
   };

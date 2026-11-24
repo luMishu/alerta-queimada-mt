@@ -47,11 +47,13 @@
     if (!birth.ok || birth.idade < AQ.MIN_AGE) throw validationError('Informe uma data válida. A idade mínima é 16 anos.');
     if (value('signupPhone') && !AQ.isValidPhone(value('signupPhone'))) throw validationError('Informe um telefone válido ou deixe em branco.');
     if (value('signupCep') && !AQ.isValidCEP(value('signupCep'))) throw validationError('Informe um CEP válido.');
-    if (!value('signupCity') || !AQ.UFS.includes(value('signupUf'))) throw validationError('Informe sua cidade e estado.');
+    const municipality = AQ.municipio(value('signupCity'), value('signupUf'));
+    if (!municipality) throw validationError('Selecione um município válido para o estado escolhido.');
+    return municipality;
   }
-  function signupData() {
+  function signupData(municipality) {
     const [day, month, year] = value('signupBirth').split('/');
-    return { nome: value('signupName'), cpf: AQ.onlyDigits(value('signupCpf')), nascimento: `${year}-${month}-${day}`, telefone: AQ.onlyDigits(value('signupPhone')), genero: value('signupGender'), endereco: { cep: AQ.onlyDigits(value('signupCep')), cidade: value('signupCity'), uf: value('signupUf') }, notifEmail: $('signupNotif').checked, termosAceitosEm: new Date().toISOString() };
+    return { nome: value('signupName'), cpf: AQ.onlyDigits(value('signupCpf')), nascimento: `${year}-${month}-${day}`, telefone: AQ.onlyDigits(value('signupPhone')), genero: value('signupGender'), endereco: { cep: AQ.onlyDigits(value('signupCep')), cidade: municipality.nome, uf: municipality.uf, municipioIbge: municipality.id }, notifEmail: $('signupNotif').checked, termosAceitosEm: new Date().toISOString() };
   }
   function validateAccess() {
     if (!AQ.isValidEmail(value('signupEmail'))) throw validationError('Informe um e-mail válido.');
@@ -69,8 +71,9 @@
     $('smsTimer').textContent = 'Código válido por 5 minutos. Confira também o spam.';
   }
   async function send(resend) {
-    validateData(); validateAccess();
-    const email = value('signupEmail').toLowerCase(), data = signupData();
+    const municipality = validateData();
+    validateAccess();
+    const email = value('signupEmail').toLowerCase(), data = signupData(municipality);
     const signature = JSON.stringify({ email, ...data, termosAceitosEm: undefined });
     if (nextSend > Date.now()) throw validationError('Aguarde um minuto antes de solicitar outro código.');
     if (resend || pendingEmail === email && pendingSignature === signature) {
