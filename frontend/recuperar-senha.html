@@ -1,16 +1,21 @@
-<!DOCTYPE html><html lang="pt-BR" data-theme="light"><head><meta name="robots" content="noindex, nofollow">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#e8622c">
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#e8622c" />
     <title>Recuperar senha — Alerta Queimada MT</title>
 
     <script src="bibliotecas/icones/lucide.min.js"></script>
-    <script src="account-utils.js"></script>
-    <script src="vendor/supabase-2.118.0.js"></script>
-    <script src="supabase-config.js"></script>
-    <script src="auth-client.js"></script>
-    <script src="session-guard.js"></script>
-    <script src="theme.js"></script>
+    <script src="js/servicos-locais.js"></script>
+    <script src="js/utilitarios-conta.js"></script>
+    <script src="dados/municipios.js"></script>
+    <script src="js/municipios.js?v=alunos1"></script>
+    <script src="js/verificacao-sms.js"></script>
+    <script src="js/limite-tentativas.js"></script>
+    <script src="js/controle-sessao.js"></script>
+    <script src="js/tema.js"></script>
+
     <script>
       (function () {
         const saved = localStorage.getItem("theme");
@@ -23,10 +28,9 @@
       })();
     </script>
 
-    <link rel="stylesheet" href="css/base.css">
-    <link rel="stylesheet" href="css/autenticacao.css">
-    <link rel="stylesheet" href="css/comum.css">
-  <link rel="stylesheet" href="acessibilidade.css">
+    <link rel="stylesheet" href="css/base.css?v=alunos1" />
+    <link rel="stylesheet" href="css/autenticacao.css?v=alunos1" />
+    <link rel="stylesheet" href="css/comum.css?v=alunos1" />
   </head>
 
   <body>
@@ -43,7 +47,7 @@
         <nav id="mainNav">
           <a href="index.html">Início</a>
           <a href="denuncia.html">Registrar denúncia</a>
-          <a href="login.html">Entrar</a>
+          <a href="entrar.html">Entrar</a>
           <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
             <i data-lucide="moon"></i>
           </button>
@@ -66,7 +70,7 @@
 
           <h1 class="auth-title" id="authTitle">Recuperar senha</h1>
           <p class="auth-subtitle" id="authSubtitle">
-            Informe seu e-mail cadastrado para receber um código de verificação.
+            Informe seu e-mail ou celular cadastrado para receber um código de verificação.
           </p>
 
           <!-- Indicador de etapas -->
@@ -89,43 +93,73 @@
 
           <!-- ================= ETAPA 1 — IDENTIFICAR ================= -->
           <form class="auth-form active" id="stepIdentifyForm" novalidate="">
+            <!-- ESCOLHA DO MÉTODO (mesmo componente do cadastro) -->
+            <div class="verify-choice">
+              <p class="verify-choice-title">
+                <i data-lucide="shield-check"></i>
+                Como quer receber o código?
+              </p>
+              <p class="verify-choice-sub">
+                Escolha por onde prefere ser verificado — enviamos um código de 6 dígitos.
+              </p>
 
-          <!-- ESCOLHA DO MÉTODO (mesmo componente do cadastro) -->
-          <div class="verify-choice">
-            <p class="verify-choice-title">
-              <i data-lucide="shield-check"></i>
-              Recuperar por e-mail
-            </p>
-            <p class="verify-choice-sub">
-              Enviaremos um código de 6 dígitos para o e-mail cadastrado.
-            </p>
+              <div class="verify-options" id="metodoGroup">
+                <button type="button" class="verify-option active" data-value="email">
+                  <span class="vo-icon"><i data-lucide="mail"></i></span>
+                  <span class="vo-body">
+                    <strong>Por e-mail</strong>
+                    <small>Código na sua caixa de entrada.</small>
+                  </span>
+                  <span class="vo-check"><i data-lucide="check"></i></span>
+                </button>
 
-            <p>A recuperação será enviada para o e-mail cadastrado.</p>
-          </div>
+                <button type="button" class="verify-option" data-value="sms">
+                  <span class="vo-icon"><i data-lucide="smartphone"></i></span>
+                  <span class="vo-body">
+                    <strong>Por SMS</strong>
+                    <small>Código no seu celular.</small>
+                  </span>
+                  <span class="vo-check"><i data-lucide="check"></i></span>
+                </button>
+              </div>
+            </div>
 
-          <!-- Campo de e-mail -->
-          <div class="field" id="recEmailField">
-            <label for="recEmail">E-mail cadastrado <span class="req">*</span></label>
-            <input id="recEmail" type="email" placeholder="seu@email.com" autocomplete="email">
-            <p class="field-error-msg" id="recEmailError">Informe um e-mail válido.</p>
-          </div>
+            <!-- Campo de e-mail -->
+            <div class="field" id="recEmailField">
+              <label for="recEmail">
+                E-mail cadastrado
+                <span class="req">*</span>
+              </label>
+              <input id="recEmail" type="email" placeholder="seu@email.com" autocomplete="email" />
+              <p class="field-error-msg" id="recEmailError">E-mail inválido ou não cadastrado.</p>
+            </div>
 
-          <!-- Campo de telefone -->
-          <div class="field" id="recPhoneField" style="display:none">
-            <label for="recPhone">Celular cadastrado <span class="req">*</span></label>
-            <input id="recPhone" type="text" inputmode="numeric" placeholder="(65) 90000-0000" autocomplete="tel">
-            <p class="field-error-msg" id="recPhoneError">Celular inválido ou não cadastrado.</p>
-          </div>
+            <!-- Campo de telefone -->
+            <div class="field" id="recPhoneField" style="display: none">
+              <label for="recPhone">
+                Celular cadastrado
+                <span class="req">*</span>
+              </label>
+              <input
+                id="recPhone"
+                type="text"
+                inputmode="numeric"
+                placeholder="(65) 90000-0000"
+                autocomplete="tel"
+              />
+              <p class="field-error-msg" id="recPhoneError">Celular inválido ou não cadastrado.</p>
+            </div>
 
-          <button type="button" class="btn btn-primary btn-auth" id="btnEnviarCodigo">
-            <i data-lucide="send" style="width:16px;height:16px"></i>
-            Enviar código
-          </button>
+            <button type="button" class="btn btn-primary btn-auth" id="btnEnviarCodigo">
+              <i data-lucide="send" style="width: 16px; height: 16px"></i>
+              Enviar código
+            </button>
 
-          <div class="auth-footer">
-            Lembrou a senha? <a href="login.html">Voltar para o login</a>
-          </div>
-        </form>
+            <div class="auth-footer">
+              Lembrou a senha?
+              <a href="entrar.html">Voltar para o login</a>
+            </div>
+          </form>
 
           <!-- ================= ETAPA 2 — CÓDIGO ================= -->
           <form class="auth-form" id="stepCodeForm" novalidate="">
@@ -140,13 +174,31 @@
               </span>
             </div>
 
+            <!-- MOCK: mostra o código na tela (remover quando houver back-end) -->
+            <div class="mock-box" id="recoverMockBox" style="display: none">
+              <i data-lucide="flask-conical"></i>
+              <span>
+                <strong>Ambiente de demonstração —</strong>
+                nenhum código é enviado de verdade. Seu código é
+                <strong class="mock-code" id="recoverMockCode">------</strong>
+                (também aparece no console).
+              </span>
+            </div>
 
             <div class="field" id="recCodeField">
               <label for="recCode">
                 Código de verificação
                 <span class="req">*</span>
               </label>
-              <input id="recCode" type="text" inputmode="numeric" maxlength="7" placeholder="000000" autocomplete="one-time-code" class="code-input">
+              <input
+                id="recCode"
+                type="text"
+                inputmode="numeric"
+                maxlength="7"
+                placeholder="000000"
+                autocomplete="one-time-code"
+                class="code-input"
+              />
               <p class="field-error-msg" id="recCodeError">Código inválido.</p>
             </div>
 
@@ -163,7 +215,12 @@
                 <i data-lucide="arrow-left" style="width: 16px; height: 16px"></i>
                 Voltar
               </button>
-              <button type="button" class="btn btn-primary btn-auth" id="btnVerificarCodigo" style="margin-top: 0">
+              <button
+                type="button"
+                class="btn btn-primary btn-auth"
+                id="btnVerificarCodigo"
+                style="margin-top: 0"
+              >
                 <i data-lucide="check" style="width: 16px; height: 16px"></i>
                 Verificar
               </button>
@@ -187,8 +244,19 @@
                 <span class="req">*</span>
               </label>
               <div class="password-wrap">
-                <input id="recNewPass" type="password" minlength="8" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
-                <button type="button" class="toggle-pass" data-target="recNewPass" aria-label="Mostrar senha">
+                <input
+                  id="recNewPass"
+                  type="password"
+                  minlength="8"
+                  placeholder="Mínimo 8 caracteres"
+                  autocomplete="new-password"
+                />
+                <button
+                  type="button"
+                  class="toggle-pass"
+                  data-target="recNewPass"
+                  aria-label="Mostrar senha"
+                >
                   <i data-lucide="eye"></i>
                 </button>
               </div>
@@ -210,8 +278,18 @@
                 <span class="req">*</span>
               </label>
               <div class="password-wrap">
-                <input id="recNewPass2" type="password" placeholder="Repita a nova senha" autocomplete="new-password">
-                <button type="button" class="toggle-pass" data-target="recNewPass2" aria-label="Mostrar senha">
+                <input
+                  id="recNewPass2"
+                  type="password"
+                  placeholder="Repita a nova senha"
+                  autocomplete="new-password"
+                />
+                <button
+                  type="button"
+                  class="toggle-pass"
+                  data-target="recNewPass2"
+                  aria-label="Mostrar senha"
+                >
                   <i data-lucide="eye"></i>
                 </button>
               </div>
@@ -242,7 +320,11 @@
 
     <div class="toast" id="toast"></div>
 
-    <script src="recuperar-senha.js"></script>
-    <script src="acessibilidade.js"></script>
+    <script src="js/recuperar-senha.js"></script>
+
+    <script src="js/interface.js"></script>
+    <script src="js/campos-municipio.js?v=alunos1"></script>
+
+    <script src="js/acessibilidade.js?v=alunos1"></script>
   </body>
 </html>

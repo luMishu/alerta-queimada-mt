@@ -1,0 +1,265 @@
+/* Exemplos isolados. Apenas ?demo=1 e base ausente ativam a carga. */
+window.AQDemo = {
+  reports() {
+    const agora = Date.now();
+    return [
+      {
+        protocolo: "QMD-2026-A1B2C3",
+        status: "pendente",
+        criadaEm: agora - 1000 * 60 * 30,
+        tipo: "queimada",
+        gravidade: "grande",
+        descricao: "Fumaça densa em área de mata.",
+        endereco: {
+          tipoVia: "rodovia",
+          nomeVia: "BR-163",
+          numeroOuKm: "km 42",
+          bairro: "Zona Rural",
+          municipio: "Sinop",
+          pontoReferencia: null,
+          coordenadas: {
+            latitude: -11.86,
+            longitude: -55.5,
+          },
+        },
+        riscoAVida: false,
+        acesso: "moderado",
+        historico: [
+          {
+            status: "pendente",
+            data: agora - 1000 * 60 * 30,
+            nota: "Denúncia registrada no sistema.",
+          },
+        ],
+      },
+      {
+        protocolo: "QMD-2026-D4E5F6",
+        status: "analise",
+        criadaEm: agora - 1000 * 60 * 120,
+        tipo: "fumaca",
+        gravidade: "medio",
+        descricao: "Fumaça em terreno baldio ao lado de casas.",
+        endereco: {
+          tipoVia: "rua",
+          nomeVia: "Rua das Palmeiras",
+          numeroOuKm: "120",
+          bairro: "Centro",
+          municipio: "Cuiabá",
+          pontoReferencia: "Próximo à praça",
+          coordenadas: null,
+        },
+        riscoAVida: true,
+        acesso: "facil",
+        historico: [
+          {
+            status: "pendente",
+            data: agora - 1000 * 60 * 120,
+            nota: "Denúncia registrada.",
+          },
+          {
+            status: "analise",
+            data: agora - 1000 * 60 * 60,
+            nota: "Equipe verificando informações.",
+          },
+        ],
+      },
+      {
+        protocolo: "QMD-2026-G7H8I9",
+        status: "em_andamento",
+        criadaEm: agora - 1000 * 60 * 60 * 6,
+        tipo: "queimada",
+        gravidade: "muito-grande",
+        descricao: "Fogo em área de cerrado com propagação rápida.",
+        endereco: {
+          tipoVia: "estrada",
+          nomeVia: "MT-251",
+          numeroOuKm: "km 15",
+          bairro: "Zona Rural",
+          municipio: "Chapada dos Guimarães",
+          pontoReferencia: null,
+          coordenadas: null,
+        },
+        riscoAVida: true,
+        acesso: "dificil",
+        historico: [
+          {
+            status: "pendente",
+            data: agora - 1000 * 60 * 60 * 6,
+            nota: "Denúncia registrada.",
+          },
+          {
+            status: "analise",
+            data: agora - 1000 * 60 * 60 * 4,
+            nota: "Confirmada gravidade.",
+          },
+          {
+            status: "em_andamento",
+            data: agora - 1000 * 60 * 60 * 2,
+            nota: "Equipe Bravo designada.",
+          },
+        ],
+      },
+      {
+        protocolo: "QMD-2026-J1K2L3",
+        status: "concluida",
+        criadaEm: agora - 1000 * 60 * 60 * 24,
+        tipo: "fogo-controlado",
+        gravidade: "pequeno",
+        descricao: "Fogueira controlada em propriedade rural.",
+        endereco: {
+          tipoVia: "zona-rural",
+          nomeVia: "Fazenda São João",
+          numeroOuKm: "s/n",
+          bairro: "Zona Rural",
+          municipio: "Rondonópolis",
+          pontoReferencia: null,
+          coordenadas: null,
+        },
+        riscoAVida: false,
+        acesso: "facil",
+        historico: [
+          {
+            status: "pendente",
+            data: agora - 1000 * 60 * 60 * 24,
+            nota: "Denúncia registrada.",
+          },
+          {
+            status: "concluida",
+            data: agora - 1000 * 60 * 60 * 20,
+            nota: "Ocorrência encerrada sem risco.",
+          },
+        ],
+      },
+      {
+        protocolo: "QMD-2026-M4N5O6",
+        status: "concluida",
+        criadaEm: agora - 1000 * 60 * 60 * 24 * 2,
+        tipo: "queimada",
+        gravidade: "medio",
+        descricao: "Queimada em pasto próximo a estrada vicinal.",
+        endereco: {
+          tipoVia: "estrada",
+          nomeVia: "Vicinal 12",
+          numeroOuKm: "km 3",
+          bairro: "Zona Rural",
+          municipio: "Cuiabá",
+          pontoReferencia: null,
+          coordenadas: null,
+        },
+        riscoAVida: false,
+        acesso: "moderado",
+        historico: [
+          {
+            status: "pendente",
+            data: agora - 1000 * 60 * 60 * 24 * 2,
+            nota: "Denúncia registrada.",
+          },
+          {
+            status: "concluida",
+            data: agora - 1000 * 60 * 60 * 24,
+            nota: "Fogo extinto pela equipe.",
+          },
+        ],
+      },
+      {
+        protocolo: "QMD-2026-P7Q8R9",
+        status: "pendente",
+        criadaEm: agora - 1000 * 60 * 60 * 24 * 3,
+        tipo: "fumaca",
+        gravidade: "grande",
+        descricao: "Coluna de fumaça visível de longe.",
+        endereco: {
+          tipoVia: "rodovia",
+          nomeVia: "BR-163",
+          numeroOuKm: "km 580",
+          bairro: "Zona Rural",
+          municipio: "Sinop",
+          pontoReferencia: null,
+          coordenadas: null,
+        },
+        riscoAVida: false,
+        acesso: "moderado",
+        historico: [
+          {
+            status: "pendente",
+            data: agora - 1000 * 60 * 60 * 24 * 3,
+            nota: "Denúncia registrada.",
+          },
+        ],
+      },
+      {
+        protocolo: "QMD-2026-S1T2U3",
+        status: "invalida",
+        criadaEm: agora - 1000 * 60 * 60 * 24 * 4,
+        tipo: "queimada",
+        gravidade: "pequeno",
+        descricao: "Denúncia duplicada.",
+        endereco: {
+          tipoVia: "rua",
+          nomeVia: "Rua X",
+          numeroOuKm: "100",
+          bairro: "Centro",
+          municipio: "Várzea Grande",
+          pontoReferencia: null,
+          coordenadas: null,
+        },
+        riscoAVida: false,
+        acesso: "facil",
+        historico: [
+          {
+            status: "pendente",
+            data: agora - 1000 * 60 * 60 * 24 * 4,
+            nota: "Denúncia registrada.",
+          },
+          {
+            status: "invalida",
+            data: agora - 1000 * 60 * 60 * 24 * 4 + 1000 * 60 * 30,
+            nota: "Duplicata da QMD-2026-M4N5O6.",
+          },
+        ],
+      },
+    ].map((r) => ({
+      ...r,
+      _demo: true,
+    }));
+  },
+};
+window.AQDemo.internalUsers = function () {
+  return [
+    {
+      id: "u1",
+      nome: "Sgt. Oliveira",
+      email: "oliveira@bombeiros.mt.gov.br",
+      perfil: "bombeiro",
+      ativo: true,
+      criadoEm: Date.now() - 1000 * 60 * 60 * 24 * 30,
+    },
+    {
+      id: "u2",
+      nome: "Cb. Souza",
+      email: "souza@bombeiros.mt.gov.br",
+      perfil: "bombeiro",
+      ativo: true,
+      criadoEm: Date.now() - 1000 * 60 * 60 * 24 * 20,
+    },
+    {
+      id: "u3",
+      nome: "Ten. Martins",
+      email: "martins@bombeiros.mt.gov.br",
+      perfil: "bombeiro",
+      ativo: true,
+      criadoEm: Date.now() - 1000 * 60 * 60 * 24 * 15,
+    },
+    {
+      id: "u4",
+      nome: "Administrador",
+      email: "admin@alertaqueimada.mt.gov.br",
+      perfil: "admin",
+      ativo: true,
+      criadoEm: Date.now() - 1000 * 60 * 60 * 24 * 60,
+    },
+  ].map((u) => ({
+    ...u,
+    _demo: true,
+  }));
+};

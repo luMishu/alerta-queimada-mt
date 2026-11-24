@@ -1,17 +1,20 @@
-<!DOCTYPE html><html lang="pt-BR" data-theme="light"><head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#e8622c">
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#e8622c" />
     <title>Alerta Queimada MT</title>
 
     <script src="bibliotecas/icones/lucide.min.js"></script>
-    <script src="account-utils.js"></script>
-    <script src="vendor/supabase-2.118.0.js"></script>
-    <script src="supabase-config.js"></script>
-    <script src="auth-client.js"></script>
-    <script src="session-guard.js"></script>
-    <script src="theme.js"></script>
-    <script src="user-menu.js"></script>
+    <script src="js/servicos-locais.js"></script>
+    <script src="js/utilitarios-conta.js"></script>
+    <script src="dados/municipios.js"></script>
+    <script src="js/municipios.js?v=alunos1"></script>
+    <script src="js/controle-sessao.js"></script>
+    <script src="js/tema.js"></script>
+    <script src="js/menu-conta.js?v=alunos1"></script>
+
     <script>
       (function () {
         const saved = localStorage.getItem("theme");
@@ -24,10 +27,9 @@
       })();
     </script>
 
-    <link rel="stylesheet" href="css/base.css">
-    <link rel="stylesheet" href="css/inicio.css">
-    <link rel="stylesheet" href="css/comum.css">
-  <link rel="stylesheet" href="acessibilidade.css">
+    <link rel="stylesheet" href="css/base.css?v=alunos1" />
+    <link rel="stylesheet" href="css/inicio.css?v=alunos1" />
+    <link rel="stylesheet" href="css/comum.css?v=alunos1" />
   </head>
 
   <body class="citizen-explorer">
@@ -43,11 +45,11 @@
 
         <nav id="mainNav">
           <a href="index.html" class="active">Início</a>
-          <a href="consulta.html">Acompanhar</a>
+          <a href="entrar.html">Acompanhar</a>
           <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
             <i data-lucide="moon"></i>
           </button>
-          <a href="login.html" class="btn btn-outline" id="loginBtn">Entrar</a>
+          <a href="entrar.html" class="btn btn-outline" id="loginBtn">Entrar</a>
           <a href="denuncia.html" class="btn btn-primary">Denunciar agora</a>
         </nav>
 
@@ -73,7 +75,12 @@
             Ligar 193
           </a>
         </aside>
-        <p class="initial-location-status" id="initialLocationStatus" role="status" aria-live="polite"></p>
+        <p
+          class="initial-location-status"
+          id="initialLocationStatus"
+          role="status"
+          aria-live="polite"
+        ></p>
 
         <!-- HERO -->
         <section class="hero">
@@ -82,7 +89,7 @@
 
             <h1>
               Viu fogo ou fumaça?
-              <br>
+              <br />
               <span class="headline-accent">Seu relato importa.</span>
             </h1>
 
@@ -96,7 +103,7 @@
                 <i data-lucide="flame" style="width: 15px; height: 15px"></i>
                 Registrar denúncia agora
               </a>
-              <a href="consulta.html" class="btn btn-secondary">Já denunciei, acompanhar</a>
+              <a href="entrar.html" class="btn btn-secondary">Já denunciei, acompanhar</a>
             </div>
 
             <div class="secure-note">
@@ -113,7 +120,7 @@
           <div class="carousel" id="carousel" aria-label="Galeria de conscientização">
             <div class="slides" id="slides">
               <div class="slide active">
-                <img src="imagens/queimada1.jpg" alt="Queimada florestal" loading="lazy">
+                <img src="imagens/queimada1.jpg" alt="Queimada florestal" loading="lazy" />
                 <div class="slide-overlay">
                   <span class="slide-tag">
                     <i data-lucide="flame"></i>
@@ -124,7 +131,7 @@
               </div>
 
               <div class="slide">
-                <img src="imagens/queimada2.jpg" alt="Fumaça sobre a mata" loading="lazy">
+                <img src="imagens/queimada2.jpg" alt="Fumaça sobre a mata" loading="lazy" />
                 <div class="slide-overlay">
                   <span class="slide-tag">
                     <i data-lucide="wind"></i>
@@ -135,7 +142,7 @@
               </div>
 
               <div class="slide">
-                <img src="imagens/queimada3.jpeg" alt="Brigadista combatendo fogo" loading="lazy">
+                <img src="imagens/queimada3.jpeg" alt="Brigadista combatendo fogo" loading="lazy" />
                 <div class="slide-overlay">
                   <span class="slide-tag">
                     <i data-lucide="shield"></i>
@@ -146,7 +153,7 @@
               </div>
 
               <div class="slide">
-                <img src="imagens/queimada4.webp" alt="Área de cerrado preservada" loading="lazy">
+                <img src="imagens/queimada4.webp" alt="Área de cerrado preservada" loading="lazy" />
                 <div class="slide-overlay">
                   <span class="slide-tag">
                     <i data-lucide="leaf"></i>
@@ -230,7 +237,7 @@
                 Painel com todas as ocorrências em tempo real, validação das informações,
                 atualização de status e histórico completo de cada ação.
               </p>
-              <a href="login.html" class="audience-link" id="panelLink">
+              <a href="entrar.html" class="audience-link" id="panelLink">
                 Acessar painel
                 <i data-lucide="arrow-right"></i>
               </a>
@@ -258,8 +265,8 @@
           <div class="footer-col">
             <h3>Cidadão</h3>
             <a href="denuncia.html">Registrar denúncia</a>
-            <a href="consulta.html">Acompanhar denúncias</a>
-            <a href="login.html">Entrar ou criar conta</a>
+            <a href="entrar.html">Acompanhar denúncias</a>
+            <a href="entrar.html">Entrar ou criar conta</a>
           </div>
 
           <div class="footer-col">
@@ -279,8 +286,12 @@
 
     <div class="toast" id="toast"></div>
 
-    <script src="localizacao-inicial.js"></script>
-    <script src="index.js"></script>
-    <script src="acessibilidade.js"></script>
+    <script src="js/localizacao-inicial.js"></script>
+    <script src="js/inicio.js"></script>
+
+    <script src="js/interface.js"></script>
+    <script src="js/campos-municipio.js?v=alunos1"></script>
+
+    <script src="js/acessibilidade.js?v=alunos1"></script>
   </body>
 </html>

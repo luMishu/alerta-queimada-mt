@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#e8622c" />
+    <title>Acompanhar denúncia — Alerta Queimada MT</title>
+
+    <script src="bibliotecas/icones/lucide.min.js"></script>
+    <script src="js/servicos-locais.js"></script>
+    <script src="js/utilitarios-conta.js"></script>
+    <script src="dados/municipios.js"></script>
+    <script src="js/municipios.js?v=alunos1"></script>
+    <script src="js/controle-sessao.js"></script>
+    <script src="js/tema.js"></script>
+    <script src="js/menu-conta.js?v=alunos1"></script>
+
+    <script>
+      (function () {
+        const saved = localStorage.getItem("theme");
+        const prefersDark =
+          window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved || (prefersDark ? "dark" : "light"),
+        );
+      })();
+    </script>
+
+    <link rel="stylesheet" href="css/base.css?v=alunos1" />
+    <link rel="stylesheet" href="css/acompanhar.css?v=alunos1" />
+    <link rel="stylesheet" href="css/comum.css?v=alunos1" />
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <a href="index.html" class="brand">
+          <span class="brand-mark"><i data-lucide="flame"></i></span>
+          <span class="brand-title">
+            Alerta
+            <span>Queimada</span>
+          </span>
+        </a>
+
+        <nav id="mainNav">
+          <a href="index.html">Início</a>
+          <a href="entrar.html" class="active">Acompanhar</a>
+          <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+            <i data-lucide="moon"></i>
+          </button>
+          <span id="navUserSlot"></span>
+          <a href="denuncia.html" class="btn btn-primary">Denunciar agora</a>
+        </nav>
+
+        <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false">
+          <i data-lucide="menu"></i>
+        </button>
+      </header>
+
+      <main>
+        <section class="tracking-message">
+          <h1 id="trackingTitle">Acompanhe com sua conta</h1>
+          <p id="trackingText">
+            Entre para consultar as denúncias enviadas com sua conta e acompanhar o atendimento.
+          </p>
+          <a href="entrar.html" class="btn btn-primary">Entrar ou criar conta</a>
+          <a href="index.html" class="btn btn-outline">Voltar ao início</a>
+        </section>
+      </main>
+
+      <footer>
+        <div class="footer-bottom">
+          Emergência:
+          <strong>ligue 193 (Corpo de Bombeiros)</strong>
+        </div>
+      </footer>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script src="js/interface.js"></script>
+    <script src="js/vinculo-denuncia.js"></script>
+    <script src="js/campos-municipio.js?v=alunos1"></script>
+
+    <script src="js/acessibilidade.js?v=alunos1"></script>
+  </body>
+</html>

@@ -1,23 +1,21 @@
-<!DOCTYPE html><html lang="pt-BR" data-theme="light"><head><meta name="robots" content="noindex, nofollow">
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#e8622c">
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#e8622c" />
     <title>Painel Administrativo — Alerta Queimada MT</title>
-
     <script src="bibliotecas/icones/lucide.min.js"></script>
-    <script src="account-utils.js"></script>
-    <script src="vendor/supabase-2.118.0.js"></script>
-    <script src="supabase-config.js"></script>
-    <script src="auth-client.js"></script>
-    <script src="reports-client.js"></script>
-    <script src="operations-client.js"></script>
-    <script src="session-guard.js"></script>
-    <script src="theme.js"></script>
-    <script src="user-menu.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <script>
       window.lucide = window.lucide || { createIcons: function () {} };
     </script>
+    <script src="js/servicos-locais.js"></script>
+    <script src="js/utilitarios-conta.js"></script>
+    <script src="dados/municipios.js"></script>
+    <script src="js/municipios.js?v=alunos1"></script>
+    <script src="js/controle-sessao.js"></script>
+    <script src="js/tema.js"></script>
+    <script src="js/menu-conta.js?v=alunos1"></script>
 
     <script>
       (function () {
@@ -31,12 +29,9 @@
       })();
     </script>
 
-    <link rel="stylesheet" href="css/base.css">
-    <link rel="stylesheet" href="css/painel-admin.css">
-    <link rel="stylesheet" href="css/comum.css">
-  <link rel="stylesheet" href="operations.css">
-    <link rel="stylesheet" href="relatorios.css">
-    <link rel="stylesheet" href="acessibilidade.css">
+    <link rel="stylesheet" href="css/base.css?v=alunos1" />
+    <link rel="stylesheet" href="css/painel-admin.css?v=alunos1" />
+    <link rel="stylesheet" href="css/comum.css?v=alunos1" />
   </head>
   <body data-report-role="admin" class="admin-explorer">
     <div class="page">
@@ -51,7 +46,7 @@
         </a>
         <nav id="mainNav">
           <a href="painel-admin.html" class="active">Visão geral</a>
-          <a href="#ocorrencias">Ocorrências</a>
+          <a href="#operacao">Ocorrências</a>
           <a href="#usuarios">Usuários</a>
           <a href="#logs">Logs</a>
           <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
@@ -63,11 +58,11 @@
           <i data-lucide="menu"></i>
         </button>
         <div class="rail-note">
-          <span class="rail-emblem" aria-hidden="true"><svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17 17 7M7 7h10v10"></path></svg></span>
+          <span class="rail-emblem" aria-hidden="true"><svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17 17 7M7 7h10v10"/></svg></span>
           <strong>Alerta Queimada</strong>
           <p>
             Gestão de acesso
-            <br>
+            <br />
             e participação
           </p>
           <small>MATO GROSSO / BRASIL</small>
@@ -78,45 +73,283 @@
         <div class="page-head">
           <div>
             <p class="page-label">CONTROLE DA PLATAFORMA</p>
-            <h1 class="page-title">Painel administrativo</h1>
-            <p class="page-subtitle">Gerencie usuários, acompanhe ocorrências e consulte a auditoria.</p>
+            <h1 class="page-title">Gestão &amp; alcance</h1>
+            <p class="page-subtitle">Cadastros, presença territorial e atividade do sistema.</p>
           </div>
           <button class="btn btn-outline" id="exportBtn">Exportar relatório</button>
         </div>
 
+        <!-- STATS -->
+        <div class="stats" hidden="">
+          <div class="stat-card">
+            <div class="stat-head">
+              <span class="stat-icon"><i data-lucide="inbox"></i></span>
+            </div>
+            <span class="stat-label">Total de denúncias</span>
+            <span class="stat-value" id="kTotal">0</span>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head">
+              <span class="stat-icon yellow"><i data-lucide="clock"></i></span>
+            </div>
+            <span class="stat-label">Pendentes + em análise</span>
+            <span class="stat-value" id="kPending">0</span>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head">
+              <span class="stat-icon green"><i data-lucide="check-circle-2"></i></span>
+            </div>
+            <span class="stat-label">Concluídas</span>
+            <span class="stat-value" id="kDone">0</span>
+          </div>
+          <div class="stat-card">
+            <div class="stat-head">
+              <span class="stat-icon purple"><i data-lucide="users"></i></span>
+            </div>
+            <span class="stat-label">Usuários cadastrados</span>
+            <span class="stat-value" id="kUsers">0</span>
+          </div>
+        </div>
         <div class="admin-tabs" role="tablist" aria-label="Seções do painel">
-          <button id="aba-geral" type="button" data-admin-tab="geral" role="tab" aria-controls="conteudo-geral" aria-selected="true" tabindex="0">Visão geral</button>
-          <button id="aba-usuarios" type="button" data-admin-tab="usuarios" role="tab" aria-controls="conteudo-usuarios" aria-selected="false" tabindex="-1">
+          <button
+            id="aba-geral"
+            type="button"
+            data-admin-tab="geral"
+            role="tab"
+            aria-controls="conteudo-geral"
+            aria-selected="true"
+            tabindex="0"
+          >
+            <span class="tab-number">01</span>
+            Visão geral
+          </button>
+          <button
+            id="aba-usuarios"
+            type="button"
+            data-admin-tab="usuarios"
+            role="tab"
+            aria-controls="conteudo-usuarios"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <span class="tab-number">02</span>
             Usuários
           </button>
-
-          <button id="aba-auditoria" type="button" data-admin-tab="auditoria" role="tab" aria-controls="conteudo-auditoria" aria-selected="false" tabindex="-1">
+          <button
+            id="aba-territorio"
+            type="button"
+            data-admin-tab="territorio"
+            role="tab"
+            aria-controls="conteudo-territorio"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <span class="tab-number">03</span>
+            Território
+          </button>
+          <button
+            id="aba-auditoria"
+            type="button"
+            data-admin-tab="auditoria"
+            role="tab"
+            aria-controls="conteudo-auditoria"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <span class="tab-number">04</span>
             Auditoria
           </button>
-          <button id="aba-operacao" type="button" data-admin-tab="operacao" role="tab" aria-controls="conteudo-operacao" aria-selected="false" tabindex="-1">
+          <button
+            id="aba-operacao"
+            type="button"
+            data-admin-tab="operacao"
+            role="tab"
+            aria-controls="conteudo-operacao"
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <span class="tab-number">05</span>
             Operação
           </button>
         </div>
 
+        <!-- MAPA DE CALOR -->
+
+        <!-- DASHBOARD -->
+
+        <!-- OCORRÊNCIAS -->
+
+        <!-- USUÁRIOS -->
+
+        <!-- LOGS -->
+
         <section id="conteudo-geral" role="tabpanel" aria-labelledby="aba-geral">
-          <div class="signal-strip" aria-label="Resumo do painel">
-            <div><span>Total de denúncias</span><strong id="kTotal">—</strong></div>
-            <div><span>Pendentes ou em análise</span><strong id="kPending">—</strong></div>
-            <div><span>Concluídas</span><strong id="kDone">—</strong></div>
-            <div><span>Usuários cadastrados</span><strong id="kUsers">—</strong></div>
+          <div class="workspace-filter">
+            <p>
+              <span class="live-mark"></span>
+              BASE LOCAL DO PROTÓTIPO
+              <span id="gestaoUpdated"></span>
+            </p>
+            <label>
+              Janela de análise
+              <select id="gestaoPeriod">
+                <option value="7">7 dias</option>
+                <option value="30" selected="">30 dias</option>
+                <option value="90">90 dias</option>
+              </select>
+            </label>
+            <button type="button" id="gestaoRefresh" class="text-action">Atualizar dados ↻</button>
+          </div>
+          <div class="signal-strip" aria-label="Indicadores administrativos">
+            <div>
+              <span>Cadastros na plataforma</span>
+              <strong id="gestaoTotal">0</strong>
+              <small>base acumulada</small>
+            </div>
+            <div>
+              <span>Cidadãos</span>
+              <strong id="gestaoCitizens">0</strong>
+              <small>contas de participação</small>
+            </div>
+            <div>
+              <span>Equipe interna</span>
+              <strong id="gestaoStaff">0</strong>
+              <small>bombeiros e administradores</small>
+            </div>
+            <div>
+              <span>Acessos registrados</span>
+              <strong id="gestaoAccess">0</strong>
+              <small id="gestaoAccessPeriod">no período selecionado</small>
+            </div>
           </div>
           <div class="insight-grid">
+            <section class="analysis-surface registration-analysis">
+              <div class="analysis-heading">
+                <div>
+                  <span class="section-index">01 / CRESCIMENTO</span>
+                  <h2>Novos cadastros</h2>
+                </div>
+                <strong id="gestaoNew">0</strong>
+              </div>
+              <p class="analysis-note" id="gestaoTrendNote"></p>
+              <div
+                class="registration-chart"
+                id="gestaoTrend"
+                role="img"
+                aria-label="Cadastros por dia"
+              ></div>
+              <div class="chart-axis">
+                <span id="gestaoFirstDay"></span>
+                <span id="gestaoLastDay"></span>
+              </div>
+            </section>
+            <section class="analysis-surface account-health">
+              <span class="section-index">02 / ACESSO</span>
+              <h2>Situação das contas</h2>
+              <div class="account-state-line">
+                <strong id="gestaoActive">0</strong>
+                <span>ativas</span>
+                <strong id="gestaoInactive">0</strong>
+                <span>desativadas</span>
+              </div>
+              <div class="state-track" aria-hidden="true"><i id="gestaoActiveBar"></i></div>
+              <p class="analysis-note" id="gestaoMissing"></p>
+              <button type="button" class="text-action" id="gestaoManage">
+                Gerenciar usuários →
+              </button>
+            </section>
+          </div>
+          <div class="insight-grid lower-insights">
             <section class="analysis-surface">
-              <h2>Denúncias por município</h2>
-              <div class="chart-wrap"><canvas id="cityChart" role="img" aria-label="Municípios com mais denúncias"></canvas></div>
+              <div class="analysis-heading">
+                <div>
+                  <span class="section-index">03 / PRESENÇA</span>
+                  <h2>Onde estão os cadastros</h2>
+                </div>
+                <button type="button" id="gestaoExplore" class="text-action">
+                  Explorar território →
+                </button>
+              </div>
+              <p class="analysis-note">
+                Município informado no cadastro. Não representa localização em tempo real.
+              </p>
+              <div id="gestaoTopRegions" class="region-ranking"></div>
             </section>
             <section class="analysis-surface">
-              <h2>Denúncias por situação</h2>
-              <div class="chart-wrap"><canvas id="statusChart" role="img" aria-label="Distribuição das denúncias por situação"></canvas></div>
+              <div class="analysis-heading">
+                <div>
+                  <span class="section-index">04 / AUDITORIA</span>
+                  <h2>Atividade recente</h2>
+                </div>
+                <button type="button" id="gestaoAudit" class="text-action">Ver registros →</button>
+              </div>
+              <div id="gestaoRecent" class="audit-timeline"></div>
             </section>
           </div>
         </section>
-
+        <section
+          id="conteudo-territorio"
+          role="tabpanel"
+          aria-labelledby="aba-territorio"
+          hidden=""
+        >
+          <div class="section-explainer territory-intro">
+            <span class="section-index">DISTRIBUIÇÃO DOS CADASTROS</span>
+            <h2>Território &amp; participação</h2>
+            <p>
+              Veja de quais municípios vêm as contas cadastradas e onde a plataforma tem maior
+              presença.
+            </p>
+          </div>
+          <div class="territory-toolbar">
+            <label>
+              Estado
+              <select id="gestaoUF">
+                <option value="">Todos os estados</option>
+              </select>
+            </label>
+            <label>
+              Buscar município
+              <input id="gestaoCity" type="search" placeholder="Nome do município…" />
+            </label>
+            <button type="button" class="btn btn-outline" id="gestaoClearTerritory">
+              Limpar filtros
+            </button>
+            <p id="gestaoTerritoryCount" role="status" aria-live="polite"></p>
+          </div>
+          <div class="territory-grid territory-distribution">
+            <section class="analysis-surface territory-chart">
+              <div class="analysis-heading">
+                <div>
+                  <span class="section-index">PRESENÇA LOCAL</span>
+                  <h3>Cadastros por município</h3>
+                </div>
+                <span class="territory-chart-unit">CONTAS / PARTICIPAÇÃO</span>
+              </div>
+              <p class="analysis-note" id="gestaoGeoNote"></p>
+              <div
+                id="gestaoGeo"
+                class="territory-bars"
+                role="list"
+                aria-label="Distribuição dos cadastros por município"
+              ></div>
+              <details class="territory-all">
+                <summary>Consultar lista completa de municípios</summary>
+                <div id="gestaoRegions" class="region-ranking"></div>
+              </details>
+            </section>
+            <aside class="analysis-surface territory-reading">
+              <span class="section-index">LEITURA DO RECORTE</span>
+              <h3>Onde há maior presença?</h3>
+              <div id="gestaoTerritoryInsight" aria-live="polite"></div>
+              <p class="territory-data-note">
+                A distribuição usa o município informado no cadastro. Não indica pessoas online,
+                localização por GPS ou focos de incêndio.
+              </p>
+              <p class="analysis-note" id="gestaoTerritoryMissing"></p>
+            </aside>
+          </div>
+        </section>
         <section id="conteudo-operacao" role="tabpanel" aria-labelledby="aba-operacao" hidden="">
           <div class="section-explainer">
             <h2>Referência operacional</h2>
@@ -312,14 +545,14 @@
               Nome completo
               <span class="req">*</span>
             </label>
-            <input id="editUserName" type="text" placeholder="Nome do usuário">
+            <input id="editUserName" type="text" placeholder="Nome do usuário" />
           </div>
           <div class="field">
             <label for="editUserEmail">
               E-mail
               <span class="req">*</span>
             </label>
-            <input id="editUserEmail" type="email" readonly="" aria-describedby="userEmailHint"><p id="userEmailHint">O e-mail de acesso não é editado por este painel.</p>
+            <input id="editUserEmail" type="email" placeholder="email@exemplo.com" />
           </div>
           <div class="field-row">
             <div class="field">
@@ -368,11 +601,29 @@
 
     <!-- Google Maps + camada de calor compatível com a API atual -->
 
-    <dialog class="report-dialog" id="reportDialog" aria-labelledby="reportTitle" aria-describedby="reportRoleNote">
+    <script src="js/relato-audio.js"></script>
+    <script src="js/configuracao-mapas.js"></script>
+    <script src="js/mapa-ocorrencias.js"></script>
+    <script src="js/carregar-mapas.js"></script>
+    <script src="js/dados-demonstracao.js"></script>
+    <script src="js/painel-admin.js"></script>
+
+    <dialog
+      class="report-dialog"
+      id="reportDialog"
+      aria-labelledby="reportTitle"
+      aria-describedby="reportRoleNote"
+    >
       <div class="report-dialog-inner">
         <div class="report-header">
           <h2 id="reportTitle">Personalizar relatório</h2>
-          <button type="button" id="reportClose" class="report-close" aria-label="Fechar configuração do relatório" autofocus="">
+          <button
+            type="button"
+            id="reportClose"
+            class="report-close"
+            aria-label="Fechar configuração do relatório"
+            autofocus=""
+          >
             ×
           </button>
         </div>
@@ -380,13 +631,18 @@
         <div class="report-filters">
           <label for="reportStart">
             Data inicial
-            <input type="date" id="reportStart">
+            <input type="date" id="reportStart" />
           </label>
           <label for="reportEnd">
             Data final
-            <input type="date" id="reportEnd">
+            <input type="date" id="reportEnd" />
           </label>
-
+          <label for="reportUF">
+            UF
+            <select id="reportUF">
+              <option value="">Todas as UFs</option>
+            </select>
+          </label>
           <label for="reportCity">
             Município
             <select id="reportCity"></select>
@@ -420,7 +676,7 @@
           PDF em ficha compacta, A4 deitado. Todos os campos escolhidos são preservados e agrupados
           por ocorrência.
         </p>
-        <p id="reportSummary" role="status" aria-live="polite"></p><div class="report-table-wrap" tabindex="0" role="region" aria-label="Prévia do relatório, role para ver todas as colunas"><table><caption>Prévia dos dados selecionados</caption><thead id="reportPreviewHead"></thead><tbody id="reportPreviewBody"></tbody></table></div>
+        <p id="reportSummary" role="status" aria-live="polite"></p>
 
         <div class="report-actions">
           <button type="button" class="btn btn-primary" id="reportDownload">Baixar CSV</button>
@@ -429,12 +685,13 @@
       </div>
     </dialog>
 
-    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCFvc0jdHgleTOb5kf-G6Wb4TLfNcbC1ms" async="" defer=""></script>
-    <script src="heatmap-layer.js"></script>
-    <script src="painel-admin.js"></script>
-    <script src="relatorio-dados.js"></script>
     <script src="bibliotecas/pdf/jspdf.umd.min.js"></script>
-    <script src="relatorios.js"></script>
-    <script src="acessibilidade.js"></script>
+    <script src="bibliotecas/pdf/fontes.js"></script>
+    <script src="js/relatorios.js?v=alunos1"></script>
+
+    <script src="js/interface.js"></script>
+    <script src="js/campos-municipio.js?v=alunos1"></script>
+
+    <script src="js/acessibilidade.js?v=alunos1"></script>
   </body>
 </html>
