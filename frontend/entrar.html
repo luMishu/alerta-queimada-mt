@@ -1,21 +1,17 @@
-<!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#e8622c" />
+<!DOCTYPE html><html lang="pt-BR" data-theme="light"><head><meta name="robots" content="noindex, nofollow">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#e8622c">
     <title>Entrar — Alerta Queimada MT</title>
 
     <script src="bibliotecas/icones/lucide.min.js"></script>
-    <script src="js/servicos-locais.js"></script>
-    <script src="js/utilitarios-conta.js"></script>
-    <script src="dados/municipios.js"></script>
-    <script src="js/municipios.js?v=alunos1"></script>
-    <script src="js/verificacao-sms.js"></script>
-    <script src="js/limite-tentativas.js"></script>
-    <script src="js/controle-sessao.js"></script>
-    <script src="js/tema.js"></script>
-
+    <script src="account-utils.js"></script>
+    <script src="cidades.js"></script>
+    <script src="vendor/supabase-2.118.0.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="auth-client.js"></script>
+    <script src="session-guard.js"></script>
+    <script src="theme.js"></script>
     <script>
       (function () {
         const saved = localStorage.getItem("theme");
@@ -28,9 +24,10 @@
       })();
     </script>
 
-    <link rel="stylesheet" href="css/base.css?v=alunos1" />
-    <link rel="stylesheet" href="css/autenticacao.css?v=alunos1" />
-    <link rel="stylesheet" href="css/comum.css?v=alunos1" />
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/autenticacao.css">
+    <link rel="stylesheet" href="css/comum.css">
+  <link rel="stylesheet" href="acessibilidade.css">
   </head>
 
   <body>
@@ -47,7 +44,7 @@
         <nav id="mainNav">
           <a href="index.html">Início</a>
           <a href="denuncia.html">Registrar denúncia</a>
-          <a href="entrar.html">Acompanhar</a>
+          <a href="acompanhar.html">Acompanhar</a>
           <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
             <i data-lucide="moon"></i>
           </button>
@@ -91,7 +88,13 @@
           </div>
 
           <!-- FORM LOGIN -->
-          <form class="auth-form active" id="loginForm" novalidate="">
+          <div class="public-consult-box">
+          <i data-lucide="search"></i>
+          <span>
+            Só quer <strong>acompanhar uma denúncia</strong>?
+            <a href="consulta.html">Consultar por protocolo →</a>
+          </span>
+        </div><form class="auth-form active" id="loginForm" novalidate="">
             <div class="error-banner" id="loginErrorBanner">
               <i data-lucide="alert-circle"></i>
               <span id="loginErrorText">E-mail ou senha incorretos.</span>
@@ -102,13 +105,7 @@
                 E-mail
                 <span class="req">*</span>
               </label>
-              <input
-                id="loginEmail"
-                type="email"
-                required=""
-                placeholder="seu@email.com"
-                autocomplete="email"
-              />
+              <input id="loginEmail" type="email" required="" placeholder="seu@email.com" autocomplete="email">
               <p class="field-error-msg">Informe um e-mail válido.</p>
             </div>
 
@@ -118,30 +115,13 @@
                 <span class="req">*</span>
               </label>
               <div class="password-wrap">
-                <input
-                  id="loginPass"
-                  type="password"
-                  required=""
-                  placeholder="Sua senha"
-                  autocomplete="current-password"
-                />
-                <button
-                  type="button"
-                  class="toggle-pass"
-                  data-target="loginPass"
-                  aria-label="Mostrar senha"
-                >
+                <input id="loginPass" type="password" required="" placeholder="Sua senha" autocomplete="current-password">
+                <button type="button" class="toggle-pass" data-target="loginPass" aria-label="Mostrar senha">
                   <i data-lucide="eye"></i>
                 </button>
               </div>
               <p class="field-error-msg">Informe sua senha (mínimo 6 caracteres).</p>
             </div>
-
-            <label class="checkbox-row">
-              <input type="checkbox" id="rememberMe" />
-              <span class="check-box"><i data-lucide="check"></i></span>
-              <span class="text">Lembrar de mim neste dispositivo</span>
-            </label>
 
             <button type="submit" class="btn btn-primary btn-auth">
               <i data-lucide="log-in" style="width: 16px; height: 16px"></i>
@@ -191,13 +171,7 @@
                   Nome completo
                   <span class="req">*</span>
                 </label>
-                <input
-                  id="signupName"
-                  type="text"
-                  required=""
-                  placeholder="Ex.: João da Silva"
-                  autocomplete="name"
-                />
+                <input id="signupName" type="text" required="" placeholder="Ex.: João da Silva" autocomplete="name">
                 <p class="field-error-msg">Informe seu nome e sobrenome.</p>
               </div>
 
@@ -207,14 +181,7 @@
                     CPF
                     <span class="req">*</span>
                   </label>
-                  <input
-                    id="signupCpf"
-                    type="text"
-                    inputmode="numeric"
-                    required=""
-                    placeholder="000.000.000-00"
-                    autocomplete="off"
-                  />
+                  <input id="signupCpf" type="text" inputmode="numeric" required="" placeholder="000.000.000-00" autocomplete="off">
                   <p class="field-error-msg">CPF inválido.</p>
                 </div>
 
@@ -223,14 +190,7 @@
                     Data de nascimento
                     <span class="req">*</span>
                   </label>
-                  <input
-                    id="signupBirth"
-                    type="text"
-                    inputmode="numeric"
-                    required=""
-                    placeholder="dd/mm/aaaa"
-                    autocomplete="bday"
-                  />
+                  <input id="signupBirth" type="text" inputmode="numeric" required="" placeholder="dd/mm/aaaa" autocomplete="bday">
                   <p class="field-error-msg">Data inválida.</p>
                 </div>
 
@@ -239,13 +199,7 @@
                     Celular / WhatsApp
                     <span class="req" id="phoneReq">*</span>
                   </label>
-                  <input
-                    id="signupPhone"
-                    type="text"
-                    inputmode="numeric"
-                    placeholder="(65) 90000-0000"
-                    autocomplete="tel"
-                  />
+                  <input id="signupPhone" type="text" inputmode="numeric" placeholder="(65) 90000-0000" autocomplete="tel">
                   <p class="field-error-msg" id="signupPhoneError">Informe um número com DDD.</p>
                   <p class="field-hint" id="signupPhoneHint" style="display: none">
                     <i data-lucide="info"></i>
@@ -272,13 +226,7 @@
                     CEP
                     <span class="opt">(opcional)</span>
                   </label>
-                  <input
-                    id="signupCep"
-                    type="text"
-                    inputmode="numeric"
-                    placeholder="78300-000"
-                    autocomplete="postal-code"
-                  />
+                  <input id="signupCep" type="text" inputmode="numeric" placeholder="78300-000" autocomplete="postal-code">
                   <p class="field-error-msg">CEP deve ter 8 dígitos.</p>
                 </div>
 
@@ -287,13 +235,7 @@
                     Município
                     <span class="req">*</span>
                   </label>
-                  <input
-                    id="signupCity"
-                    type="text"
-                    required=""
-                    placeholder="Tangará da Serra"
-                    autocomplete="address-level2"
-                  />
+                  <input id="signupCity" type="text" required="" placeholder="Tangará da Serra" autocomplete="address-level2">
                   <p class="field-error-msg">Selecione um município da lista da UF informada.</p>
                 </div>
 
@@ -321,13 +263,7 @@
                   E-mail
                   <span class="req">*</span>
                 </label>
-                <input
-                  id="signupEmail"
-                  type="email"
-                  required=""
-                  placeholder="seu@email.com"
-                  autocomplete="email"
-                />
+                <input id="signupEmail" type="email" required="" placeholder="seu@email.com" autocomplete="email">
                 <p class="field-error-msg">Informe um e-mail válido.</p>
               </div>
 
@@ -337,20 +273,8 @@
                   <span class="req">*</span>
                 </label>
                 <div class="password-wrap">
-                  <input
-                    id="signupPass"
-                    type="password"
-                    required=""
-                    minlength="8"
-                    placeholder="Mínimo 8 caracteres"
-                    autocomplete="new-password"
-                  />
-                  <button
-                    type="button"
-                    class="toggle-pass"
-                    data-target="signupPass"
-                    aria-label="Mostrar senha"
-                  >
+                  <input id="signupPass" type="password" required="" minlength="8" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+                  <button type="button" class="toggle-pass" data-target="signupPass" aria-label="Mostrar senha">
                     <i data-lucide="eye"></i>
                   </button>
                 </div>
@@ -372,19 +296,8 @@
                   <span class="req">*</span>
                 </label>
                 <div class="password-wrap">
-                  <input
-                    id="signupPass2"
-                    type="password"
-                    required=""
-                    placeholder="Repita a senha"
-                    autocomplete="new-password"
-                  />
-                  <button
-                    type="button"
-                    class="toggle-pass"
-                    data-target="signupPass2"
-                    aria-label="Mostrar senha"
-                  >
+                  <input id="signupPass2" type="password" required="" placeholder="Repita a senha" autocomplete="new-password">
+                  <button type="button" class="toggle-pass" data-target="signupPass2" aria-label="Mostrar senha">
                     <i data-lucide="eye"></i>
                   </button>
                 </div>
@@ -393,45 +306,27 @@
 
               <!-- ESCOLHA DO MÉTODO DE VERIFICAÇÃO -->
               <div class="verify-choice">
-                <p class="verify-choice-title">
-                  <i data-lucide="shield-check"></i>
-                  Como quer verificar sua conta?
-                </p>
-                <p class="verify-choice-sub">
-                  Vamos enviar um código de 6 dígitos para confirmar que é você.
-                </p>
+              <p class="verify-choice-title">
+                <i data-lucide="shield-check"></i>
+                Confirme seu e-mail
+              </p>
+              <p class="verify-choice-sub">
+                Vamos enviar um código de 6 dígitos para confirmar que é você.
+              </p>
 
-                <div class="verify-options" id="verifyMethodGroup">
-                  <button type="button" class="verify-option active" data-value="email">
-                    <span class="vo-icon"><i data-lucide="mail"></i></span>
-                    <span class="vo-body">
-                      <strong>Por e-mail</strong>
-                      <small>Um código chega na sua caixa de entrada.</small>
-                    </span>
-                    <span class="vo-check"><i data-lucide="check"></i></span>
-                  </button>
-
-                  <button type="button" class="verify-option" data-value="sms" id="verifyOptionSms">
-                    <span class="vo-icon"><i data-lucide="smartphone"></i></span>
-                    <span class="vo-body">
-                      <strong>Por SMS</strong>
-                      <small id="voSmsHint">Um código chega no seu celular.</small>
-                    </span>
-                    <span class="vo-check"><i data-lucide="check"></i></span>
-                  </button>
-                </div>
-
-                <!-- Aviso quando SMS escolhido mas não tem telefone -->
-                <div class="verify-warning" id="verifySmsWarning" style="display: none">
-                  <i data-lucide="alert-triangle"></i>
-                  <span>
-                    Para verificar por SMS, você precisa informar um celular.
-                    <button type="button" class="link-btn" id="goBackToPhone">
-                      Voltar e informar
-                    </button>
+              <div class="verify-options" id="verifyMethodGroup">
+                <button type="button" class="verify-option active" data-value="email">
+                  <span class="vo-icon"><i data-lucide="mail"></i></span>
+                  <span class="vo-body">
+                    <strong>Por e-mail</strong>
+                    <small>Um código chega na sua caixa de entrada.</small>
                   </span>
-                </div>
+                  <span class="vo-check"><i data-lucide="check"></i></span>
+                </button>
               </div>
+
+
+            </div>
 
               <div class="lgpd-box">
                 <i data-lucide="lock"></i>
@@ -444,7 +339,7 @@
               </div>
 
               <label class="checkbox-row">
-                <input type="checkbox" id="signupTerms" required="" />
+                <input type="checkbox" id="signupTerms" required="">
                 <span class="check-box"><i data-lucide="check"></i></span>
                 <span class="text">
                   Declaro que as informações são verdadeiras e aceito a
@@ -454,16 +349,12 @@
                   , conforme a LGPD.
                 </span>
               </label>
-              <p
-                class="field-error-msg"
-                id="signupTermsError"
-                style="margin-top: -12px; margin-bottom: 16px"
-              >
+              <p class="field-error-msg" id="signupTermsError" style="margin-top: -12px; margin-bottom: 16px">
                 É preciso aceitar os termos para continuar.
               </p>
 
               <label class="checkbox-row">
-                <input type="checkbox" id="signupNotif" checked="" />
+                <input type="checkbox" id="signupNotif" checked="">
                 <span class="check-box"><i data-lucide="check"></i></span>
                 <span class="text">
                   Quero receber avisos por e-mail quando o status de uma denúncia mudar.
@@ -475,12 +366,7 @@
                   <i data-lucide="arrow-left" style="width: 16px; height: 16px"></i>
                   Voltar
                 </button>
-                <button
-                  type="button"
-                  class="btn btn-primary btn-auth"
-                  id="signupSendCode"
-                  style="margin-top: 0"
-                >
+                <button type="button" class="btn btn-primary btn-auth" id="signupSendCode" style="margin-top: 0">
                   <i data-lucide="send" style="width: 16px; height: 16px"></i>
                   Enviar código
                 </button>
@@ -500,31 +386,14 @@
                 </span>
               </div>
 
-              <!-- MOCK -->
-              <div class="mock-box" id="verifyMockBox" style="display: none">
-                <i data-lucide="flask-conical"></i>
-                <span>
-                  <strong>Ambiente de demonstração —</strong>
-                  nenhum código é enviado de verdade. Seu código é
-                  <strong class="mock-code" id="verifyMockCode">------</strong>
-                  (também aparece no console).
-                </span>
-              </div>
+
 
               <div class="field" id="signupCodeField">
                 <label for="signupCode">
                   Código de verificação
                   <span class="req">*</span>
                 </label>
-                <input
-                  id="signupCode"
-                  type="text"
-                  inputmode="numeric"
-                  maxlength="7"
-                  placeholder="000000"
-                  autocomplete="one-time-code"
-                  class="code-input"
-                />
+                <input id="signupCode" type="text" inputmode="numeric" maxlength="7" placeholder="000000" autocomplete="one-time-code" class="code-input">
                 <p class="field-error-msg" id="signupCodeError">Código inválido.</p>
               </div>
 
@@ -554,36 +423,6 @@
             </div>
           </form>
 
-          <div class="demo-card">
-            <p class="demo-title">
-              <i data-lucide="flask-conical"></i>
-              Contas de demonstração
-            </p>
-            <div class="demo-list">
-              <div
-                class="demo-item"
-                data-email="admin@alertaqueimada.mt.gov.br"
-                data-senha="admin123"
-              >
-                <span class="demo-label">
-                  <i data-lucide="shield"></i>
-                  Administrador
-                </span>
-                <span class="demo-fill">preencher →</span>
-              </div>
-              <div
-                class="demo-item"
-                data-email="oliveira@bombeiros.mt.gov.br"
-                data-senha="bombeiro123"
-              >
-                <span class="demo-label">
-                  <i data-lucide="flame"></i>
-                  Bombeiro
-                </span>
-                <span class="demo-fill">preencher →</span>
-              </div>
-            </div>
-          </div>
         </div>
       </main>
 
@@ -613,13 +452,7 @@
 
     <div class="toast" id="toast"></div>
 
-    <script src="js/entrar.js?v=alunos1"></script>
-    <script src="js/cep-cadastro.js?v=alunos1"></script>
-
-    <script src="js/interface.js"></script>
-    <script src="js/vinculo-denuncia.js"></script>
-    <script src="js/campos-municipio.js?v=alunos1"></script>
-
-    <script src="js/acessibilidade.js?v=alunos1"></script>
+    <script src="login.js"></script>
+    <script src="acessibilidade.js"></script>
   </body>
 </html>

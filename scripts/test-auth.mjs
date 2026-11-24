@@ -37,7 +37,7 @@ assert.equal(await auth.refresh(),null);assert.equal(storage.size,0);profileErro
 console.log('PASS: sessão de conta excluída é removida sem bloquear um novo cadastro.');
 console.log('PASS: cache forjado rejeitado, papel seguro, código inválido rejeitado e conta inativa bloqueada.');
 // Formulário: não avança se o servidor rejeitar o envio, e bloqueia cliques duplicados.
-const dom = new JSDOM(source('login.html'),{url:'https://example.invalid/login.html',runScripts:'outside-only'});
+const dom = new JSDOM(source('entrar.html'),{url:'https://example.invalid/login.html',runScripts:'outside-only'});
 const w=dom.window; w.lucide={createIcons(){}}; w.eval(source('account-utils.js'));
 let release, sent=0;
 w.AQ.authReady=Promise.resolve(null);

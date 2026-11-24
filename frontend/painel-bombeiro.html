@@ -1,21 +1,23 @@
-<!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#e8622c" />
+<!DOCTYPE html><html lang="pt-BR" data-theme="light"><head><meta name="robots" content="noindex, nofollow">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#e8622c">
     <title>Painel Operacional — Alerta Queimada MT</title>
+
     <script src="bibliotecas/icones/lucide.min.js"></script>
+    <script src="account-utils.js"></script>
+    <script src="vendor/supabase-2.118.0.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="auth-client.js"></script>
+    <script src="reports-client.js"></script>
+    <script src="operations-client.js"></script>
+    <script src="session-guard.js"></script>
+    <script src="theme.js"></script>
+    <script src="user-menu.js"></script>
     <script>
       window.lucide = window.lucide || { createIcons: function () {} };
     </script>
-    <script src="js/servicos-locais.js"></script>
-    <script src="js/utilitarios-conta.js"></script>
-    <script src="dados/municipios.js"></script>
-    <script src="js/municipios.js?v=alunos1"></script>
-    <script src="js/controle-sessao.js"></script>
-    <script src="js/tema.js"></script>
-    <script src="js/menu-conta.js?v=alunos1"></script>
+
     <script>
       (function () {
         const saved = localStorage.getItem("theme");
@@ -28,9 +30,12 @@
       })();
     </script>
 
-    <link rel="stylesheet" href="css/base.css?v=alunos1" />
-    <link rel="stylesheet" href="css/painel-bombeiro.css?v=alunos1" />
-    <link rel="stylesheet" href="css/comum.css?v=alunos1" />
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/painel-bombeiro.css">
+    <link rel="stylesheet" href="css/comum.css">
+  <link rel="stylesheet" href="operations.css">
+    <link rel="stylesheet" href="relatorios.css">
+    <link rel="stylesheet" href="acessibilidade.css">
   </head>
   <body data-report-role="bombeiro" class="operations-explorer">
     <div class="page">
@@ -156,11 +161,7 @@
         <div class="toolbar">
           <div class="search">
             <i data-lucide="search"></i>
-            <input
-              id="searchInput"
-              aria-label="Buscar ocorrências por protocolo, município ou descrição"
-              placeholder="Buscar por protocolo, município ou descrição..."
-            />
+            <input id="searchInput" aria-label="Buscar ocorrências por protocolo, município ou descrição" placeholder="Buscar por protocolo, município ou descrição...">
           </div>
           <select id="filterStatus" aria-label="Filtrar denúncias por situação">
             <option value="">Todos os status</option>
@@ -184,11 +185,11 @@
           </select>
           <label class="ops-date-label">
             De
-            <input type="date" id="opsFrom" aria-label="Ocorrências a partir de" />
+            <input type="date" id="opsFrom" aria-label="Ocorrências a partir de">
           </label>
           <label class="ops-date-label">
             Até
-            <input type="date" id="opsTo" aria-label="Ocorrências até" />
+            <input type="date" id="opsTo" aria-label="Ocorrências até">
           </label>
           <p id="opsDateError" class="ops-date-error" role="alert"></p>
         </div>
@@ -249,29 +250,11 @@
 
     <!-- Google Maps + camada de calor compatível com a API atual -->
 
-    <script src="js/relato-audio.js"></script>
-    <script src="js/configuracao-mapas.js"></script>
-    <script src="js/mapa-ocorrencias.js"></script>
-    <script src="js/carregar-mapas.js"></script>
-    <script src="js/dados-demonstracao.js"></script>
-    <script src="js/painel-bombeiro.js"></script>
-
-    <dialog
-      class="report-dialog"
-      id="reportDialog"
-      aria-labelledby="reportTitle"
-      aria-describedby="reportRoleNote"
-    >
+    <dialog class="report-dialog" id="reportDialog" aria-labelledby="reportTitle" aria-describedby="reportRoleNote">
       <div class="report-dialog-inner">
         <div class="report-header">
           <h2 id="reportTitle">Personalizar relatório</h2>
-          <button
-            type="button"
-            id="reportClose"
-            class="report-close"
-            aria-label="Fechar configuração do relatório"
-            autofocus=""
-          >
+          <button type="button" id="reportClose" class="report-close" aria-label="Fechar configuração do relatório" autofocus="">
             ×
           </button>
         </div>
@@ -279,18 +262,13 @@
         <div class="report-filters">
           <label for="reportStart">
             Data inicial
-            <input type="date" id="reportStart" />
+            <input type="date" id="reportStart">
           </label>
           <label for="reportEnd">
             Data final
-            <input type="date" id="reportEnd" />
+            <input type="date" id="reportEnd">
           </label>
-          <label for="reportUF">
-            UF
-            <select id="reportUF">
-              <option value="">Todas as UFs</option>
-            </select>
-          </label>
+
           <label for="reportCity">
             Município
             <select id="reportCity"></select>
@@ -324,7 +302,7 @@
           PDF em ficha compacta, A4 deitado. Todos os campos escolhidos são preservados e agrupados
           por ocorrência.
         </p>
-        <p id="reportSummary" role="status" aria-live="polite"></p>
+        <p id="reportSummary" role="status" aria-live="polite"></p><div class="report-table-wrap" tabindex="0" role="region" aria-label="Prévia do relatório, role para ver todas as colunas"><table><caption>Prévia dos dados selecionados</caption><thead id="reportPreviewHead"></thead><tbody id="reportPreviewBody"></tbody></table></div>
 
         <div class="report-actions">
           <button type="button" class="btn btn-primary" id="reportDownload">Baixar CSV</button>
@@ -333,13 +311,12 @@
       </div>
     </dialog>
 
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCFvc0jdHgleTOb5kf-G6Wb4TLfNcbC1ms" async="" defer=""></script>
+    <script src="heatmap-layer.js"></script>
+    <script src="relatorio-dados.js"></script>
+    <script src="painel-bombeiro.js"></script>
     <script src="bibliotecas/pdf/jspdf.umd.min.js"></script>
-    <script src="bibliotecas/pdf/fontes.js"></script>
-    <script src="js/relatorios.js?v=alunos1"></script>
-
-    <script src="js/interface.js"></script>
-    <script src="js/campos-municipio.js?v=alunos1"></script>
-
-    <script src="js/acessibilidade.js?v=alunos1"></script>
+    <script src="relatorios.js"></script>
+    <script src="acessibilidade.js"></script>
   </body>
 </html>

@@ -1,17 +1,12 @@
-<!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#e8622c" />
+<!DOCTYPE html><html lang="pt-BR" data-theme="light"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#e8622c">
     <title>Termos e Privacidade — Alerta Queimada MT</title>
 
     <script src="bibliotecas/icones/lucide.min.js"></script>
-    <script src="js/servicos-locais.js"></script>
-    <script src="js/utilitarios-conta.js"></script>
-    <script src="dados/municipios.js"></script>
-    <script src="js/municipios.js?v=alunos1"></script>
-    <script src="js/tema.js"></script>
+    <script src="account-utils.js"></script>
+    <script src="theme.js"></script>
     <script>
       (function () {
         const saved = localStorage.getItem("theme");
@@ -24,9 +19,10 @@
       })();
     </script>
 
-    <link rel="stylesheet" href="css/base.css?v=alunos1" />
-    <link rel="stylesheet" href="css/termos.css?v=alunos1" />
-    <link rel="stylesheet" href="css/comum.css?v=alunos1" />
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/termos.css">
+    <link rel="stylesheet" href="css/comum.css">
+  <link rel="stylesheet" href="acessibilidade.css">
   </head>
   <body>
     <div class="page">
@@ -40,7 +36,7 @@
         </a>
         <nav id="mainNav">
           <a href="index.html">Início</a>
-          <a href="entrar.html">Acompanhar</a>
+          <a href="acompanhar.html">Acompanhar</a>
           <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
             <i data-lucide="moon"></i>
           </button>
@@ -195,13 +191,7 @@
       </footer>
     </div>
 
-    <script>
-      lucide.createIcons();
-    </script>
-
-    <script src="js/interface.js"></script>
-    <script src="js/campos-municipio.js?v=alunos1"></script>
-
-    <script src="js/acessibilidade.js?v=alunos1"></script>
+    <script>lucide.createIcons();</script>
+    <script src="acessibilidade.js"></script>
   </body>
 </html>

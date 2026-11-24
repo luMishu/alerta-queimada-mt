@@ -6,15 +6,16 @@
     <meta name="theme-color" content="#e8622c" />
     <title>Acompanhar denúncia — Alerta Queimada MT</title>
 
-    <script src="bibliotecas/icones/lucide.min.js"></script>
-    <script src="js/servicos-locais.js"></script>
-    <script src="js/utilitarios-conta.js"></script>
-    <script src="dados/municipios.js"></script>
-    <script src="js/municipios.js?v=alunos1"></script>
-    <script src="js/controle-sessao.js"></script>
-    <script src="js/tema.js"></script>
-    <script src="js/menu-conta.js?v=alunos1"></script>
 
+    <script src="bibliotecas/icones/lucide.min.js"></script>
+    <script src="account-utils.js"></script>
+    <script src="vendor/supabase-2.118.0.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="auth-client.js"></script>
+    <script src="reports-client.js"></script>
+    <script src="session-guard.js"></script>
+    <script src="theme.js"></script>
+    <script src="user-menu.js"></script>
     <script>
       (function () {
         const saved = localStorage.getItem("theme");
@@ -44,7 +45,7 @@
 
         <nav id="mainNav">
           <a href="index.html">Início</a>
-          <a href="entrar.html" class="active">Acompanhar</a>
+          <a href="acompanhar.html" class="active">Acompanhar</a>
           <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
             <i data-lucide="moon"></i>
           </button>
@@ -63,8 +64,8 @@
           <p id="trackingText">
             Entre para consultar as denúncias enviadas com sua conta e acompanhar o atendimento.
           </p>
-          <a href="entrar.html" class="btn btn-primary">Entrar ou criar conta</a>
-          <a href="index.html" class="btn btn-outline">Voltar ao início</a>
+          <a href="entrar.html" id="trackingAccountLink" class="btn btn-primary">Entrar ou criar conta</a>
+          <a href="consulta.html" class="btn btn-outline">Consultar por protocolo</a>
         </section>
       </main>
 
@@ -78,10 +79,8 @@
 
     <div class="toast" id="toast"></div>
 
-    <script src="js/interface.js"></script>
-    <script src="js/vinculo-denuncia.js"></script>
-    <script src="js/campos-municipio.js?v=alunos1"></script>
 
-    <script src="js/acessibilidade.js?v=alunos1"></script>
+    <script src="js/acompanhar-servidor.js"></script>
+    <script src="acessibilidade.js"></script>
   </body>
 </html>

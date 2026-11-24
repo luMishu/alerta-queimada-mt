@@ -1,20 +1,19 @@
-<!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#e8622c" />
+<!DOCTYPE html><html lang="pt-BR" data-theme="light"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#e8622c">
     <title>Registrar denúncia — Alerta Queimada MT</title>
 
     <script src="bibliotecas/icones/lucide.min.js"></script>
-    <script src="js/servicos-locais.js"></script>
-    <script src="js/utilitarios-conta.js"></script>
-    <script src="dados/municipios.js"></script>
-    <script src="js/municipios.js?v=alunos1"></script>
-    <script src="js/controle-sessao.js"></script>
-    <script src="js/tema.js"></script>
-    <script src="js/menu-conta.js?v=alunos1"></script>
-
+    <script src="account-utils.js"></script>
+    <script src="cidades.js"></script>
+    <script src="vendor/supabase-2.118.0.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="auth-client.js"></script>
+    <script src="reports-client.js"></script>
+    <script src="session-guard.js"></script>
+    <script src="theme.js"></script>
+    <script src="user-menu.js"></script>
     <script>
       (function () {
         const saved = localStorage.getItem("theme");
@@ -27,9 +26,10 @@
       })();
     </script>
 
-    <link rel="stylesheet" href="css/base.css?v=alunos1" />
-    <link rel="stylesheet" href="css/denuncia.css?v=alunos1" />
-    <link rel="stylesheet" href="css/comum.css?v=alunos1" />
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/denuncia.css">
+    <link rel="stylesheet" href="css/comum.css">
+  <link rel="stylesheet" href="acessibilidade.css">
   </head>
 
   <body>
@@ -45,7 +45,7 @@
 
         <nav id="mainNav">
           <a href="index.html">Início</a>
-          <a href="entrar.html">Acompanhar</a>
+          <a href="acompanhar.html">Acompanhar</a>
           <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
             <i data-lucide="moon"></i>
           </button>
@@ -140,57 +140,12 @@
                 Descrição por texto
                 <span class="opt">(ou grave o relato abaixo)</span>
               </label>
-              <textarea
-                id="description"
-                required=""
-                maxlength="300"
-                placeholder="Ex.: fumaça densa próxima à área de mata, aumentando com o vento, cheiro forte de queimado..."
-              ></textarea>
-              <p id="descriptionHint" class="field-hint">
-                Escreva o relato ou grave um áudio. Uma das duas opções é suficiente.
-              </p>
+              <textarea id="description" required="" minlength="20" maxlength="300" placeholder="Ex.: fumaça densa próxima à área de mata, aumentando com o vento, cheiro forte de queimado..."></textarea>
+
               <div class="char-counter" id="charCounter">0 / 300</div>
-              <p class="field-error-msg" id="descriptionError">
-                Escreva uma descrição ou grave um áudio. O texto pode ter até 300 caracteres.
-              </p>
+              <p class="field-error-msg" id="descriptionError">Escreva uma descrição de 20 a 300 caracteres.</p>
             </div>
-            <div class="audio-card" id="audioCard">
-              <div class="audio-card-header">
-                <strong>
-                  <span class="record-dot" aria-hidden="true"></span>
-                  Prefere contar por voz?
-                </strong>
-                <small>
-                  <span id="audioTime">00:00</span>
-                  / 02:00
-                </small>
-              </div>
-              <div class="audio-actions">
-                <button
-                  type="button"
-                  id="audioRecord"
-                  aria-describedby="audioStatus"
-                  class="btn btn-outline"
-                  aria-pressed="false"
-                >
-                  Gravar relato
-                </button>
-                <button type="button" id="audioDelete" class="btn btn-ghost" hidden="">
-                  Excluir áudio
-                </button>
-                <a id="audioDownload" class="btn btn-ghost" hidden="">Baixar áudio</a>
-              </div>
-              <audio
-                id="audioPlayer"
-                aria-label="Ouvir o relato gravado antes de enviar"
-                controls=""
-                hidden=""
-                preload="metadata"
-              ></audio>
-              <p id="audioStatus" role="status" aria-live="polite">
-                Até 2 minutos. Você pode ouvir e refazer antes de enviar.
-              </p>
-            </div>
+
           </section>
           <section class="form-section">
             <h2 class="form-section-title" data-step="3">
@@ -209,13 +164,7 @@
                 <button type="button" class="radio-pill" data-value="nao">Não</button>
                 <button type="button" class="radio-pill" data-value="nao-sei">Não sei</button>
               </div>
-              <p
-                class="risk-emergency"
-                id="riskEmergency"
-                role="status"
-                aria-live="polite"
-                hidden=""
-              >
+              <p class="risk-emergency" id="riskEmergency" role="status" aria-live="polite" hidden="">
                 Há vidas em risco. Vá para um local seguro e
                 <a href="tel:193">ligue 193 para o Corpo de Bombeiros</a>
                 . Não espere o envio deste formulário para pedir ajuda.
@@ -240,10 +189,7 @@
                 Buscar endereço ou nome do local
                 <span class="opt">(opcional)</span>
               </label>
-              <input
-                id="locationSearch"
-                placeholder="Comece a digitar uma rua, rodovia ou nome do local..."
-              />
+              <input id="locationSearch" placeholder="Comece a digitar uma rua, rodovia ou nome do local...">
               <p class="field-hint">
                 <i data-lucide="info"></i>
                 Escolha uma sugestão para localizar a ocorrência e preencher os campos. Use as setas
@@ -255,18 +201,8 @@
               Use sua localização atual somente se estiver no local da ocorrência. Se estiver longe,
               busque ou marque o local do fogo.
             </p>
-            <p
-              class="initial-location-status"
-              id="initialLocationStatus"
-              role="status"
-              aria-live="polite"
-            ></p>
-            <button
-              type="button"
-              class="gps-btn"
-              id="gpsBtn"
-              style="width: 100%; justify-content: center; padding: 12px 16px; margin-bottom: 12px"
-            >
+            <p class="initial-location-status" id="initialLocationStatus" role="status" aria-live="polite"></p>
+            <button type="button" class="gps-btn" id="gpsBtn" style="width: 100%; justify-content: center; padding: 12px 16px; margin-bottom: 12px">
               <i data-lucide="locate-fixed"></i>
               Usar minha localização atual (GPS)
             </button>
@@ -312,27 +248,19 @@
               Sem ponto no mapa? Preencha o município e pelo menos um destes campos: via/rodovia ou
               ponto de referência. Número e bairro são opcionais.
             </p>
-            <div class="field" id="reportUfField">
-              <label for="reportUf">UF da ocorrência</label>
-              <select id="reportUf"></select>
-            </div>
+
             <div class="field-row">
               <div class="field" id="cityField">
-                <label for="city">
-                  Município
-                  <span class="opt">(necessário sem ponto no mapa)</span>
-                </label>
-                <input id="city" placeholder="Ex.: Cuiabá" autocomplete="off" />
-                <p class="field-error-msg">
-                  Selecione um município da lista da UF informada ou marque a localização no mapa.
-                </p>
-              </div>
+              <label for="city">Município <span class="opt">(necessário sem ponto no mapa)</span></label>
+              <input id="city" placeholder="Ex.: Cuiabá" autocomplete="off">
+              <p class="field-error-msg">Informe o município ou marque a localização no mapa.</p>
+            </div>
               <div class="field" id="streetNameField">
                 <label for="streetName">
                   Nome da via / rodovia
                   <span class="opt">(via ou referência, sem ponto no mapa)</span>
                 </label>
-                <input id="streetName" placeholder="Ex.: BR-163" />
+                <input id="streetName" placeholder="Ex.: BR-163">
                 <p class="field-error-msg">
                   Informe uma via ou um ponto de referência, ou marque a localização no mapa.
                 </p>
@@ -343,7 +271,7 @@
                 Ponto de referência
                 <span class="opt">(via ou referência, sem ponto no mapa)</span>
               </label>
-              <input id="reference" placeholder="Ex.: próximo ao posto Ipiranga" />
+              <input id="reference" placeholder="Ex.: próximo ao posto Ipiranga">
             </div>
             <div class="address-complement">
               <h3 class="form-subtitle">
@@ -375,7 +303,7 @@
                       Número ou km
                       <span class="opt">(se souber)</span>
                     </label>
-                    <input id="streetNumber" placeholder="Ex.: 1200 ou km 42" />
+                    <input id="streetNumber" placeholder="Ex.: 1200 ou km 42">
                     <p class="field-error-msg">Informe o número ou km.</p>
                   </div>
                   <div class="field" id="neighborhoodField">
@@ -383,7 +311,7 @@
                       Bairro / distrito
                       <span class="opt">(se souber)</span>
                     </label>
-                    <input id="neighborhood" placeholder="Ex.: Centro" />
+                    <input id="neighborhood" placeholder="Ex.: Centro">
                     <p class="field-error-msg">Informe o bairro.</p>
                   </div>
                 </div>
@@ -471,20 +399,17 @@
                 <p class="form-section-sub">Ajuda as equipes a planejar a chegada.</p>
 
                 <div class="field" id="accessField">
-                  <label for="access">
-                    Condição de acesso
-                    <span class="opt">(opcional)</span>
-                  </label>
-                  <select id="access">
-                    <option value="">Selecione uma opção</option>
-                    <option value="facil">Fácil acesso (estrada pavimentada)</option>
-                    <option value="moderado">Acesso moderado (estrada de terra)</option>
-                    <option value="dificil">Difícil acesso (trilha, mata fechada)</option>
-                    <option value="apenas-a-pe">Apenas a pé</option>
-                    <option value="nao-sei">Não sei informar</option>
-                  </select>
-                  <p class="field-error-msg">Selecione uma opção.</p>
-                </div>
+            <label for="access">Condição de acesso <span class="opt">(opcional)</span></label>
+            <select id="access" aria-describedby="accessHelp">
+              <option value="">Não informado</option>
+              <option value="facil">Fácil acesso (estrada pavimentada)</option>
+              <option value="moderado">Acesso moderado (estrada de terra)</option>
+              <option value="dificil">Difícil acesso (trilha, mata fechada)</option>
+              <option value="apenas-a-pe">Apenas a pé</option>
+              <option value="nao-sei">Não sei informar</option>
+            </select>
+            <p class="form-section-sub" id="accessHelp">Você pode enviar a denúncia sem preencher esta informação.</p>
+          </div>
 
                 <p class="section-label">
                   Já há alguma equipe no local?
@@ -512,17 +437,11 @@
                 <div class="field">
                   <label for="media">Fotos e vídeos</label>
                   <label class="upload" for="media">
-                    <span class="upload-icon"><i data-lucide="image-plus"></i></span>
-                    <span class="upload-title">Clique para enviar imagens ou vídeos</span>
-                    <span class="upload-hint">até 5 arquivos, 25 MB cada</span>
-                  </label>
-                  <input
-                    id="media"
-                    type="file"
-                    multiple=""
-                    accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"
-                    style="display: none"
-                  />
+              <span class="upload-icon"><i data-lucide="image-plus"></i></span>
+              <span class="upload-title">Clique para enviar imagens ou vídeos</span>
+              <span class="upload-hint">até 5 arquivos, 25 MB cada e 50 MB no total</span>
+            </label>
+                  <input id="media" type="file" multiple="" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" style="display: none">
                   <ul class="file-list" id="fileList"></ul>
                   <p class="file-total" id="fileTotal"></p>
                   <p class="group-error" id="mediaError"></p>
@@ -530,11 +449,7 @@
 
                 <div class="field">
                   <label for="contact">Telefone ou e-mail para contato</label>
-                  <input
-                    id="contact"
-                    maxlength="160"
-                    placeholder="Telefone ou e-mail, se quiser retorno"
-                  />
+                  <input id="contact" maxlength="160" placeholder="Telefone ou e-mail, se quiser retorno">
                   <p class="field-hint">
                     Informar contato é opcional e pode identificar você. Ele fica restrito ao
                     administrador.
@@ -584,7 +499,7 @@
             </div>
 
             <label class="checkbox-row" id="termsRow">
-              <input type="checkbox" id="lgpdConsent" required="" />
+              <input type="checkbox" id="lgpdConsent" required="">
               <span class="check-box"><i data-lucide="check"></i></span>
               <span class="text">
                 Confirmo as informações e li os
@@ -626,7 +541,7 @@
           <div class="footer-col">
             <h3>Cidadão</h3>
             <a href="denuncia.html">Registrar denúncia</a>
-            <a href="entrar.html">Acompanhar denúncias</a>
+            <a href="acompanhar.html">Acompanhar denúncias</a>
             <a href="entrar.html">Entrar ou criar conta</a>
           </div>
           <div class="footer-col">
@@ -645,21 +560,13 @@
 
     <div class="toast" id="toast"></div>
 
-    <script src="js/localizacao-inicial.js"></script>
-    <script src="js/relato-audio.js"></script>
-    <script src="js/vinculo-denuncia.js"></script>
-    <script src="js/campos-municipio.js?v=alunos1"></script>
-    <script src="js/denuncia.js?v=alunos1"></script>
-    <script src="js/configuracao-mapas.js"></script>
+    <script src="localizacao-inicial.js"></script>
+    <script src="denuncia.js"></script>
     <script>
-      window.initGoogleMaps = function () {
-        initApp();
-      };
-    </script>
-    <script src="js/carregar-mapas.js"></script>
-
-    <script src="js/interface.js"></script>
-
-    <script src="js/acessibilidade.js?v=alunos1"></script>
+    window.initGoogleMaps = function(){ AQ.authReady.then(() => window.initApp()).catch(console.error); };
+  </script>
+    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCFvc0jdHgleTOb5kf-G6Wb4TLfNcbC1ms&amp;libraries=places&amp;callback=initGoogleMaps" async="" defer="">
+</script>
+    <script src="acessibilidade.js"></script>
   </body>
 </html>
