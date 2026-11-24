@@ -213,16 +213,6 @@ const MT_ZOOM = 6;
 
 const SEV_WEIGHT = { "pequeno":0.5, "medio":1, "grande":1.6, "muito-grande":2.2 };
 
-const fireGradient = [
-  "rgba(254, 240, 138, 0)",
-  "rgba(254, 240, 138, 1)",
-  "rgba(251, 191, 36, 1)",
-  "rgba(249, 115, 22, 1)",
-  "rgba(232, 98, 44, 1)",
-  "rgba(220, 38, 38, 1)",
-  "rgba(127, 29, 29, 1)"
-];
-
 let heatMap = null;
 let heatMapLayer = null;
 let markerCluster = [];
@@ -244,9 +234,9 @@ function initHeatMap(){
   heatMapLayer = new window.AQHeatmapLayer({
     map: currentMapView === "heat" ? heatMap : null,
     radius: 34,
-    opacity: 0.85,
-    gradient: fireGradient
+    opacity: 0.85
   });
+  window.AQHeatmapLayer.bindTheme(heatMap, heatMapLayer);
 
   updateHeatMap();
 }

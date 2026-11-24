@@ -13,6 +13,8 @@
     <script src="operations-client.js"></script>
     <script src="session-guard.js"></script>
     <script src="theme.js"></script>
+    <script src="dados/municipios.js"></script>
+    <script src="js/municipios.js"></script>
     <script src="user-menu.js"></script>
     <script>
       window.lucide = window.lucide || { createIcons: function () {} };
@@ -269,6 +271,10 @@
             <input type="date" id="reportEnd">
           </label>
 
+          <label for="reportUF">
+            UF
+            <select id="reportUF"><option value="">Todas as UFs</option></select>
+          </label>
           <label for="reportCity">
             Município
             <select id="reportCity"></select>
@@ -302,7 +308,7 @@
           PDF em ficha compacta, A4 deitado. Todos os campos escolhidos são preservados e agrupados
           por ocorrência.
         </p>
-        <p id="reportSummary" role="status" aria-live="polite"></p><div class="report-table-wrap" tabindex="0" role="region" aria-label="Prévia do relatório, role para ver todas as colunas"><table><caption>Prévia dos dados selecionados</caption><thead id="reportPreviewHead"></thead><tbody id="reportPreviewBody"></tbody></table></div>
+        <p id="reportSummary" role="status" aria-live="polite"></p>
 
         <div class="report-actions">
           <button type="button" class="btn btn-primary" id="reportDownload">Baixar CSV</button>

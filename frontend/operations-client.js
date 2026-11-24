@@ -33,7 +33,22 @@
       for(let offset=0;;offset+=200){const page=await rpc('listar_ocorrencias',{p_offset:offset,p_limite:200});rows.push(...page);if(page.length<200)break;}
       snapshot=rows.map(AQ.reports.fromRow);return snapshot;
     },
-    async users(){await requireRole(true);return(await rpc('listar_usuarios_painel')).map(u=>({...u,perfil:roleMap[u.papel],criadoEm:Date.parse(u.criado_em)}));},
+    async users(){
+      await requireRole(true);
+      const users = await rpc('listar_usuarios_painel');
+      // Projetos com a RPC anterior ainda podem ler município e UF pela política de administração.
+      const incomplete = users.filter(user => !Object.hasOwn(user, 'cidade') || !Object.hasOwn(user, 'uf'));
+      const locations = new Map();
+      for (let offset = 0; offset < incomplete.length; offset += 100) {
+        const ids = incomplete.slice(offset, offset + 100).map(user => user.id);
+        const {data,error} = await client.from('perfis').select('id,cidade,uf').in('id', ids);
+        if (error) throw failure(error);
+        for (const address of data) locations.set(address.id, address);
+      }
+      return users.map(user => ({
+        ...user, ...locations.get(user.id), perfil:roleMap[user.papel], criadoEm:Date.parse(user.criado_em)
+      }));
+    },
     async logs(){
       await requireRole(true);
       const {data,error}=await client.from('logs_auditoria').select('id,ator_id,acao,entidade,registro_id,criado_em').order('criado_em',{ascending:false}).limit(100);

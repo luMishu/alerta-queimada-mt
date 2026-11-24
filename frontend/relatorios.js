@@ -24,11 +24,10 @@ try { await AQ.authReady; } catch (error) {
     return ['admin','bombeiro'].includes(profile)?'bombeiro':null;
   }
   function records(){return exportRecords;}
-  function clearPreview(message=''){
-    exportRecords=[];$('reportError').textContent=message;$('reportSummary').textContent='';
-    $('reportPreviewHead').innerHTML='';$('reportPreviewBody').innerHTML='';setDownloadsDisabled(true);
+  function clearResults(message=''){
+    exportRecords=[];$('reportError').textContent=message;$('reportSummary').textContent='';setDownloadsDisabled(true);
   }
-  const filters=()=>({start:$('reportStart').value,end:$('reportEnd').value,city:$('reportCity').value,status:$('reportStatus').value});
+  const filters=()=>({start:$('reportStart').value,end:$('reportEnd').value,uf:$('reportUF').value,city:$('reportCity').value,status:$('reportStatus').value});
   const selected=()=>[...dialog.querySelectorAll('input[name="reportColumn"]:checked')].map(c=>c.value);
   let configuredRole=null;
   function configure(current){
@@ -42,40 +41,52 @@ try { await AQ.authReady; } catch (error) {
     const rows=api.filter(records(),filters());
     return api.build(rows,selected(),current);
   }
-  function preview(){
+  function updateSummary(){
     try{
       const rows=build();
       $('reportError').textContent='';
-      $('reportSummary').textContent=`${rows.length-1} ocorrência(s) • ${rows[0].length} campo(s) selecionado(s). Prévia de até 5 ocorrências.`;
-      $('reportPreviewHead').innerHTML='<tr>'+rows[0].map(c=>`<th scope="col">${esc(c)}</th>`).join('')+'</tr>';
-      $('reportPreviewBody').innerHTML=rows.length>1?rows.slice(1,6).map(row=>'<tr>'+row.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${rows[0].length}">Nenhuma ocorrência encontrada para estes filtros.</td></tr>`;
+      $('reportSummary').textContent=`${rows.length-1} ocorrência(s) • ${rows[0].length} campo(s) selecionado(s).`;
       setDownloadsDisabled(downloading||rows.length===1);
-    }catch(e){$('reportError').textContent=e.message;$('reportSummary').textContent='';$('reportPreviewHead').innerHTML='';$('reportPreviewBody').innerHTML='';setDownloadsDisabled(true);}
+    }catch(e){$('reportError').textContent=e.message;$('reportSummary').textContent='';setDownloadsDisabled(true);}
   }
   async function open(event){
     event?.preventDefault();
-    if(opening||downloading)return;opening=true;clearPreview();
+    if(opening||downloading)return;opening=true;clearResults();
     try{
     exportRecords=await AQ.operations.list();
     const current=role();
     if(!current)throw Error('Entre com um perfil autorizado para exportar relatórios.');
     configure(current);
-    const previous=$('reportCity').value;
-    const cities=[...new Set(records().map(r=>r.endereco?.municipio).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-    $('reportCity').innerHTML='<option value="">Todos os municípios</option>'+cities.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');
-    if(cities.includes(previous))$('reportCity').value=previous;
-    preview();dialog.showModal();
-    }catch(error){clearPreview(error.message);dialog.showModal();}
+    const uf = $('reportUF');
+    const previous = uf.value;
+    const states = [...new Set(records().map(api.ufOf).filter(Boolean))].sort();
+    uf.replaceChildren(new Option('Todas as UFs', ''), ...states.map(value => new Option(value, value)));
+    if (states.includes(previous)) uf.value = previous;
+    updateCities();
+    updateSummary();dialog.showModal();
+    }catch(error){clearResults(error.message);dialog.showModal();}
     finally{opening=false;}
   }
+  function updateCities() {
+    const field = $('reportCity');
+    const previous = field.value;
+    const uf = $('reportUF').value;
+    const cities = [...new Set(records()
+      .filter(record => !uf || api.ufOf(record) === uf)
+      .map(record => record.endereco?.municipio).filter(Boolean))]
+      .sort((a,b) => a.localeCompare(b,'pt-BR'));
+    field.replaceChildren(new Option('Todos os municípios', ''), ...cities.map(city => new Option(city, city)));
+    if (cities.includes(previous)) field.value = previous;
+  }
+  $('reportUF').addEventListener('change', updateCities);
   trigger.addEventListener('click',open);
   trigger.disabled=!role();
   document.querySelectorAll('[data-open-report]').forEach(button=>button.addEventListener('click',open));
   $('reportClose').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',()=>trigger.focus());
-  dialog.addEventListener('change',preview);
-  $('reportAll').addEventListener('click',()=>{dialog.querySelectorAll('input[name="reportColumn"]').forEach(c=>c.checked=true);preview()});
-  $('reportDefault').addEventListener('click',()=>{const current=role();if(current)configure(current);preview()});
+  dialog.addEventListener('change',updateSummary);
+  $('reportAll').addEventListener('click',()=>{dialog.querySelectorAll('input[name="reportColumn"]').forEach(c=>c.checked=true);updateSummary()});
+  $('reportDefault').addEventListener('click',()=>{const current=role();if(current)configure(current);updateSummary()});
   async function download(format){
     if(downloading)return;downloading=true;setDownloadsDisabled(true);
     try{
@@ -88,12 +99,12 @@ try { await AQ.authReady; } catch (error) {
         const link=document.createElement('a');link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       }
       $('reportError').textContent='';$('reportSummary').textContent=`Relatório exportado: ${rows.length-1} ocorrência(s), com os campos selecionados.`;
-    }catch(e){clearPreview(e.message);}
+    }catch(e){clearResults(e.message);}
     finally{downloading=false;try{setDownloadsDisabled(build().length===1);}catch(_){setDownloadsDisabled(true);}}
   }
   $('reportDownload').addEventListener('click',()=>download('csv'));
   pdfButton?.addEventListener('click',()=>download('pdf'));
-  window.addEventListener('aq-reports-updated',()=>{if(dialog.open){$('reportError').textContent='Ocorrências atualizadas. Reabra o relatório para atualizar a prévia.';}});
+  window.addEventListener('aq-reports-updated',()=>{if(dialog.open){$('reportError').textContent='Ocorrências atualizadas. Reabra o relatório para atualizar os filtros.';}});
 })();
 
 })();

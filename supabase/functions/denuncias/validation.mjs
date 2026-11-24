@@ -10,7 +10,8 @@ export function validateReport(raw, hasAudio = false){
   const descricao=text(raw.descricao,300);
   if ((typeof raw.descricao === 'string' && raw.descricao.length > 300) || (!hasAudio && descricao.length < 20)) fail('Descreva a ocorrência com 20 a 300 caracteres.');
   const e=raw.endereco||{}, c=e.coordenadas;
-  const endereco={};
+  if(e.uf && e.uf!=='MT') fail('O serviço de denúncias atende Mato Grosso.');
+  const endereco={uf:'MT'};
   for(const k of ['tipoVia','nomeVia','numeroOuKm','bairro','municipio','pontoReferencia']) endereco[k]=text(e[k],k==='pontoReferencia'?300:150);
   if(e.municipioIbge != null){
     if(typeof e.municipioIbge!=='string'||!/^51[0-9]{5}$/.test(e.municipioIbge)) fail('Selecione um município de Mato Grosso.');

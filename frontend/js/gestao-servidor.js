@@ -6,6 +6,8 @@ window.AQ.mountAdminOverview = function (reload) {
   const search = $('gestaoCity');
   const normalize = value => String(value || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
   let data;
+  AQ.preencherUF(state, { allLabel: 'Todas as UFs', selected: '' });
+  AQ.prefillCidades(state, search, { filter: true });
   const text = (id, value) => { $(id).textContent = value; };
   const node = (tag, value) => {
     const element = document.createElement(tag);
@@ -16,9 +18,10 @@ window.AQ.mountAdminOverview = function (reload) {
   function regions() {
     const counts = new Map();
     for (const user of data.users) {
-      const city = user.cidade?.trim();
-      if (!city || !user.municipio_ibge || !user.uf) continue;
-      const uf = user.uf;
+      const place = AQ.municipio(user.cidade, user.uf);
+      if (!user.uf || !place || (user.municipio_ibge && user.municipio_ibge !== place.id)) continue;
+      const city = place.nome;
+      const uf = place.uf;
       const key = uf + ':' + normalize(city);
       const region = counts.get(key) || { city, uf, count: 0 };
       region.count++;
@@ -41,6 +44,7 @@ window.AQ.mountAdminOverview = function (reload) {
       row.onclick = () => {
         state.value = region.uf;
         search.value = region.city;
+        search.aqMunicipio?.sync();
         $('aba-territorio').click();
         renderTerritory();
       };
@@ -73,7 +77,7 @@ window.AQ.mountAdminOverview = function (reload) {
     text('gestaoTerritoryCount', `${rows.length} municípios · ${total} cadastros`);
     text('gestaoTerritoryInsight', rows.length ? `${rows[0].city} · ${rows[0].count} cadastros` : 'Sem cadastros neste recorte.');
     text('gestaoGeoNote', rows.length > 8 ? 'Os oito municípios com mais cadastros neste recorte.' : '');
-    text('gestaoTerritoryMissing', `${data.users.filter(user => !user.municipio_ibge).length} cadastros sem município confirmado.`);
+    text('gestaoTerritoryMissing', `${data.users.length - regions().reduce((sum, region) => sum + region.count, 0)} cadastros sem município confirmado.`);
   }
   function render() {
     if (!data) return;
@@ -128,9 +132,6 @@ window.AQ.mountAdminOverview = function (reload) {
     }
     if (!recent.length) activity.append(node('p', 'Nenhuma atividade registrada no período.'));
     const groups = regions();
-    const selected = state.value;
-    state.replaceChildren(new Option('Todas as UFs', ''), ...[...new Set(groups.map(g => g.uf))].sort().map(uf => new Option(uf, uf)));
-    if ([...state.options].some(option => option.value === selected)) state.value = selected;
     ranking('gestaoTopRegions', groups.slice(0, 5));
     renderTerritory();
   }
@@ -139,7 +140,8 @@ window.AQ.mountAdminOverview = function (reload) {
   period.onchange = render;
   state.onchange = search.oninput = renderTerritory;
   $('gestaoClearTerritory').onclick = () => {
-    state.value = search.value = '';
+    state.value = '';
+    search.aqMunicipio?.clear();
     renderTerritory();
   };
   for (const [button, tab] of [['gestaoManage', 'usuarios'], ['gestaoExplore', 'territorio'], ['gestaoAudit', 'auditoria']]) {

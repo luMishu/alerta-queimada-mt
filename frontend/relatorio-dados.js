@@ -29,12 +29,13 @@ window.AQReportData = (() => {
     {id:'denunciante',title:'E-mail do denunciante',admin:true,get:r=>r.anonima?'':r.userEmail},
     {id:'anonima',title:'Denúncia anônima',admin:true,get:r=>r.anonima===true?'Sim':r.anonima===false?'Não':'Não informado'}
   ];
+  const ufOf = record => record.endereco?.uf || (record.endereco?.municipio ? 'MT' : '');
   function allowed(role){return columns.filter(c=>!c.admin || role==='admin')}
   function filter(records,f={}){
     if(f.start && f.end && f.start>f.end)throw Error('A data inicial deve ser anterior ou igual à data final.');
     return records.filter(r=>{
       const day=dateKey(r.criadaEm);
-      return (!f.start || day && day>=f.start) && (!f.end || day && day<=f.end) && (!f.city || r.endereco?.municipio===f.city) && (!f.status || r.status===f.status);
+      return (!f.start || day && day>=f.start) && (!f.end || day && day<=f.end) && (!f.uf || ufOf(r)===f.uf) && (!f.city || r.endereco?.municipio===f.city) && (!f.status || r.status===f.status);
     });
   }
   function build(records,ids,role){
@@ -47,5 +48,5 @@ window.AQReportData = (() => {
     const cell=value=>{let v=String(value??'');if(/^[\s]*[=+\-@]/.test(v)||/^[\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
     return '\ufeff'+rows.map(row=>row.map(cell).join(';')).join('\r\n');
   }
-  return {allowed,filter,build,csv,dateKey};
+  return {allowed,filter,build,csv,dateKey,ufOf};
 })();

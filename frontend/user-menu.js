@@ -551,6 +551,8 @@
   function wireModal(overlay) {
     const q = function (sel) { return overlay.querySelector(sel); };
 
+    AQ.prefillCidades?.(q("#p_uf"), q("#p_cidade"));
+
     /* Abas */
     overlay.querySelectorAll(".aq-tab").forEach(function (tab) {
       tab.addEventListener("click", function () {

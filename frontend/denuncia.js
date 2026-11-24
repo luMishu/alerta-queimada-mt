@@ -88,26 +88,9 @@ function renderNavUser(){
 }
 renderNavUser();
 
-/* ========== COMBOBOX DE CIDADES (MT) ==========
-   A denúncia é sempre sobre MT, então não há select de UF.
-   Criamos um <select> virtual escondido com apenas "MT" para
-   reaproveitar o AQ.prefillCidades() — que espera um select. */
-(function ativarComboCidadesMT(){
-  const inputCidade = document.getElementById("city");
-  if(!inputCidade || typeof AQ.prefillCidades !== "function") return;
-
-  /* Cria um <select> invisível com só MT selecionado */
-  const fakeUf = document.createElement("select");
-  fakeUf.style.display = "none";
-  fakeUf.innerHTML = '<option value="MT" selected>MT</option>';
-  inputCidade.parentNode.insertBefore(fakeUf, inputCidade);
-
-  /* Ativa o combo */
-  AQ.prefillCidades(fakeUf, inputCidade);
-
-  /* Ajusta o placeholder para o contexto da denúncia */
-  inputCidade.placeholder = "Ex.: Cuiabá";
-})();
+/* O serviço de denúncias atende Mato Grosso. */
+const reportUf = document.getElementById("reportUf");
+AQ.prefillCidades?.(reportUf, city);
 
 /* SELEÇÕES */
 function setupSingleChips(containerId){
@@ -368,6 +351,7 @@ function fillAddressFromPlace(place, { overwrite = false } = {}){
     if(overwrite || !input.value) input.value = value;
     if(input.value) input.closest(".field")?.classList.remove("error");
   });
+  city.aqMunicipio?.sync();
   if(place.formatted_address) locationSearch.value = place.formatted_address;
   return !city.value.trim() || !(streetName.value.trim() || reference.value.trim());
 }
@@ -563,11 +547,8 @@ function validateForm(){
   const errors = [];
   [descriptionField, ...["streetTypeField","streetNameField","streetNumberField","neighborhoodField","cityField","accessField"].map(id => document.getElementById(id))].forEach(clearError);
   if((!audio?.has() && descriptionInput.value.trim().length < 20) || descriptionInput.value.length > MAX_DESC){ markError(descriptionField); errors.push(descriptionField); }
-  if(!city.value.trim()){const field=document.getElementById('cityField');markError(field);errors.push(field);}
+  if(!AQ.municipio(city.value, reportUf.value)){const field=document.getElementById('cityField');markError(field);errors.push(field);}
   if(!getReportCoords()){
-    if(!city.value.trim()){
-      const field = document.getElementById("cityField"); markError(field); errors.push(field);
-    }
     if(!streetName.value.trim() && !reference.value.trim()){
       const field = document.getElementById("streetNameField"); markError(field); errors.push(field);
     }
@@ -702,6 +683,7 @@ function restaurarRascunho(){
     streetNumber.value = draft.numeroOuKm || "";
     neighborhood.value = draft.bairro || "";
     city.value = draft.municipio || "";
+    city.aqMunicipio?.sync();
     reference.value = draft.referencia || "";
     lgpdConsent.checked = !!draft.lgpdAceito;
 
@@ -776,6 +758,7 @@ reportForm.addEventListener("submit", async (e) => {
   const getChecked = (id) => Array.from(document.getElementById(id)?.querySelectorAll(".check-item.checked") || []).map(i => i.dataset.value);
 
   const coords = getReportCoords();
+  const municipality = AQ.municipio(city.value, reportUf.value);
 
   const novaDenuncia = {
     vincular: linkChoice === "acompanhar" && !!currentUser,
@@ -793,8 +776,9 @@ reportForm.addEventListener("submit", async (e) => {
       nomeVia: streetName.value.trim() || null,
       numeroOuKm: streetNumber.value.trim() || null,
       bairro: neighborhood.value.trim() || null,
-      municipio: AQ.municipio(city.value, "MT")?.nome || city.value.trim() || null,
-      municipioIbge: AQ.municipio(city.value, "MT")?.id,
+      municipio: municipality.nome,
+      uf: reportUf.value,
+      municipioIbge: municipality.id,
       pontoReferencia: reference.value.trim() || null,
       coordenadas: coords
     },

@@ -421,16 +421,6 @@ const MT_ZOOM = 6;
 
 const SEV_WEIGHT = { "pequeno":0.5, "medio":1, "grande":1.6, "muito-grande":2.2 };
 
-const fireGradient = [
-  "rgba(254, 240, 138, 0)",
-  "rgba(254, 240, 138, 1)",
-  "rgba(251, 191, 36, 1)",
-  "rgba(249, 115, 22, 1)",
-  "rgba(232, 98, 44, 1)",
-  "rgba(220, 38, 38, 1)",
-  "rgba(127, 29, 29, 1)"
-];
-
 let heatMap = null, heatMapLayer = null, markerCluster = [], currentMapView = "heat";
 
 function initHeatMapAdmin(){
@@ -442,8 +432,9 @@ function initHeatMapAdmin(){
     gestureHandling:"cooperative"
   });
   heatMapLayer = new window.AQHeatmapLayer({
-    map: currentMapView === "heat" ? heatMap : null, radius:34, opacity:0.85, gradient: fireGradient
+    map: currentMapView === "heat" ? heatMap : null, radius:34, opacity:0.85
   });
+  window.AQHeatmapLayer.bindTheme(heatMap, heatMapLayer);
   updateHeatMapAdmin();
 }
 
@@ -546,9 +537,27 @@ const renderOverview = AQ.mountAdminOverview(reloadAdmin);
 let loadingAdmin=false;
 async function reloadAdmin(){
   if(loadingAdmin)return;loadingAdmin=true;refreshButton.disabled=true;
-  try{const [rows,users,audit]=await Promise.all([AQ.operations.list(),AQ.operations.users(),AQ.operations.logs()]);reports=rows;citizens=users.filter(u=>u.perfil==='cidadao');internalUsers=users.filter(u=>u.perfil!=='cidadao');logs=audit;renderStats();renderOcc();renderUsers();renderLogs();renderOverview(users,audit);updateHeatMapAdmin();}
-  catch(error){showToast(error.message);}
-  finally{loadingAdmin=false;refreshButton.disabled=false;}
+  try {
+    const [occurrences, accounts, audit] = await Promise.allSettled([
+      AQ.operations.list(), AQ.operations.users(), AQ.operations.logs()
+    ]);
+    if (occurrences.status === 'fulfilled') reports = occurrences.value;
+    if (accounts.status === 'fulfilled') {
+      citizens = accounts.value.filter(user => user.perfil === 'cidadao');
+      internalUsers = accounts.value.filter(user => user.perfil !== 'cidadao');
+      renderOverview(accounts.value, audit.status === 'fulfilled' ? audit.value : logs);
+      document.getElementById('gestaoTerritoryError').textContent = '';
+      renderUsers();
+    } else {
+      document.getElementById('gestaoTerritoryError').textContent = 'Não foi possível carregar os municípios dos cadastros. Atualize os dados e tente novamente.';
+    }
+    if (audit.status === 'fulfilled') logs = audit.value;
+    renderStats();renderOcc();renderLogs();updateHeatMapAdmin();
+    const failed = [occurrences, accounts, audit].find(result => result.status === 'rejected');
+    if (failed) showToast(failed.reason.message);
+  } finally {
+    loadingAdmin=false;refreshButton.disabled=false;
+  }
 }
 const tabs = [...document.querySelectorAll('[data-admin-tab]')];
 function selectTab(selected) {
@@ -558,7 +567,12 @@ function selectTab(selected) {
     tab.tabIndex = active ? 0 : -1;
     document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
   }
-  if (selected.dataset.adminTab === 'operacao') updateHeatMapAdmin();
+  if (selected.dataset.adminTab === 'operacao') {
+    requestAnimationFrame(() => {
+      if (heatMap) google.maps.event.trigger(heatMap, 'resize');
+      updateHeatMapAdmin();
+    });
+  }
 }
 for (const [index, tab] of tabs.entries()) {
   tab.onclick = () => selectTab(tab);
@@ -572,7 +586,7 @@ for (const [index, tab] of tabs.entries()) {
   };
 }
 function revealSection() {
-  const section = { '#ocorrencias': 'operacao', '#usuarios': 'usuarios', '#logs': 'auditoria' }[location.hash];
+  const section = { '#ocorrencias': 'operacao', '#usuarios': 'usuarios', '#logs': 'auditoria', '#territorio': 'territorio', '#conteudo-territorio': 'territorio' }[location.hash];
   const tab = tabs.find(item => item.dataset.adminTab === section);
   if (tab) selectTab(tab);
 }

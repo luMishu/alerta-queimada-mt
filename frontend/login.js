@@ -35,7 +35,8 @@
   $('menuBtn').onclick = () => { const open = $('mainNav').classList.toggle('open'); $('menuBtn').setAttribute('aria-expanded', String(open)); };
   $('bannerClose').onclick = () => $('sessionEndedBanner').classList.remove('visible');
   document.querySelectorAll('.toggle-pass').forEach(b => b.onclick = () => { const input = $(b.dataset.target); input.type = input.type === 'password' ? 'text' : 'password'; });
-  const uf = $('signupUf'); uf.innerHTML = AQ.UFS.map(v => `<option${v === 'MT' ? ' selected' : ''}>${v}</option>`).join('');
+  const uf = $('signupUf');
+  AQ.preencherUF(uf, { defaultUF: 'MT' });
   AQ.prefillCidades?.(uf, $('signupCity'));
   [['signupCpf', AQ.maskCPF], ['signupBirth', AQ.maskDate], ['signupPhone', AQ.maskPhone], ['signupCep', AQ.maskCEP]].forEach(([id, mask]) => AQ.bindMask($(id), mask));
   $('phoneReq').hidden = true; $('signupPhoneHint').style.display = 'flex';
