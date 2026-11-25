@@ -15,7 +15,8 @@ Só nomes e lugares. Os **valores secretos** ficam apenas nos painéis — nunca
 | `TELEGRAM_BOT_TOKEN` | Bot do Telegram | secreto |
 | `TELEGRAM_WEBHOOK_SECRET` | Prova que a mensagem veio do Telegram | secreto |
 
-**Edge Functions publicadas (25/11):** `denuncias` v12, `telegram-webhook` v8,
+**Edge Functions publicadas (25/11):** `denuncias` v12, `telegram-webhook` v9 (publicada em
+25/11 com a correção do "Obrigado"; `verify_jwt` desligado),
 `telegram-notify` (template em HTML), `status-emails`.
 
 **Authentication → URL Configuration**
@@ -89,4 +90,10 @@ da tentativa errada. Não está em uso; pode ser removida (precisa entrar com a 
 
 - `.claude/launch.json`: servidor local do site na porta **5500** (a porta liberada no servidor).
 - `.claude/` está no `.gitignore` (configurações locais).
-- Pasta **SITE-FIREFORCE-PUBLICAR** na Área de Trabalho (OneDrive): último pacote para publicar.
+- Pasta **SITE-FIREFORCE-PUBLICAR** na Área de Trabalho (OneDrive): pacote antigo, conferido em
+  25/11 como **desatualizado** (sem as correções de `denuncia.js` e `login.js`).
+  O pacote mais recente em `dist/` é `fire-force-2026-11-25T23-55-25-296Z` e já tem todas as
+  correções do PR #4 (conferido arquivo por arquivo com `frontend/`).
+- **GitHub CLI (`gh`)** instalado em 25/11 (`winget install --id GitHub.cli`) e logado na conta
+  **luMishu** (`gh auth login`, pelo navegador). Com ele o Claude abre PRs e acompanha
+  comentários e conflitos (Auto-fix do app).

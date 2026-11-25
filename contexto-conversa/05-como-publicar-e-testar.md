@@ -85,3 +85,18 @@ git push origin main
 ```
 
 Antes do commit, confira que não entrou `.env`, `dist/` nem `.claude/` (já estão no `.gitignore`).
+
+### Pelo Pull Request (como no PR #4)
+
+```bash
+git switch -c nome-da-alteracao
+npm test
+git add <arquivos>
+git commit -m "Descrição da mudança"
+git push -u origin nome-da-alteracao
+gh pr create --base main
+```
+
+O `gh` está instalado e logado (conta luMishu). Sem ele, abra o PR pelo link
+`https://github.com/luMishu/fire-force/compare/main...<branch>?expand=1`. O merge é feito pelo
+usuário no GitHub; depois, `git switch main` e `git pull`.

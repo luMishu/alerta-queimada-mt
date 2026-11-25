@@ -27,12 +27,17 @@ mais antigo, de outubro).
 - O site está no ar em **https://fireforcemt.com.br** (Cloudflare Pages), com login por e-mail e
   Google, denúncia anônima ou com conta, relato escrito ou em áudio e acompanhamento por e-mail ou
   Telegram.
-- Todo o código está na `main` do GitHub: o commit **`6b9a584`** e, por Pull Request da branch
-  `fix/qa-formularios-e-paineis`, as melhorias de UX, as correções de QA e esta pasta.
-- O site no ar ainda **não tem** as melhorias de UX mais recentes (menu "Minhas denúncias",
-  pendências nos formulários, tela "Denúncia enviada", login/cadastro). O pacote pronto para
-  publicar está na pasta **SITE-FIREFORCE-PUBLICAR** da Área de Trabalho.
-- Lista do que falta: [07-pendencias.md](07-pendencias.md).
+- Todo o código está na `main` do GitHub: o commit **`6b9a584`** e o PR
+  [#4](https://github.com/luMishu/fire-force/pull/4) (merge **`7f8adb6`**), com as melhorias de
+  UX, as correções de QA e esta pasta.
+- Supabase em dia: a função `telegram-webhook` **v9** (correção do "Obrigado") foi publicada em
+  25/11. Nenhuma migration nova.
+- O site no ar ainda **não tem** as melhorias de UX nem as correções de QA do site. O pacote
+  pronto é `dist/fire-force-2026-11-25T23-55-25-296Z`. A pasta **SITE-FIREFORCE-PUBLICAR** da
+  Área de Trabalho está **desatualizada** (sem as correções de `denuncia.js` e `login.js`): não
+  publique a partir dela.
+- `gh` (GitHub CLI) instalado e logado na conta luMishu.
+- Lista do que falta, incluindo os bugs de QA ainda abertos: [07-pendencias.md](07-pendencias.md).
 
 ## Texto para colar num chat novo
 

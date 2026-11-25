@@ -11,7 +11,7 @@
 | Layout do amigo | Integrado e depois **desfeito** a pedido (22/11). Backup guardado. |
 | Login com Google | Liberado para qualquer conta (app publicado, marca verificada). |
 | Domínio | `fireforcemt.com.br` com DNS na Cloudflare (conta …17). |
-| GitHub | O commit `6b9a584` foi direto na `main`, a pedido. Para colaboradores, o README recomenda branch + Pull Request. |
+| GitHub | O commit `6b9a584` foi direto na `main`, a pedido. As correções de QA entraram por Pull Request (#4, mergeado em 25/11). Para colaboradores, o README recomenda branch + Pull Request. O merge é sempre feito pelo usuário. |
 | Gravidade estimada | Obrigatória no formulário atual (o servidor exige). Só no layout do amigo ela tinha virado opcional. |
 
 ## Regras de trabalho com o Claude

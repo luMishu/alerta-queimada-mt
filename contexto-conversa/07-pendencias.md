@@ -13,21 +13,24 @@ Telegram"), mas **ainda não tem**:
 - detalhes extras nos painéis (da sessão de QA);
 - dica certa do protocolo na consulta (32 caracteres).
 
+- correções de QA do site: "Cancelar" voltando o canal ao padrão e "Reenviar código" no fluxo
+  "Já criei a conta".
+
 Como fazer: [05-como-publicar-e-testar.md](05-como-publicar-e-testar.md) → "Publicar o site".
-O pacote mais recente fica na pasta **SITE-FIREFORCE-PUBLICAR** da Área de Trabalho.
+O pacote `dist/fire-force-2026-11-25T23-55-25-296Z` já tem tudo isso (conferido com `frontend/`).
+A pasta **SITE-FIREFORCE-PUBLICAR** da Área de Trabalho está desatualizada: publique pelo pacote
+de `dist/` (ou substitua a pasta da Área de Trabalho por ele).
+Se mudar algo em `frontend/` depois, gere um pacote novo com `node scripts/prepare-site.cjs`.
 
 ## 2. GitHub — feito em 25/11
 
-As melhorias de UX e as correções de QA (commit `76c5745`, feito numa sessão paralela) e esta
-pasta foram para a branch **`fix/qa-formularios-e-paineis`** e entraram na `main` por Pull
-Request. Inclui: tela "Denúncia enviada", login/cadastro com pendências, detalhes extras nos
-painéis, "Cancelar" voltando o canal ao padrão, bot sem confundir "Obrigado" com código,
-"Reenviar código" no fluxo "Já criei a conta" e a dica certa do protocolo.
+PR [#4](https://github.com/luMishu/fire-force/pull/4) mergeado na `main` (commit `7f8adb6`), com
+as melhorias de UX, as correções de QA (`76c5745`) e esta pasta (`42b6ec1`).
 
-## 3. Publicar a função `telegram-webhook`
+## 3. Função `telegram-webhook` — feito em 25/11
 
-A mudança que impede o bot de tratar palavras como "Obrigado" como código está na `main`, mas a
-função publicada ainda é a **v8** (regra antiga).
+Publicada a **v9** (bot não confunde mais "Obrigado" com código). Falta só um teste real:
+mandar "Obrigado" ao @AlertaQueimadaMT_bot e ver a mensagem de boas-vindas.
 
 ## 4. Testar tudo de ponta a ponta (pelo celular)
 
@@ -56,3 +59,42 @@ função publicada ainda é a **v8** (regra antiga).
   Google para projetos novos) pelo componente novo.
 - Restos do protótipo antigo que não atrapalham (ex.: `AQ.log` gravando no `localStorage`).
 - Atualizar o `CONTINUIDADE-FIRE-FORCE.md` apontando para esta pasta.
+- **CI no GitHub:** um workflow do GitHub Actions rodando `npm test` em cada PR (hoje não há).
+
+## 7. Bugs de QA ainda abertos (revisão de 25/11)
+
+Os 4 de alta prioridade foram corrigidos (ver [02-historico.md](02-historico.md), seção 12).
+Faltam:
+
+**Prioridade média**
+- Depois de "Cancelar", a lista "Faltam N itens" e os erros continuam no formulário vazio
+  (`mostrarPendencias` não volta a `false`) — `frontend/denuncia.js`.
+- Consulta: protocolo digitado com formato errado (nem chega ao servidor) conta no limite local;
+  5 erros bloqueiam a consulta por 1 minuto — `frontend/consulta.js`.
+- Limites diferentes entre site e servidor, e o servidor apaga o excesso sem avisar: contato tem
+  `maxlength=160` no HTML e o servidor aceita 150; rua, bairro, cidade (150) e referência (300)
+  não têm `maxlength` — `frontend/denuncia.html` e `supabase/functions/denuncias/validation.mjs`.
+- Mapa aceita ponto fora de MT; o erro só aparece no envio, sem marcar o campo
+  (`getReportCoords` em `frontend/denuncia.js`).
+- Dois cliques rápidos em "Gravar" abrem o microfone duas vezes e o primeiro fica ligado.
+- Endereço com vírgulas soltas (",  — , Cuiabá") quando só há município: painéis e Minhas
+  denúncias.
+
+**Prioridade baixa**
+- Minhas denúncias: filtro sem resultado diz "Você ainda não registrou nenhuma ocorrência"; falta
+  aba "Inválidas".
+- Painéis se atualizam a cada 60 s e refazem o zoom do mapa (`fitBounds`).
+- Conta do Google não consegue trocar a senha (o site pede a "senha atual").
+- Bombeiro/admin que envia denúncia com conta é mandado ao login ao clicar em "Ver minhas
+  denúncias" (a página só aceita cidadão).
+
+**Melhorias apontadas**
+- Lucide vem do unpkg sem SRI: se o CDN cair, o formulário para. Guardar cópia em `vendor/`.
+- `_headers` sem CSP, HSTS e `Permissions-Policy` (`scripts/prepare-site.cjs`).
+- Rascunho da denúncia só é salvo ao ir para o login; salvar automaticamente.
+- Painel do bombeiro oferece mudanças de status que o servidor recusa; mostrar só as permitidas.
+- Acessibilidade: foco do teclado nos modais e na tela do Telegram; `aria-label` no botão de
+  mostrar senha.
+- Painel admin sem busca nem paginação de ocorrências; acesso aparece cru ("apenas-a-pe").
+- Esconder (em vez de desativar) os campos de perfil "indisponíveis".
+- Testes em jsdom para o botão "Cancelar" da denúncia.

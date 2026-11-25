@@ -53,8 +53,10 @@ Aqui está o que foi feito **nesta conversa**, em ordem.
 9. **25/11 — correção:** quando o Telegram já estava conectado, a tela sumia com o botão. Agora
    mostra **"Abrir conversa no Telegram"** (publicado). Conferido no banco que o protocolo da denúncia de
    teste `…F97E93` foi enviado ao Telegram em ~36 s.
-10. Numa sessão paralela de QA (25/11, commit `76c5745`, ainda não publicado no ar): o bot deixou de tratar palavras como
-    "Obrigado" como se fossem código (alfabeto do código sem O, 0, I e 1).
+10. **25/11 — revisão de QA (commit `76c5745`):** o bot deixou de tratar palavras como
+    "Obrigado" como se fossem código (alfabeto do código sem O, 0, I e 1). Função
+    `telegram-webhook` **v9 publicada** no mesmo dia; conferido que ela continua recusando
+    chamadas sem o segredo (401).
 
 ## 6. Relato em áudio
 
@@ -99,15 +101,22 @@ Resumo (detalhes em [06-layout-do-amigo.md](06-layout-do-amigo.md)):
   explicação do que acontece depois e botões claros; não redireciona sozinha.
 - **Login e cadastro** com o mesmo padrão: mensagem por campo, lista de pendências, erros do
   servidor dentro do formulário, mensagens específicas (CPF, idade mínima, senha, e-mail).
-- Numa sessão paralela de QA (25/11, commit `76c5745`, ainda não publicado no ar): os painéis passaram a mostrar situação do
-  fogo, equipe no local, "próximo de", ponto de referência e contato (este só para o admin).
+- Na revisão de QA (25/11, commit `76c5745`, ainda não publicado no ar): os painéis passaram a
+  mostrar situação do fogo, equipe no local, "próximo de", ponto de referência e contato (este
+  só para o admin). Detalhes na seção 12.
 
 ## 10. GitHub
 
 - **24/11:** commit **`6b9a584`** direto na `main` (pedido do usuário), com Telegram, áudio, login
   com Google, domínio, UX do formulário e o **README novo** (configurações de produção e "o que
   não pode ser mudado").
-- **25/11:** as melhorias de UX, as correções de QA (commit `76c5745`) e esta pasta entraram na `main` por Pull Request da branch `fix/qa-formularios-e-paineis`.
+- **25/11:** as melhorias de UX, as correções de QA (commit `76c5745`) e esta pasta (commit
+  `42b6ec1`) entraram na `main` pelo Pull Request
+  [#4](https://github.com/luMishu/fire-force/pull/4) da branch `fix/qa-formularios-e-paineis`.
+  O usuário abriu o PR pelo site e fez o merge (commit **`7f8adb6`**).
+- **25/11:** GitHub CLI (`gh`) instalado e logado na conta luMishu. O PR #4 foi ligado à sessão
+  do Claude com Auto-fix (avisa sobre comentários, conflitos e CI). O repositório **não tem CI**:
+  a única verificação é o `npm test` local.
 
 ## 11. Testes e correções avulsas
 
@@ -118,3 +127,22 @@ Resumo (detalhes em [06-layout-do-amigo.md](06-layout-do-amigo.md)):
 - Denúncias de teste criadas em produção: `QMD-2026-7B98045F2E2041CBBF8757331AAF2745`,
   `QMD-2026-63E055359A64463E8E21DB76D2E02B18`, `QMD-2026-9B5840B00FE64A41917532456BF97E93`
   (arquivar depois).
+
+## 12. Revisão de QA (25/11)
+
+Revisão completa do código (front, Edge Functions, migrations), `npm test` e testes no navegador
+**sem gravar nada em produção** (envios interceptados no próprio navegador). Resultado: 14 bugs e
+10 melhorias. O usuário pediu para corrigir **só os de alta prioridade**:
+
+| Bug corrigido | Onde |
+| --- | --- |
+| "Cancelar" na denúncia só mudava a aparência do canal; o envio usava o canal antigo (ex.: tela mostrava E-mail e a denúncia saía anônima) | `frontend/denuncia.js` |
+| Painel do bombeiro sem ponto de referência; painéis sem situação do fogo, equipe no local, "próximo de" e contato (admin) | `frontend/operations-client.js` (`detailsHtml`), `painel-bombeiro.js`, `painel-admin.js` |
+| Bot tratava qualquer palavra de 8 letras ("Obrigado") como código e gastava tentativa | `supabase/functions/telegram-webhook/handler.mjs` |
+| "Reenviar código" no fluxo "Já criei a conta" voltava à etapa 1 em vez de reenviar | `frontend/login.js` |
+
+Os bugs de prioridade média e baixa e as melhorias ficaram anotados em
+[07-pendencias.md](07-pendencias.md) (seção "Bugs de QA ainda abertos").
+
+Estado no fim do dia: PR #4 mergeado (`7f8adb6`), `telegram-webhook` v9 publicada, **site ainda
+não publicado** no Cloudflare.
