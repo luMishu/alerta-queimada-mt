@@ -21,8 +21,9 @@ const TEXT = {
   notLinked: 'Este chat não está conectado a nenhuma conta, então não há avisos para desativar. Envie /ajuda para saber como conectar.',
   failed: '😕 Não consegui concluir agora. Tente de novo em alguns instantes.'
 };
-// Código do site: 8 letras/números, com ou sem hífen ou espaço no meio.
-const CODE = /^[A-Za-z0-9]{4}[\s-]?[A-Za-z0-9]{4}$/;
+// Código do site: 8 símbolos do alfabeto do código (sem O, 0, I e 1), com ou sem hífen
+// ou espaço no meio. Assim "Obrigado" ou "obrigada" não são tratados como código.
+const CODE = /^[A-HJ-NP-Z2-9]{4}[\s-]?[A-HJ-NP-Z2-9]{4}$/i;
 export function createTelegramWebhook({ admin, botToken, webhookSecret, transport = fetch }) {
   const reply = async (chatId, text) => {
     try {
