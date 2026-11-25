@@ -62,7 +62,10 @@
       heading.textContent='Avisos por e-mail';button.type='button';button.className='btn btn-outline btn-sm';button.textContent='Atualizar envios';section.append(heading,body,button);container.appendChild(section);
       const labels={pendente:'Na fila',processando:'Processando',enviado:'Enviado ao provedor',cancelado:'Cancelado pela preferência ou conta',falhou:'Falha no envio'};
       async function refresh(){button.disabled=true;body.textContent='Consultando envios...';try{const jobs=await AQ.operations.emails(record.id);body.textContent=jobs.length?jobs.map(j=>`${labels[j.estado]||j.estado} · ${j.tipo==='protocolo'?'Protocolo':j.tipo==='status'?'Atualização':'Aviso'} · ${new Date(j.criado_em).toLocaleString('pt-BR')}${j.erro?' · Confira o provedor e a configuração de envio.':''}`).join('\n'):'Nenhum aviso registrado. O protocolo e as mudanças de status são enviados às contas com avisos ativados.';}catch(e){body.textContent=e.message;}finally{button.disabled=false;}}
-      body.style.whiteSpace='pre-line';button.onclick=refresh;refresh();
+      body.style.whiteSpace='pre-line';
+      section.addEventListener('aq-email-queued', refresh);
+      section.dataset.emailQueue = '';
+      button.onclick=refresh;refresh();
     },
     async updateStatus(record,status,note){
       await requireRole();
@@ -107,6 +110,7 @@
           if(!queued){status.textContent='A denúncia precisa estar vinculada a uma conta com avisos por e-mail ativados.';return;}
           status.textContent='Mensagem colocada na fila de e-mail.';
           notify(status.textContent);
+          container.querySelector('[data-email-queue]')?.dispatchEvent(new Event('aq-email-queued'));
           input.value='';last=undefined;
         }catch(error){status.textContent=error.message;}
         finally{sending=false;button.disabled=input.disabled=false;}

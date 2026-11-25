@@ -719,7 +719,6 @@ function limparRascunho(){
 
 /* SUBMIT */
 let submitting=false, submissionKey=crypto.randomUUID(), submissionSignature='', proof;
-const newProof = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
 reportForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if(submitting)return;
@@ -795,13 +794,18 @@ reportForm.addEventListener("submit", async (e) => {
   }
   const signature=JSON.stringify([novaDenuncia,files.map(f=>[f.name,f.size,f.lastModified])]);
   if(submissionSignature&&signature!==submissionSignature){submissionKey=crypto.randomUUID();proof=undefined;}
-  if(!novaDenuncia.vincular) proof ||= newProof();
   submissionSignature=signature;
   submitting=true;
   const submitBtn=reportForm.querySelector('button[type="submit"]'),original=submitBtn.innerHTML;
   submitBtn.disabled=true;submitBtn.textContent='Enviando denúncia e anexos...';cancelBtn.disabled=true;
-  let result;
-  try { result=await AQ.reports.submit(novaDenuncia,files,submissionKey,novaDenuncia.vincular ? null : proof); }
+  try {
+    if (!novaDenuncia.vincular && !proof) {
+      const claim = await AQ.reportClaim.prepare();
+      proof = claim.secret;
+      submissionKey = claim.submissionKey;
+    }
+    await AQ.reports.submit(novaDenuncia,files,submissionKey,novaDenuncia.vincular ? null : proof);
+  }
   catch(error){showToast(error.message);return;}
   finally {submitting=false;submitBtn.disabled=false;submitBtn.innerHTML=original;cancelBtn.disabled=false;lucide.createIcons();}
   submitBtn.disabled=true;submitting=true;
@@ -812,10 +816,6 @@ reportForm.addEventListener("submit", async (e) => {
   void audio?.deleteDraft();
   if (novaDenuncia.vincular) {
     location.assign("minhas-denuncias.html");
-    return;
-  }
-  if (result.vinculoDisponivel !== true) {
-    AQ.reportClaim.unavailable();
     return;
   }
   try {

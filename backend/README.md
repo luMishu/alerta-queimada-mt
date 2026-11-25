@@ -120,3 +120,25 @@ enviar e-mails e dependem das fixtures locais. Não fazem parte de `npm test`.
 Configurações conferidas, correções e próxima etapa: [revisão de produção](REVISAO-PRODUCAO.md).
 
 Publicar o código no GitHub não hospeda automaticamente o sistema.
+
+
+## Integração do frontend atual
+
+Rode `npm ci` e `npm start` na raiz. Para testar com o Supabase local,
+rode `npm run supabase:start` com Docker, use a URL e a chave publicável de
+`npm run supabase:status` em `frontend/supabase-config.js` e sirva a função
+`denuncias` com `npx supabase functions serve denuncias --no-verify-jwt`.
+Nenhuma chave de serviço deve ir ao frontend.
+
+- O cidadão envia a denúncia anônima e pode escolher entrar ou criar conta.
+  Depois do login, **Minhas denúncias** pede confirmação antes de vincular.
+  A aba guarda o segredo temporário. IP, localização e identificador público
+  não dão acesso à denúncia.
+- A migration `20261125004100_vinculo_envio_compativel.sql` permite vincular
+  novos envios do frontend atual mesmo quando a função de envio anterior
+  guarda somente a chave derivada. Exige as migrations anteriores da branch.
+  Envios antigos sem comprovante compatível continuam anônimos.
+- A confirmação de recebimento, as atualizações e as mensagens da equipe usam a função
+  `status-emails` e a fila já existente. Em homologação, confirme o executor,
+  `RESEND_API_KEY`, `STATUS_EMAIL_FROM` e `REPORT_PUBLIC_URL`. A preferência de
+  recebimento fica em **Minhas denúncias**.

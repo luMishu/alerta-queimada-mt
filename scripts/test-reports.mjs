@@ -83,6 +83,7 @@ const dom=new JSDOM(read('denuncia.html'),{url:'http://localhost:5500/denuncia.h
 const w=dom.window;w.lucide={createIcons(){}};w.HTMLElement.prototype.scrollIntoView=function(){};w.eval(read('account-utils.js'));w.eval(read('dados/municipios.js'));w.eval(read('js/municipios.js'));
 let sends=0,releaseSend,submittedPayload;
 w.AQ.authReady=Promise.resolve(null);w.AQ.auth={current:null,message:e=>e.message};
+w.AQ.reportClaim={prepare:async()=>({secret:proof,submissionKey:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"})};
 w.AQ.reports={submit:async data=>{sends++;submittedPayload=data;await new Promise(r=>releaseSend=r);throw Error('Falha no servidor de teste');}};
 w.eval(read('denuncia.js'));await new Promise(r=>setImmediate(r));
 const el=id=>w.document.getElementById(id);
@@ -221,3 +222,28 @@ try {
   claimDom.window.close();
 }
 console.log('PASS: confirmação usa conta e comprovante após login; falha preserva nova tentativa.');
+
+const submissionDom = new JSDOM('<body></body>', {
+  url: 'https://example.invalid/denuncia.html', runScripts: 'outside-only',
+});
+const submissionWindow = submissionDom.window;
+submissionWindow.AQ = {};
+submissionWindow.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+Object.defineProperty(submissionWindow.crypto, 'subtle', { value: crypto.subtle });
+submissionWindow.TextEncoder = TextEncoder;
+try {
+  submissionWindow.eval(read('js/vinculo-servidor.js'));
+  const {secret,submissionKey}=await submissionWindow.AQ.reportClaim.prepare();
+  assert.match(secret,/^[a-f0-9]{64}$/);
+  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(secret)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  assert.equal(submissionKey.replaceAll('-',''),hash.slice(0,12)+'4'+hash.slice(13,16)+'8'+hash.slice(17,32));
+  submissionWindow.AQ.reportClaim.offer(secret,null);
+  const dialog=submissionWindow.document.querySelector('dialog');
+  assert.match(dialog.textContent,/Denúncia enviada com sucesso/);
+  assert.equal(dialog.querySelector('[data-claim]').textContent,'Entrar ou criar conta');
+  assert.equal(JSON.parse(submissionWindow.sessionStorage.getItem('denuncia_comprovante')).proof,secret);
+  assert.doesNotMatch(dialog.textContent,new RegExp(secret));
+} finally {
+  submissionDom.window.close();
+}
+console.log('PASS: confirmação de envio anônimo oferece login e guarda o comprovante oculto.');
