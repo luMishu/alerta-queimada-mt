@@ -939,23 +939,65 @@ reportForm.addEventListener("submit", async (e) => {
   const protocol=result.protocolo;
   submitBtn.disabled=true;submitting=true;
   limparRascunho();
-  showToast("Denúncia registrada! Protocolo " + protocol);
   if(novaDenuncia.canal === "telegram"){ abrirAcompanhamentoTelegram(protocol); return; }
-
-  setTimeout(() => {
-    if(novaDenuncia.vincular){
-      const irPainel = confirm(
-        "Denúncia registrada!\n\nProtocolo: " + protocol +
-        "\n\nOK → Acompanhar via consulta pública\nCancelar → Ver em Minhas denúncias"
-      );
-      window.location.href = irPainel
-        ? "consulta.html?protocolo=" + encodeURIComponent(protocol)
-        : "minhas-denuncias.html";
-    } else {
-      window.location.href = "consulta.html?protocolo=" + encodeURIComponent(protocol);
-    }
-  }, 1200);
+  mostrarConfirmacao(protocol, novaDenuncia.vincular ? "email" : "anonima");
 });
+
+/* Confirmação do envio (e-mail ou anônima): no lugar do confirm() do navegador,
+   uma tela no estilo do site, sem redirecionar sozinha, com o protocolo copiável. */
+function mostrarConfirmacao(protocol, modo){
+  const email = modo === "email";
+  const consulta = "consulta.html?protocolo=" + encodeURIComponent(protocol);
+  const ov = document.createElement("div");
+  ov.className = "tg-overlay sent-overlay";
+  ov.setAttribute("role", "dialog");
+  ov.setAttribute("aria-modal", "true");
+  ov.setAttribute("aria-labelledby", "sentTitle");
+  ov.setAttribute("aria-describedby", "sentText");
+  ov.innerHTML = `
+    <div class="tg-card sent-card">
+      <div class="sent-icon" aria-hidden="true"><i data-lucide="check"></i></div>
+      <h2 id="sentTitle">Denúncia enviada</h2>
+      <p class="sent-sub">Obrigado por avisar. A equipe vai analisar a ocorrência.</p>
+      <div class="sent-protocol">
+        <span>Protocolo</span>
+        <strong id="sentProtocol">${AQ.esc(protocol)}</strong>
+        <button type="button" class="btn btn-outline btn-sm" id="sentCopy"><i data-lucide="copy"></i> Copiar</button>
+      </div>
+      <p id="sentText" class="sent-text">${email
+        ? "Enviamos o protocolo para o seu e-mail, e você recebe um aviso a cada mudança de status. Ela também fica em <strong>Minhas denúncias</strong>."
+        : "Guarde este protocolo: numa denúncia anônima, ele é a única forma de acompanhar o andamento."}</p>
+      <div class="tg-actions sent-actions">
+        ${email
+          ? '<a class="btn btn-primary" href="minhas-denuncias.html"><i data-lucide="list"></i> Ver minhas denúncias</a>'
+          : '<a class="btn btn-primary" href="' + consulta + '"><i data-lucide="search"></i> Acompanhar denúncia</a>'}
+        <a class="btn btn-outline" href="denuncia.html">Registrar outra</a>
+        <a class="btn btn-ghost" href="index.html">Voltar ao início</a>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  document.body.style.overflow = "hidden";
+  lucide.createIcons();
+  const copy = ov.querySelector("#sentCopy");
+  copy.addEventListener("click", async () => {
+    try{
+      await navigator.clipboard.writeText(protocol);
+      copy.innerHTML = '<i data-lucide="check"></i> Copiado'; lucide.createIcons();
+    }catch(_){
+      const range = document.createRange(); range.selectNodeContents(ov.querySelector("#sentProtocol"));
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      showToast("Protocolo selecionado. Use Ctrl+C para copiar.");
+    }
+  });
+  // Foco dentro da janela (teclado e leitor de tela); o Tab circula só entre os botões dela.
+  ov.querySelector(".sent-actions .btn-primary").focus();
+  ov.addEventListener("keydown", e => {
+    if(e.key !== "Tab") return;
+    const f = [...ov.querySelectorAll("a[href],button")], first = f[0], last = f[f.length - 1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  });
+}
 
 /* ACOMPANHAMENTO PELO TELEGRAM
    O código de uso único é gerado antes de mostrar o botão: assim ele é um link
@@ -969,8 +1011,9 @@ function abrirAcompanhamentoTelegram(protocol){
   ov.setAttribute("aria-modal", "true");
   ov.setAttribute("aria-labelledby", "tgTitle");
   ov.innerHTML = `
-    <div class="tg-card">
-      <h2 id="tgTitle">Denúncia registrada</h2>
+    <div class="tg-card sent-card">
+      <div class="sent-icon" aria-hidden="true"><i data-lucide="check"></i></div>
+      <h2 id="tgTitle">Denúncia enviada</h2>
       <p class="tg-protocol">Protocolo <strong>${AQ.esc(protocol)}</strong></p>
       <p id="tgText" role="status">Preparando o Telegram…</p>
       <div class="tg-actions">
@@ -1056,9 +1099,9 @@ cancelBtn.addEventListener("click", () => {
   document.querySelectorAll("#situationGroup .radio-pill").forEach(p => p.classList.toggle("active", p.dataset.value === "nao-sei"));
   document.querySelectorAll("#teamGroup .radio-pill").forEach((p, i) => p.classList.toggle("active", i === 2));
   document.querySelectorAll("#riskGroup .radio-pill").forEach(p => p.classList.remove("active"));
-  document.querySelectorAll("#linkGroup .radio-pill").forEach((p) => {
-    p.classList.toggle("active", p.dataset.value === (currentUser ? "email" : "anonima"));
-  });
+  // Clicar na opção padrão (e não só trocar a classe) atualiza linkChoice e os avisos;
+  // senão o envio usaria o canal escolhido antes do Cancelar.
+  document.querySelector(`#linkGroup .radio-pill[data-value="${currentUser ? "email" : "anonima"}"]`)?.click();
   document.querySelectorAll(".check-item").forEach(i => i.classList.remove("checked"));
   document.getElementById("access").value = "";
   riskBlock.classList.remove("has-risk");

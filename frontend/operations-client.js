@@ -58,6 +58,17 @@
       await requireRole(true);await rpc('editar_usuario_painel',{p_id:id,p_nome:updates.nome,p_papel:dbRoles[updates.perfil],p_ativo:updates.ativo});
       if(id===AQ.auth.current?.id)await AQ.auth.refresh();
     },
+    // Campos que o cidadão preenche e a equipe precisa ver no detalhe (o contato só chega ao admin).
+    detailsHtml(record){
+      const opt={ativo:'Fogo ativo',controlado:'Controlado',extinto:'Extinto',sim:'Sim',nao:'Não','nao-sei':'Não sei'};
+      const near={vegetacao:'Vegetação',casa:'Casas',estrada:'Estrada',comercio:'Comércio',escola:'Escola','area-rural':'Área rural'};
+      const item=(label,value,wide)=>`<div class="info-item"${wide?' style="grid-column:1/-1"':''}><div class="label">${label}</div><div class="value">${AQ.esc(value)}</div></div>`;
+      const proximo=(record.proximoDe||[]).map(v=>near[v]||v).join(', ');
+      return item('Situação do fogo',opt[record.situacao]||'Não informada')+
+        item('Equipe no local',opt[record.equipeNoLocal]||'Não informado')+
+        (proximo?item('Próximo de',proximo,true):'')+
+        (record.contato?item('Contato informado',record.contato,true):'');
+    },
     mountMedia(container,record,notify){
       AQ.reports.mountMedia(container,record.arquivos,notify);
     },
