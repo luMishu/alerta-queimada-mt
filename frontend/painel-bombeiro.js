@@ -233,7 +233,7 @@ function initHeatMap(){
 
   heatMapLayer = new window.AQHeatmapLayer({
     map: currentMapView === "heat" ? heatMap : null,
-    radius: 34,
+    radiusPixels: 26,
     opacity: 0.85
   });
   window.AQHeatmapLayer.bindTheme(heatMap, heatMapLayer);

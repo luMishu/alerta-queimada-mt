@@ -259,6 +259,26 @@ window.AQCitizenData = (() => {
         notice = ref(""),
         loading = ref(false),
         loaded = ref(false);
+      const emailEnabled = ref(profile.notifEmail === true);
+      const savingEmail = ref(false);
+      const emailFeedback = ref("");
+      function syncEmailPreference(event) {
+        if (event.detail?.id === profile.id) emailEnabled.value = event.detail.notifEmail === true;
+      }
+      async function saveEmailPreference(event) {
+        const checkbox = event.currentTarget;
+        savingEmail.value = true;
+        emailFeedback.value = "";
+        try {
+          emailEnabled.value = await AQ.auth.updateEmailPreference(profile.id, checkbox.checked);
+          emailFeedback.value = emailEnabled.value ? "Avisos ativados." : "Avisos desativados.";
+        } catch {
+          checkbox.checked = emailEnabled.value;
+          emailFeedback.value = "Não foi possível salvar sua preferência. Tente novamente.";
+        } finally {
+          savingEmail.value = false;
+        }
+      }
       let refreshTimer;
       let saved = "all";
       try {
@@ -396,16 +416,22 @@ window.AQCitizenData = (() => {
       }
       onMounted(() => {
         loadMessage?.remove();
+        window.addEventListener("aq-auth-change", syncEmailPreference);
         reload();
         refreshTimer = setInterval(() => { if (!document.hidden) reload(); }, 60000);
       });
       onBeforeUnmount(() => {
         clearInterval(refreshTimer);
+        window.removeEventListener("aq-auth-change", syncEmailPreference);
         closeDetails();
       });
       return {
         loading,
         loaded,
+        emailEnabled,
+        savingEmail,
+        emailFeedback,
+        saveEmailPreference,
         reports: denuncias,
         query: busca,
         type,

@@ -432,7 +432,7 @@ function initHeatMapAdmin(){
     gestureHandling:"cooperative"
   });
   heatMapLayer = new window.AQHeatmapLayer({
-    map: currentMapView === "heat" ? heatMap : null, radius:34, opacity:0.85
+    map: currentMapView === "heat" ? heatMap : null, radiusPixels: 26, opacity:0.85
   });
   window.AQHeatmapLayer.bindTheme(heatMap, heatMapLayer);
   updateHeatMapAdmin();

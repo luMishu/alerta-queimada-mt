@@ -93,7 +93,15 @@
                   Abrir ocorrência <app-icon name="arrow"></app-icon>
                 </button>
               </div>
-              <p class="account-footnote">Aqui aparecem as denúncias registradas com sua conta.</p>
+              <div class="participation-details">
+                <p>
+                  <label for="citizenEmailNotice">Avisos por e-mail</label>
+                  <input id="citizenEmailNotice" type="checkbox" :checked="emailEnabled"
+                    :disabled="savingEmail" @change="saveEmailPreference" aria-describedby="citizenEmailHelp" />
+                </p>
+                <small id="citizenEmailHelp">Receba o protocolo e mudanças de situação das denúncias ligadas à conta.</small>
+                <small aria-live="polite">{{ emailFeedback }}</small>
+              </div>
             </aside>
             <section class="citizen-stream" aria-label="Suas denúncias">
               <div class="stream-toolbar">

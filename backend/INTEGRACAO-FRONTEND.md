@@ -54,3 +54,21 @@ de teste com Maps, ViaCEP, VLibras e SMTP acessíveis. Verifique navegador com
 microfone, envio e reprodução de áudio, geolocalização, mapas e tela cheia
 usando contas de cidadão, bombeiro e administrador. A validação simulada não
 envia e-mails nem grava dados no Supabase remoto.
+
+### Vínculo e avisos em homologação
+
+Aplique também `20261125002000_aviso_protocolo_no_vinculo.sql`. Ela enfileira
+uma confirmação após o vínculo para a conta com e-mail confirmado e avisos
+ativados. A preferência pode ser alterada em **Minhas denúncias**. A confirmação
+do vínculo não cria histórico duplicado e envios anteriores sem comprovante
+persistido não podem ser vinculados retroativamente.
+
+Atualize a Edge Function `denuncias` junto com o frontend. Versões antigas
+podem aceitar o formulário sem persistir o comprovante. A versão atual só
+oferece o vínculo após a resposta confirmar `vinculoDisponivel`.
+
+Em homologação, mantenha a função `status-emails` e o executor da fila ativos.
+Configure `RESEND_API_KEY`, `STATUS_EMAIL_FROM` (remetente verificado) e
+`REPORT_PUBLIC_URL` no ambiente da função. O link do e-mail abre **Minhas
+denúncias** e exige a sessão da conta. A ativação da preferência é confirmada
+pelo banco e não indica que o provedor entregou a mensagem.

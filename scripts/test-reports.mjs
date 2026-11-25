@@ -66,6 +66,7 @@ const proof='a'.repeat(64);
 const audio=new File([new Uint8Array([0x1a,0x45,0xdf,0xa3]), 'A_OPUS'], 'relato.webm', {type:'audio/webm'});
 response=await handler(request({...payload,descricao:''},[audio],proof));
 assert.equal(response.status,200);
+assert.equal((await response.json()).vinculoDisponivel,true);
 assert.equal(stored.p_midias[0].kind,'audio');
 assert.equal(stored.p_dados.descricao,'');
 assert.match(stored.p_hash,/^[a-f0-9]{64}$/);
@@ -127,7 +128,7 @@ citizen.HTMLDialogElement.prototype.showModal = function () { this.open = true; 
 citizen.HTMLDialogElement.prototype.close = function () { this.open = false; };
 citizen.AQ = {
   authReady: Promise.resolve(profile),
-  auth: { current: profile },
+  auth: { current: profile, updateEmailPreference: async (id,enabled) => { assert.equal(id,profile.id);return enabled; } },
   reports: {
     async mine() {
       if (listUnavailable) throw Error('Servidor indisponível');
@@ -150,6 +151,12 @@ try {
   citizen.eval(read('minhas-denuncias.js'));
   await renderCitizen();
   assert.match(citizenPage.querySelector('.citizen-greeting').textContent, /Ana/);
+  const email=citizenPage.getElementById('citizenEmailNotice');
+  email.checked=true;
+  email.dispatchEvent(new citizen.Event('change'));
+  await renderCitizen();
+  assert.equal(email.checked,true);
+  assert.match(email.closest('.participation-details').textContent,/Avisos ativados/);
   assert.match(citizenPage.getElementById('reportList').textContent, /Cuiabá/);
 
   const search = citizenPage.querySelector('input[type="search"]');
@@ -176,3 +183,42 @@ try {
   citizenDom.window.close();
 }
 console.log('PASS: painel do cidadão renderiza busca, histórico, anexos e falha de carregamento.');
+
+const claimDom = new JSDOM('<body></body>', {
+  url: 'https://example.invalid/minhas-denuncias.html',
+  runScripts: 'outside-only',
+});
+const claimWindow = claimDom.window;
+claimWindow.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+const claimProfile = { id: 'citizen', perfil: 'cidadao', email: 'citizen@example.invalid' };
+const claimKey = 'denuncia_comprovante';
+const ticket = { protocol, proof, until: Date.now() + 10000 };
+let attempts = 0;
+claimWindow.AQ = {
+  authReady: Promise.resolve(claimProfile),
+  reports: {
+    async claim(received, secret, account) {
+      assert.equal(received, protocol);
+      assert.equal(secret, proof);
+      assert.equal(account, claimProfile.id);
+      attempts++;
+      throw Error('Servidor indisponível');
+    },
+  },
+};
+claimWindow.sessionStorage.setItem(claimKey, JSON.stringify(ticket));
+try {
+  claimWindow.eval(read('js/vinculo-servidor.js'));
+  await renderCitizen();
+  const prompt = claimWindow.document.querySelector('dialog');
+  assert.equal(prompt.open, true);
+  assert.match(prompt.textContent, /citizen@example.invalid/);
+  prompt.querySelector('[data-claim]').click();
+  await renderCitizen();
+  assert.equal(attempts, 1);
+  assert.match(prompt.querySelector('[role="alert"]').textContent, /indisponível/);
+  assert.deepEqual(JSON.parse(claimWindow.sessionStorage.getItem(claimKey)), ticket);
+} finally {
+  claimDom.window.close();
+}
+console.log('PASS: confirmação usa conta e comprovante após login; falha preserva nova tentativa.');

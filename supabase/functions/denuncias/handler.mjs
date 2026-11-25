@@ -85,7 +85,7 @@ export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500'
       if(existing){if(existing.denunciante_id!==userId)throw new InputError('Identificador de envio inválido.',409);if(!proofHash)return respond({id:existing.id,protocolo:existing.protocolo});
         const {data:verified,error}=await admin.rpc('registrar_denuncia_com_comprovante',{p_id:crypto.randomUUID(),p_chave:key,p_usuario:null,p_sessao:null,p_dados:dados,p_midias:[],p_hash:proofHash});
         if(error)throw new InputError('Comprovante inválido.',409);
-        return respond(verified);
+        return respond({...verified, vinculoDisponivel:true});
       }
       const id=crypto.randomUUID(), media=[];reportId=id;
       for(const file of files){
@@ -114,7 +114,7 @@ export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500'
       // Uma resposta perdida pode ter ocorrido APÓS o commit. Só limpar anexos
       // se o banco confirmar que o registro não existe; nunca apagar mídia válida.
       await cleanupStaged();
-      return respond(result);
+      return respond(proofHash ? {...result, vinculoDisponivel:true} : result);
     }catch(error){
       await cleanupStaged();
       if(error instanceof InputError)return respond({error:error.message},error.status);

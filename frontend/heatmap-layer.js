@@ -1,76 +1,200 @@
-/* Camada de calor sobre Google Maps, sem a biblioteca visualization. */
-window.AQHeatmapLayer = function(options = {}) {
-  class HeatmapOverlay extends google.maps.OverlayView {
+/* HEATMAP LAYER */
+/* Camada de calor tradicional desenhada sobre o Google Maps.
+   Usa OverlayView próprio porque o HeatmapLayer oficial do Google foi desativado
+   na API Maps JavaScript a partir da versão 3.65. */
+window.AQHeatmapLayer = function (opcoes = {}) {
+  const maps = window.google?.maps;
+  if (!maps?.OverlayView) throw new Error("Google Maps ainda não foi carregado.");
+  class TraditionalHeatmap extends maps.OverlayView {
     constructor() {
       super();
       this.points = [];
-      this.theme = "light";
-      this.radius = options.radius || 34;
-      this.opacity = options.opacity ?? 0.85;
-      this.setMap(options.map || null);
+      this.canvas = null;
+      this.ctx = null;
+      this.theme =
+        document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+      this.frame = 0;
+      this.opacity = Math.max(0.1, Math.min(1, Number(opcoes.opacity) || 0.88));
+      this.radiusBase = Math.max(4, Number(opcoes.radiusPixels) || 26);
+      this.setMap(opcoes.map || null);
     }
     onAdd() {
-      this.canvas = document.createElement('canvas');
-      Object.assign(this.canvas.style, {position:'absolute', pointerEvents:'none', opacity:String(this.opacity)});
+      this.canvas = document.createElement("canvas");
+      this.canvas.className = "aq-traditional-heatmap";
+      Object.assign(this.canvas.style, {
+        position: "absolute",
+        left: "0",
+        top: "0",
+        width: "100%",
+        height: "100%",
+        pointerEvents: "none",
+        display: "block",
+        maxWidth: "none",
+        zIndex: "2",
+      });
+      // As panes acompanham o deslocamento e a tela cheia nativa do Google Maps.
       this.getPanes().overlayLayer.appendChild(this.canvas);
-    }
-    onRemove() {
-      this.canvas?.remove();
-      this.canvas = null;
-    }
-    setTheme(theme) {
-      this.theme = theme;
+      this.ctx = this.canvas.getContext("2d");
+      this.redraw = () => this.draw();
+      document.addEventListener("fullscreenchange", this.redraw);
+      document.addEventListener("webkitfullscreenchange", this.redraw);
+      if (window.ResizeObserver) {
+        this.resizeObserver = new ResizeObserver(this.redraw);
+        this.resizeObserver.observe(this.getMap().getDiv());
+      }
       this.draw();
     }
-    setData(points) {
-      this.points = points || [];
+    onRemove() {
+      if (this.frame) cancelAnimationFrame(this.frame);
+      this.frame = 0;
+      this.resizeObserver?.disconnect();
+      document.removeEventListener("fullscreenchange", this.redraw);
+      document.removeEventListener("webkitfullscreenchange", this.redraw);
+      this.canvas?.remove();
+      this.canvas = null;
+      this.ctx = null;
+    }
+    setData(pontos) {
+      this.points = Array.isArray(pontos)
+        ? pontos.filter((p) => {
+            const lat = Number(p?.location?.lat?.() ?? p?.location?.lat);
+            const lng = Number(p?.location?.lng?.() ?? p?.location?.lng);
+            return (
+              Number.isFinite(lat) &&
+              Number.isFinite(lng) &&
+              Math.abs(lat) <= 90 &&
+              Math.abs(lng) <= 180
+            );
+          })
+        : [];
+      this.draw();
+    }
+    setTheme(tema) {
+      this.theme = tema === "dark" ? "dark" : "light";
       this.draw();
     }
     draw() {
-      const map = this.getMap();
-      const projection = this.getProjection();
-      if (!this.canvas || !map || !projection) return;
-      const {width, height} = map.getDiv().getBoundingClientRect();
-      if (!width || !height) return;
-      const center = projection.fromLatLngToDivPixel(map.getCenter());
-      if (!center) return;
-      const left = center.x - width / 2;
-      const top = center.y - height / 2;
-      this.canvas.style.left = `${left}px`;
-      this.canvas.style.top = `${top}px`;
-      this.canvas.width = Math.ceil(width);
-      this.canvas.height = Math.ceil(height);
-      const ctx = this.canvas.getContext('2d');
-      if (!ctx) return;
-      const radius = this.radius;
-      const maxWeight = Math.max(1, ...this.points.map(p => Number(p.weight) || 1));
-      for (const point of this.points) {
-        const pixel = projection.fromLatLngToDivPixel(point.location);
-        if (!pixel) continue;
-        const x = pixel.x - left, y = pixel.y - top;
-        if (x < -radius || y < -radius || x > width + radius || y > height + radius) continue;
-        const gradient = ctx.createRadialGradient(x,y,0,x,y,radius);
-        gradient.addColorStop(0, `rgba(0,0,0,${Math.min(0.85, 0.65 * (Number(point.weight) || 1) / maxWeight)})`);
-        gradient.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = gradient;
-        ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
-      }
-      const image = ctx.getImageData(0,0,this.canvas.width,this.canvas.height);
-      const stops = this.theme === 'dark'
-        ? [[255,245,157],[255,220,65],[255,160,55],[255,125,35],[255,55,70],[215,35,60]]
-        : [[254,240,138],[251,191,36],[249,115,22],[232,98,44],[220,38,38],[127,29,29]];
-      for (let i=0; i<image.data.length; i+=4) {
-        const alpha = image.data[i+3];
-        if (!alpha) continue;
-        const value = alpha / 255 * (stops.length-1);
-        const index = Math.min(stops.length-2, Math.floor(value));
-        const fraction = value-index;
-        for (let c=0;c<3;c++) image.data[i+c] = Math.round(stops[index][c]*(1-fraction)+stops[index+1][c]*fraction);
-      }
-      ctx.putImageData(image,0,0);
+      if (!this.canvas || !this.ctx || !this.getMap() || !this.getProjection()) return;
+      if (this.frame) cancelAnimationFrame(this.frame);
+      this.frame = requestAnimationFrame(() => {
+        this.frame = 0;
+        const mapa = this.getMap();
+        const projecao = this.getProjection();
+        if (!mapa || !projecao || !this.canvas || !this.ctx) return;
+        const mapDiv = mapa.getDiv();
+        const fullscreen = document.fullscreenElement || document.webkitFullscreenElement;
+        const viewport =
+          fullscreen && (mapDiv.contains(fullscreen) || fullscreen.contains(mapDiv))
+            ? fullscreen
+            : mapDiv;
+        const rect = viewport.getBoundingClientRect();
+        const largura = Math.max(1, Math.round(rect.width));
+        const altura = Math.max(1, Math.round(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (
+          this.canvas.width !== Math.round(largura * dpr) ||
+          this.canvas.height !== Math.round(altura * dpr)
+        ) {
+          this.canvas.width = Math.round(largura * dpr);
+          this.canvas.height = Math.round(altura * dpr);
+        }
+        const centro = projecao.fromLatLngToDivPixel(mapa.getCenter());
+        if (!centro) return;
+        const origin = {
+          x: centro.x - largura / 2,
+          y: centro.y - altura / 2,
+        };
+        this.canvas.style.left = origin.x + "px";
+        this.canvas.style.top = origin.y + "px";
+        this.canvas.style.width = largura + "px";
+        this.canvas.style.height = altura + "px";
+        const ctx = this.ctx;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, largura, altura);
+        if (!this.points.length) return;
+        const nivelZoom = Number(mapa.getZoom()) || 6;
+        // Ao afastar o mapa, os focos encolhem em vez de cobrir municípios inteiros.
+        const raio = Math.max(
+          11,
+          Math.min(34, this.radiusBase * Math.pow(2, (nivelZoom - 10) * 0.18)),
+        );
+        const paleta =
+          this.theme === "dark"
+            ? {
+                red: "255,55,70",
+                orange: "255,125,35",
+                yellow: "255,220,65",
+                green: "65,220,115",
+                cyan: "35,205,220",
+                blue: "45,130,255",
+              }
+            : {
+                red: "220,25,35",
+                orange: "255,105,20",
+                yellow: "255,215,35",
+                green: "35,180,75",
+                cyan: "0,175,205",
+                blue: "0,105,230",
+              };
+
+        // Coordenadas coincidentes são somadas para representar reincidência local.
+        const grouped = new Map();
+        for (const ponto of this.points) {
+          const lat = Number(ponto.location.lat?.() ?? ponto.location.lat);
+          const lng = Number(ponto.location.lng?.() ?? ponto.location.lng);
+          const chave = `${lat.toFixed(5)},${lng.toFixed(5)}`;
+          const peso = Math.max(0.35, Math.min(3, Number(ponto.weight) || 1));
+          const old = grouped.get(chave);
+          if (old) old.weight += peso;
+          else
+            grouped.set(chave, {
+              lat,
+              lng,
+              weight: peso,
+            });
+        }
+
+        // Composição aditiva cria áreas contínuas quando denúncias estão próximas.
+        ctx.globalCompositeOperation = "lighter";
+        for (const ponto of grouped.values()) {
+          const pixel = projecao.fromLatLngToDivPixel(new maps.LatLng(ponto.lat, ponto.lng));
+          if (!pixel) continue;
+          const x = pixel.x - origin.x;
+          const y = pixel.y - origin.y;
+          const intensidade = Math.min(1.45, 0.78 + Math.sqrt(ponto.weight) * 0.22);
+          const r = Math.min(
+            42,
+            raio * Math.min(1.18, 1 + Math.sqrt(Math.max(0, ponto.weight - 1)) * 0.13),
+          );
+          if (x < -r || y < -r || x > largura + r || y > altura + r) continue;
+          const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
+          gradient.addColorStop(0.0, `rgba(${paleta.red},${Math.min(0.94, 0.78 * intensidade)})`);
+          gradient.addColorStop(
+            0.2,
+            `rgba(${paleta.orange},${Math.min(0.78, 0.66 * intensidade)})`,
+          );
+          gradient.addColorStop(
+            0.42,
+            `rgba(${paleta.yellow},${Math.min(0.58, 0.48 * intensidade)})`,
+          );
+          gradient.addColorStop(
+            0.64,
+            `rgba(${paleta.green},${Math.min(0.38, 0.31 * intensidade)})`,
+          );
+          gradient.addColorStop(0.82, `rgba(${paleta.cyan},${Math.min(0.2, 0.16 * intensidade)})`);
+          gradient.addColorStop(1.0, `rgba(${paleta.blue},0)`);
+          ctx.globalAlpha = this.opacity;
+          ctx.fillStyle = gradient;
+          ctx.beginPath();
+          ctx.arc(x, y, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = "source-over";
+      });
     }
   }
-  return new HeatmapOverlay();
+  return new TraditionalHeatmap();
 };
 
 window.AQHeatmapLayer.bindTheme = function(map, overlay) {

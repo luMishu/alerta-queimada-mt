@@ -27,7 +27,8 @@
         location.assign('entrar.html');
         return;
       }
-      button.disabled = true;
+      const actions = [...dialog.querySelectorAll('button')];
+      actions.forEach(action => { action.disabled = true; });
       try {
         await AQ.reports.claim(ticket.protocol, ticket.proof, profile.id);
         sessionStorage.removeItem(key);
@@ -36,19 +37,36 @@
       } catch (error) {
         dialog.querySelector('[role="alert"]').textContent = error.message;
       } finally {
-        button.disabled = false;
+        actions.forEach(action => { action.disabled = false; });
       }
+    };
+    const leaveSubmission = () => {
+      if (location.pathname.endsWith('/denuncia.html')) location.assign('acompanhar.html');
     };
     dialog.querySelector('[data-decline]').onclick = () => {
       sessionStorage.removeItem(key);
       dialog.close();
     };
     dialog.querySelector('[data-later]').onclick = () => dialog.close();
-    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    dialog.addEventListener('close', () => { dialog.remove(); leaveSubmission(); }, { once: true });
     document.body.append(dialog);
     dialog.showModal();
   }
   AQ.reportClaim = {
+    unavailable(protocol) {
+      const dialog = document.createElement('dialog');
+      dialog.className = 'link-recovery-dialog';
+      dialog.innerHTML = `<form method="dialog" class="link-recovery-content">
+        <h2>Denúncia registrada</h2>
+        <p data-protocol></p>
+        <p>O servidor não confirmou o comprovante de autoria. O vínculo com uma conta está indisponível para este envio.</p>
+        <button type="submit" class="btn btn-primary">Concluir</button>
+      </form>`;
+      dialog.querySelector('[data-protocol]').textContent = 'Protocolo: ' + protocol;
+      dialog.addEventListener('close', () => location.assign('index.html'), { once: true });
+      document.body.append(dialog);
+      dialog.showModal();
+    },
     offer(protocol, proof, profile) {
       const ticket = { protocol, proof, until: Date.now() + 7 * 86400000 };
       sessionStorage.setItem(key, JSON.stringify(ticket));
@@ -58,7 +76,7 @@
   if (location.pathname.endsWith('/minhas-denuncias.html') || location.pathname.endsWith('/acompanhar.html')) {
     AQ.authReady.then(profile => {
       const ticket = JSON.parse(sessionStorage.getItem(key) || 'null');
-      if (!ticket) return;
+      if (!ticket || (profile && profile.perfil !== 'cidadao')) return;
       if (ticket.until > Date.now()) show(ticket, profile);
       else sessionStorage.removeItem(key);
     }).catch(() => {});

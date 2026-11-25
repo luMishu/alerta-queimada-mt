@@ -128,6 +128,15 @@
       if (loginError) throw loginError;
       const { error } = await client.auth.updateUser({ password }); if (error) throw error;
     },
+    async updateEmailPreference(expectedId, enabled) {
+      const profile = await refresh();
+      if (profile?.id !== expectedId || profile?.perfil !== 'cidadao') throw Error('Entre com sua conta de cidadão.');
+      const {data,error} = await client.from('perfis').update({notif_email: enabled})
+        .eq('id', expectedId).select('notif_email').single();
+      if (error) throw error;
+      if (current?.id === expectedId) cache({...current, notifEmail:data.notif_email});
+      return data.notif_email;
+    },
     async updateProfile(profile) {
       if (!current) throw Error('Entre novamente.');
       const { error } = await client.from('perfis').update({ nome: profile.nome, telefone: profile.telefone,

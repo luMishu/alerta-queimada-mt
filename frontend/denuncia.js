@@ -815,6 +815,10 @@ reportForm.addEventListener("submit", async (e) => {
     location.assign("minhas-denuncias.html");
     return;
   }
+  if (result.vinculoDisponivel !== true) {
+    AQ.reportClaim.unavailable(protocol);
+    return;
+  }
   try {
     AQ.reportClaim.offer(protocol, proof, currentUser);
   } catch {

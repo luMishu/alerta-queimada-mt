@@ -59,6 +59,7 @@
     },
     async claim(protocol,proof,accountId){
       const {data,error}=await client.rpc('vincular_denuncia_anonima',{p_protocolo:protocol,p_comprovante:proof,p_conta:accountId});
+      if(error?.code==='PGRST202' || error?.code==='42883')throw Error('O servidor ainda não está configurado para vincular denúncias. Seu comprovante foi preservado.');
       if(error||!data)throw Error('Não foi possível vincular. Confira a conta e o prazo do comprovante.');
       return data;
     },

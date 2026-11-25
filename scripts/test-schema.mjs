@@ -262,5 +262,13 @@ assert.equal(assigned.detalhes.contato,undefined);
 assert.equal(assigned.historico_status[0].status_novo,'recebida');
 assert.equal(assigned.midias_denuncia[0].tipo_midia,'audio');
 await db.exec('reset role');
+const claimNotices=(await db.query(
+  "select usuario_id,tipo,status_novo from private.avisos_status_email where denuncia_id=$1",
+  [anonymousId]
+)).rows;
+assert.deepEqual(claimNotices,[{usuario_id:other,tipo:'protocolo',status_novo:'recebida'}]);
+await act(aid,asid,'administrador');
+assert.equal((await db.query('select public.listar_avisos_email($1) as r',[anonymousId])).rows[0].r[0].tipo,'protocolo');
+await db.exec('reset role');
 console.log('PASS: vínculo, isolamento de áudio e validação de município no banco.');
 await db.close();
