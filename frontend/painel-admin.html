@@ -216,21 +216,25 @@
             </p>
           </div>
           <div class="territory-toolbar">
-            <label>
-              Estado
-              <select id="gestaoUF">
-                <option value="">Todos os estados</option>
-              </select>
-            </label>
-            <label>
-              Buscar município
-              <input id="gestaoCity" type="search" placeholder="Nome do município…" />
-            </label>
-            <button type="button" class="btn btn-outline" id="gestaoClearTerritory">
-              Limpar filtros
-            </button>
-            <p id="gestaoTerritoryError" role="status"></p>
-            <p id="gestaoTerritoryCount" role="status" aria-live="polite"></p>
+            <div class="territory-controls">
+              <div class="territory-field">
+                <label for="gestaoUF">Estado (UF)</label>
+                <select id="gestaoUF">
+                  <option value="">Todas as UFs</option>
+                </select>
+              </div>
+              <div class="territory-field">
+                <label for="gestaoCity">Município</label>
+                <input id="gestaoCity" type="search" placeholder="Buscar município…" />
+              </div>
+              <button type="button" class="btn btn-outline" id="gestaoClearTerritory">
+                Limpar filtros
+              </button>
+            </div>
+            <div class="territory-feedback" id="gestaoTerritoryFeedback">
+              <p id="gestaoTerritoryError" role="status"></p>
+              <p id="gestaoTerritoryCount" role="status" aria-live="polite"></p>
+            </div>
           </div>
           <div class="territory-grid territory-distribution">
             <section class="analysis-surface territory-chart">

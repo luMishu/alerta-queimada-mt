@@ -290,37 +290,32 @@
             </div>
 
             <p class="manual-location-hint">
-              Sem ponto no mapa? Preencha o município e pelo menos um destes campos: via/rodovia ou
-              ponto de referência. Número e bairro são opcionais.
+              Informe o município. Se não marcar um ponto no mapa, informe também a via, a rodovia
+              ou um ponto de referência. Número e bairro são opcionais.
             </p>
-
-            <div class="field" id="reportUfField">
-              <label for="reportUf">UF da ocorrência</label>
-              <select id="reportUf"><option value="MT">Mato Grosso</option></select>
-            </div>
-            <div class="field-row">
+            <div class="field-row address-row">
+              <div class="field" id="reportUfField">
+                <label for="reportUf">UF da ocorrência</label>
+                <select id="reportUf"><option value="MT">Mato Grosso</option></select>
+              </div>
               <div class="field" id="cityField">
-              <label for="city">Município <span class="opt">(necessário sem ponto no mapa)</span></label>
-              <input id="city" placeholder="Ex.: Cuiabá" autocomplete="off">
-              <p class="field-error-msg">Informe o município ou marque a localização no mapa.</p>
+                <label for="city">Município</label>
+                <input id="city" placeholder="Ex.: Cuiabá" autocomplete="off">
+                <p class="field-error-msg">Selecione o município da ocorrência.</p>
+              </div>
             </div>
+            <div class="field-row address-row">
               <div class="field" id="streetNameField">
-                <label for="streetName">
-                  Nome da via / rodovia
-                  <span class="opt">(via ou referência, sem ponto no mapa)</span>
-                </label>
+                <label for="streetName">Nome da via / rodovia</label>
                 <input id="streetName" placeholder="Ex.: BR-163">
                 <p class="field-error-msg">
                   Informe uma via ou um ponto de referência, ou marque a localização no mapa.
                 </p>
               </div>
-            </div>
-            <div class="field">
-              <label for="reference">
-                Ponto de referência
-                <span class="opt">(via ou referência, sem ponto no mapa)</span>
-              </label>
-              <input id="reference" placeholder="Ex.: próximo ao posto Ipiranga">
+              <div class="field">
+                <label for="reference">Ponto de referência</label>
+                <input id="reference" placeholder="Ex.: próximo ao posto Ipiranga">
+              </div>
             </div>
             <div class="address-complement">
               <h3 class="form-subtitle">
@@ -346,7 +341,7 @@
                   </select>
                   <p class="field-error-msg">Selecione o tipo de via.</p>
                 </div>
-                <div class="field-row">
+                <div class="field-row address-row">
                   <div class="field" id="streetNumberField">
                     <label for="streetNumber">
                       Número ou km

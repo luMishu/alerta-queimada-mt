@@ -1530,3 +1530,9 @@ html[data-theme="dark"] .aq-combo-list {
     margin-top: 4px;
   }
 }
+
+.address-row .field > :is(input, select),
+.address-row .municipio-combo > input {
+  width: 100%;
+  height: 46px;
+}

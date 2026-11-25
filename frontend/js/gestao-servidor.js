@@ -7,7 +7,7 @@ window.AQ.mountAdminOverview = function (reload) {
   const normalize = value => String(value || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
   let data;
   AQ.preencherUF(state, { allLabel: 'Todas as UFs', selected: '' });
-  AQ.prefillCidades(state, search, { filter: true });
+  AQ.prefillCidades(state, search, { filter: true, destinoOrientacao: $('gestaoTerritoryFeedback') });
   const text = (id, value) => { $(id).textContent = value; };
   const node = (tag, value) => {
     const element = document.createElement(tag);

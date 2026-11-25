@@ -170,7 +170,8 @@
     hint.id = campo.id + "-hint";
     hint.className = "municipio-hint";
     hint.setAttribute("role", "status");
-    wrap.after(hint);
+    if (opcoes.destinoOrientacao) opcoes.destinoOrientacao.prepend(hint);
+    else wrap.after(hint);
     campo.setAttribute(
       "aria-describedby",
       [campo.getAttribute("aria-describedby"), hint.id].filter(Boolean).join(" "),
