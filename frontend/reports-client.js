@@ -20,10 +20,39 @@
     if(!response.ok)throw Error(result.error||'Não foi possível concluir o envio. Tente novamente.');
     return result;
   }
+  // Relato em áudio: o link assinado dura 60 s, então o áudio é baixado inteiro e tocado
+  // da memória (avançar e voltar continuam funcionando depois que o link expira).
+  function mountAudio(container,media,notify){
+    const box=document.createElement('div'),heading=document.createElement('h4'),button=document.createElement('button'),player=document.createElement('audio'),hint=document.createElement('p');
+    box.className='private-media-audio';heading.textContent='Relato em áudio';
+    button.type='button';button.className='btn btn-outline btn-sm';button.textContent='▶ Ouvir áudio';
+    player.controls=true;player.preload='auto';player.style.display='none';player.style.width='100%';hint.setAttribute('role','status');
+    let objectUrl=null;
+    button.onclick=async()=>{
+      button.disabled=true;hint.textContent='Carregando áudio…';
+      try{
+        const url=await AQ.reports.media(media.caminho_storage);
+        let src=url;
+        try{
+          const response=await fetch(url);
+          if(!response.ok)throw Error('Não foi possível carregar o áudio. Tente de novo.');
+          if(objectUrl)URL.revokeObjectURL(objectUrl);
+          src=objectUrl=URL.createObjectURL(await response.blob());
+        }catch(error){if(!(error instanceof TypeError))throw error;} // sem CORS: toca direto do link assinado
+        player.src=src;player.style.display='';button.style.display='none';hint.textContent='';
+        try{player.play()?.catch?.(()=>{});}catch(_){}
+      }catch(error){hint.textContent=error.message;notify(error.message);}
+      finally{button.disabled=false;}
+    };
+    box.append(heading,button,player,hint);container.appendChild(box);
+  }
   AQ.reports={
     fromRow,
-    mountMedia(container,files,notify){
-      if(!files?.length)return;
+    mountMedia(container,allFiles,notify){
+      if(!allFiles?.length)return;
+      allFiles.filter(m=>m.tipo_midia==='audio').forEach(media=>mountAudio(container,media,notify));
+      const files=allFiles.filter(m=>m.tipo_midia!=='audio');
+      if(!files.length)return;
       const heading=document.createElement('h4');heading.textContent='Anexos privados';container.appendChild(heading);
       files.forEach((media,i)=>{
         const group=document.createElement('div'),button=document.createElement('button'),link=document.createElement('a'),hint=document.createElement('p');
@@ -46,9 +75,14 @@
         group.append(button,link,hint);container.appendChild(group);
       });
     },
-    async submit(data,files,key){
+    async submit(data,files,key,audio){
       const form=new FormData();form.append('dados',JSON.stringify(data));form.append('chave',key);
       for(const file of files)form.append('arquivos',file);
+      // Relato em áudio gravado no formulário (só quando a pessoa escolheu gravar).
+      if(audio&&data.relato==='audio'){
+        const ext=({'audio/webm':'webm','audio/ogg':'ogg','audio/mp4':'m4a'})[String(audio.type).split(';')[0]]||'webm';
+        form.append('audio',audio,'relato.'+ext);
+      }
       let token;
       if(data.vincular){
         const {data:{session},error}=await client.auth.getSession();

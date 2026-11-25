@@ -1,4 +1,4 @@
-import { InputError, MAX_TOTAL, PROTOCOL, validateReport, validateFiles } from './validation.mjs';
+import { InputError, MAX_TOTAL, MAX_AUDIO, AUDIO_TYPES, PROTOCOL, audioType, validateReport, validateFiles, validateAudio } from './validation.mjs';
 
 // Injeção de dependências permite testar o mesmo handler publicado sem gravar dados reais.
 export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500','http://localhost:5500']}){
@@ -46,7 +46,7 @@ export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500'
       // único IP esgotaria o limite de todos.
       await limit((isQuery?'consulta:':'envio:')+digest,isQuery?30:10,isQuery?60:3600);
       await limit(isQuery?'consulta-global':'envio-global',isQuery?500:500,isQuery?60:3600);
-      const max=isQuery?2048:MAX_TOTAL+65536;
+      const max=isQuery?2048:MAX_TOTAL+MAX_AUDIO+65536;
       if(Number(req.headers.get('content-length')||0)>max)throw new InputError('Envio acima do limite de tamanho.',413);
       const reader=req.body?.getReader(), chunks=[];let total=0;
       if(!reader)throw new InputError('Envio vazio.');
@@ -82,6 +82,9 @@ export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500'
       const files=form.getAll('arquivos');
       if(files.some(f=>typeof f==='string'))throw new InputError('Arquivo inválido.');
       await validateFiles(files);
+      // Relato em áudio vem num campo próprio; com relato escrito, um áudio enviado é ignorado.
+      const audio=dados.relato==='audio'?form.get('audio'):null;
+      if(dados.relato==='audio')await validateAudio(audio);
       // Idempotência antes do upload evita reenviar anexos depois de uma resposta perdida.
       const {data:existing,error:existingError}=await admin.from('denuncias').select('id,protocolo,denunciante_id').eq('chave_envio',key).maybeSingle();
       if(existingError)throw Error('query_backend');
@@ -93,6 +96,12 @@ export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500'
         const {error}=await admin.storage.from('denuncias').upload(path,file,{contentType:file.type,upsert:false});
         if(error)throw Error('upload_backend');
         staged.push(path);media.push({path,type:file.type,size:file.size,kind:file.type.startsWith('image/')?'imagem':'video'});
+      }
+      if(audio){
+        const type=audioType(audio), path=`${id}/audio-${crypto.randomUUID()}.${AUDIO_TYPES[type]}`;
+        const {error}=await admin.storage.from('denuncias').upload(path,audio,{contentType:type,upsert:false});
+        if(error)throw Error('upload_backend');
+        staged.push(path);media.push({path,type,size:audio.size,kind:'audio'});
       }
       attemptedCommit=true;
       const {data:result,error}=await admin.rpc('registrar_denuncia',{p_id:id,p_chave:key,p_usuario:userId,p_sessao:sessionId,p_dados:dados,p_midias:media});

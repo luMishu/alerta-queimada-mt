@@ -42,7 +42,12 @@ const lgpdConsent   = document.getElementById("lgpdConsent");
 const lgpdError     = document.getElementById("lgpdError");
 
 const currentUser = AQ.auth.current;
-let linkChoice = currentUser ? "acompanhar" : "anonima";
+// "anonima", "email" ou "telegram": acompanhar (e-mail ou Telegram) exige conta.
+let linkChoice = currentUser ? "email" : "anonima";
+const CHANNEL_HINT = {
+  email: "Os avisos de andamento vão para o e-mail da sua conta.",
+  telegram: "Depois de enviar, toque em <strong>Abrir no Telegram</strong> e depois em <strong>Iniciar</strong> para receber os avisos lá."
+};
 
 /* Inicializar antes da primeira chamada a restaurarRascunho(). */
 const FORM_DRAFT_KEY = "denuncia_draft";
@@ -154,8 +159,8 @@ setupRadioGroup("linkGroup", (val) => {
   if(!currentUser){
     loginInfoBox.style.display = "flex";
     loggedInfoBox.style.display = "none";
-    loginInfoBox.querySelector("span").innerHTML = val === "acompanhar"
-      ? 'Para acompanhar com conta, você precisa estar logado. <a href="#" class="js-ir-login">Entrar</a> ou <a href="#" class="js-ir-login">criar conta</a>. Você <strong>também pode</strong> consultar pelo protocolo em <a href="consulta.html">Acompanhar denúncia</a>.'
+    loginInfoBox.querySelector("span").innerHTML = val !== "anonima"
+      ? 'Para acompanhar por ' + (val === "telegram" ? "Telegram" : "e-mail") + ', você precisa estar logado. <a href="#" class="js-ir-login">Entrar</a> ou <a href="#" class="js-ir-login">criar conta</a>. Você <strong>também pode</strong> consultar pelo protocolo em <a href="consulta.html">Acompanhar denúncia</a>.'
       : 'Sua denúncia será <strong>anônima</strong>. Você receberá um protocolo e poderá consultar o status em <a href="consulta.html">Acompanhar denúncia</a>.';
 
     /* Antes de ir para o login, salva o que já foi preenchido no formulário
@@ -169,9 +174,10 @@ setupRadioGroup("linkGroup", (val) => {
       });
     });
   } else {
-    if(val === "acompanhar"){
+    if(val !== "anonima"){
       loggedInfoBox.style.display = "flex";
       loginInfoBox.style.display = "none";
+      document.getElementById("channelHint").innerHTML = CHANNEL_HINT[val] || "";
     } else {
       loggedInfoBox.style.display = "none";
       loginInfoBox.style.display = "flex";
@@ -194,12 +200,13 @@ lgpdConsent.addEventListener("change", () => {
 /* Estado inicial do bloco de privacidade */
 if(currentUser){
   document.querySelectorAll("#linkGroup .radio-pill").forEach(p => {
-    p.classList.toggle("active", p.dataset.value === "acompanhar");
+    p.classList.toggle("active", p.dataset.value === "email");
   });
   loggedEmail.textContent = currentUser.email;
   loggedInfoBox.style.display = "flex";
   loginInfoBox.style.display = "none";
-  linkChoice = "acompanhar";
+  document.getElementById("channelHint").innerHTML = CHANNEL_HINT.email;
+  linkChoice = "email";
 }
 
 /* CONTADOR */
@@ -216,6 +223,95 @@ descriptionInput.addEventListener("input", () => {
   if(descriptionInput.value.trim() && descriptionInput.value.length <= MAX_DESC) clearError(descriptionField);
 });
 updateCharCounter();
+
+/* RELATO: ESCREVER OU GRAVAR ÁUDIO
+   A pessoa escolhe um dos dois. O áudio é gravado no próprio navegador (MediaRecorder),
+   fica só na memória até o envio e não entra no rascunho salvo. */
+const AUDIO_MAX_SECONDS = 120;
+const audioField = document.getElementById("audioField");
+const audioRecordBtn = document.getElementById("audioRecord");
+const audioTimer = document.getElementById("audioTimer");
+const audioPreview = document.getElementById("audioPreview");
+const audioDiscard = document.getElementById("audioDiscard");
+let relatoMode = "texto";
+const audio = { blob: null, url: null, recorder: null, stream: null, chunks: [], started: 0, ticker: null };
+const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+function setAudioError(message){
+  const el = document.getElementById("audioError");
+  if(message){ el.textContent = message; markError(audioField); } else clearError(audioField);
+}
+function setRelato(mode){
+  relatoMode = mode === "audio" ? "audio" : "texto";
+  descriptionField.style.display = relatoMode === "texto" ? "" : "none";
+  audioField.style.display = relatoMode === "audio" ? "" : "none";
+  clearError(descriptionField); setAudioError("");
+  if(relatoMode === "texto") stopRecording();
+  document.querySelectorAll("#relatoGroup .radio-pill").forEach(p => p.classList.toggle("active", p.dataset.value === relatoMode));
+}
+function discardAudio(){
+  stopRecording(true);
+  if(audio.url) URL.revokeObjectURL(audio.url);
+  audio.blob = audio.url = null;
+  audioPreview.removeAttribute("src"); audioPreview.style.display = "none";
+  audioDiscard.style.display = "none";
+  audioRecordBtn.style.display = "";
+  audioTimer.textContent = `0:00 / ${fmtTime(AUDIO_MAX_SECONDS)}`;
+}
+function pickAudioType(){
+  const types = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"];
+  return types.find(t => window.MediaRecorder?.isTypeSupported?.(t)) || "";
+}
+async function startRecording(){
+  setAudioError("");
+  if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder){
+    setAudioError("Este navegador não grava áudio. Use a opção Escrever ou tente em outro navegador.");
+    return;
+  }
+  try { audio.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch(_){ setAudioError("Não foi possível usar o microfone. Permita o acesso ao microfone no navegador e tente de novo."); return; }
+  const mimeType = pickAudioType();
+  audio.chunks = [];
+  audio.recorder = new MediaRecorder(audio.stream, mimeType ? { mimeType, audioBitsPerSecond: 48000 } : undefined);
+  audio.recorder.ondataavailable = e => { if(e.data && e.data.size) audio.chunks.push(e.data); };
+  audio.recorder.onstop = () => {
+    audio.stream?.getTracks().forEach(t => t.stop());
+    const seconds = (Date.now() - audio.started) / 1000;
+    const type = audio.recorder?.mimeType || mimeType || "audio/webm";
+    audio.recorder = audio.stream = null;
+    if(audio.discarding || seconds < 2 || !audio.chunks.length){
+      audio.discarding = false;
+      if(seconds < 2 && audio.chunks.length) setAudioError("O áudio ficou curto demais. Grave pelo menos alguns segundos.");
+      return;
+    }
+    audio.blob = new Blob(audio.chunks, { type });
+    audio.url = URL.createObjectURL(audio.blob);
+    audioPreview.src = audio.url; audioPreview.style.display = "";
+    audioDiscard.style.display = "";
+    audioRecordBtn.style.display = "none";
+    audioTimer.textContent = `Gravado: ${fmtTime(seconds)}`;
+  };
+  audio.started = Date.now();
+  audio.recorder.start(1000);
+  audioRecordBtn.classList.add("recording");
+  audioRecordBtn.querySelector("span").textContent = "Parar";
+  audioTimer.classList.add("live");
+  audio.ticker = setInterval(() => {
+    const s = (Date.now() - audio.started) / 1000;
+    audioTimer.textContent = `● ${fmtTime(s)} / ${fmtTime(AUDIO_MAX_SECONDS)}`;
+    if(s >= AUDIO_MAX_SECONDS) stopRecording();
+  }, 250);
+}
+function stopRecording(discard){
+  clearInterval(audio.ticker); audio.ticker = null;
+  audioRecordBtn.classList.remove("recording");
+  audioRecordBtn.querySelector("span").textContent = "Gravar";
+  audioTimer.classList.remove("live");
+  if(audio.recorder && audio.recorder.state !== "inactive"){ audio.discarding = !!discard; audio.recorder.stop(); }
+}
+setupRadioGroup("relatoGroup", setRelato);
+audioRecordBtn.addEventListener("click", () => audio.recorder ? stopRecording() : startRecording());
+audioDiscard.addEventListener("click", discardAudio);
+window.addEventListener("pagehide", () => stopRecording(true));
 
 /* GOOGLE MAPS */
 const MT_CENTER = { lat: -12.64, lng: -55.42 };
@@ -544,32 +640,94 @@ function getReportCoords(){
     || Math.abs(coords.latitude) > 90 || Math.abs(coords.longitude) > 180) return null;
   return coords;
 }
+/* Validação com pendências explicadas: cada item faltando ganha mensagem no próprio campo
+   e entra no resumo ao lado do botão Enviar, com link que leva até ele. */
+const severityChipsEl = document.getElementById("severityChips");
+if(severityChipsEl && !document.getElementById("severityError")){
+  const p = document.createElement("p"); p.className = "group-error"; p.id = "severityError";
+  p.textContent = "Escolha a gravidade estimada (se não souber, marque a que parece mais próxima).";
+  severityChipsEl.after(p);
+}
 function validateForm(){
-  const errors = [];
-  [descriptionField, ...["streetTypeField","streetNameField","streetNumberField","neighborhoodField","cityField","accessField"].map(id => document.getElementById(id))].forEach(clearError);
-  if(descriptionInput.value.trim().length < 20 || descriptionInput.value.length > MAX_DESC){ markError(descriptionField); errors.push(descriptionField); }
-  if(!city.value.trim()){const field=document.getElementById('cityField');markError(field);errors.push(field);}
-  if(!getReportCoords()){
-    if(!city.value.trim()){
-      const field = document.getElementById("cityField"); markError(field); errors.push(field);
-    }
-    if(!streetName.value.trim() && !reference.value.trim()){
-      const field = document.getElementById("streetNameField"); markError(field); errors.push(field);
+  const issues = [];
+  const add = (el, label, hint) => { if(el && !issues.some(i => i.el === el)) issues.push({ el, label, hint }); };
+  [descriptionField, audioField, ...["streetTypeField","streetNameField","streetNumberField","neighborhoodField","cityField","accessField"].map(id => document.getElementById(id))].forEach(clearError);
+  [
+    { grupo:"typeChips", erro:"typeError", selector:".chip.active", label:"Tipo de ocorrência", hint:"escolha Queimada, Fumaça densa ou Fogo controlado" }
+  ].forEach(checkGroup);
+  if(relatoMode === "audio"){
+    if(audio.recorder){ setAudioError("Toque em Parar para terminar a gravação antes de enviar."); add(audioField, "Relato em áudio", "termine a gravação tocando em Parar"); }
+    else if(!audio.blob){ setAudioError("Grave um áudio contando o que está acontecendo."); add(audioField, "Relato em áudio", "grave o áudio ou troque para escrever"); }
+  } else {
+    const len = descriptionInput.value.trim().length;
+    if(len < 20 || descriptionInput.value.length > MAX_DESC){
+      const msg = len < 20 ? (len ? "Escreva mais " + (20 - len) + " caractere(s): a descrição precisa de pelo menos 20." : "Descreva o que está vendo em pelo menos 20 caracteres (ou grave um áudio).") : "A descrição passou de " + MAX_DESC + " caracteres. Resuma um pouco.";
+      const el = document.getElementById("descriptionError"); if(el) el.textContent = msg;
+      markError(descriptionField); add(descriptionField, "Descrição", len < 20 ? (len ? "faltam " + (20 - len) + " caracteres" : "mínimo de 20 caracteres") : "máximo de " + MAX_DESC + " caracteres");
     }
   }
-  [
-    { grupo:"typeChips", erro:"typeError", selector:".chip.active" },
-    { grupo:"riskGroup", erro:"riskError", selector:".radio-pill.active" }
-  ].forEach(({grupo, erro, selector}) => {
+  checkGroup({ grupo:"riskGroup", erro:"riskError", selector:".radio-pill.active", label:"Risco à vida", hint:"responda Sim, Não ou Não sei" });
+  if(!city.value.trim()){ const field = document.getElementById("cityField"); markError(field); add(field, "Município", "digite a cidade em Mato Grosso"); }
+  if(!getReportCoords() && !streetName.value.trim() && !reference.value.trim()){
+    const field = document.getElementById("streetNameField"); markError(field); add(field, "Endereço ou ponto de referência", "informe a rua/rodovia, uma referência ou marque no mapa");
+  }
+  checkGroup({ grupo:"severityChips", erro:"severityError", selector:".chip.active", label:"Gravidade estimada", hint:"escolha o tamanho aproximado do fogo" });
+  const arquivos = validarArquivos();
+  if(!arquivos.ok) add(document.getElementById("mediaError"), "Fotos e vídeos", arquivos.problemas[0]);
+  const termos = !lgpdConsent.checked;
+  lgpdError.style.display = termos ? "block" : "none";
+  if(termos) add(lgpdConsent.closest("label") || lgpdConsent, "Termos de privacidade", "marque a caixa de confirmação");
+  return { ok: issues.length === 0, errors: issues.map(i => i.el), issues };
+
+  function checkGroup({grupo, erro, selector, label, hint}){
     const group = document.getElementById(grupo), msg = document.getElementById(erro);
+    if(!group) return;
     const missing = !group.querySelector(selector);
-    group.classList.toggle("error", missing); msg.classList.toggle("show", missing);
-    if(missing) errors.push(group);
-  });
-  if(!validarArquivos().ok) errors.push(document.getElementById("mediaError"));
-  if(!document.querySelector('#severityChips .chip.active')){showToast('Selecione a gravidade estimada.');errors.push(document.getElementById('severityChips'));}
-  return { ok: errors.length === 0, errors };
+    group.classList.toggle("error", missing); msg?.classList.toggle("show", missing);
+    if(missing) add(group, label, hint);
+  }
 }
+
+/* Resumo das pendências, logo acima do botão Enviar. Só aparece depois da primeira tentativa
+   e se atualiza enquanto a pessoa corrige, sumindo quando tudo estiver certo. */
+let mostrarPendencias = false;
+const formActions = reportForm.querySelector(".form-actions");
+const issuesBox = document.createElement("div");
+issuesBox.className = "form-issues"; issuesBox.id = "formIssues"; issuesBox.hidden = true;
+issuesBox.setAttribute("role", "alert"); issuesBox.tabIndex = -1;
+formActions.before(issuesBox);
+function abrirAte(el){
+  let parent = el.parentElement;
+  while(parent){ if(parent.tagName === "DETAILS") parent.open = true; parent = parent.parentElement; }
+}
+function irPara(el){
+  abrirAte(el);
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  const alvo = el.matches("input,select,textarea,button") ? el : el.querySelector("input:not([type=hidden]),select,textarea,button");
+  setTimeout(() => alvo?.focus({ preventScroll: true }), 350);
+}
+function renderPendencias(issues){
+  if(!issues.length){ issuesBox.hidden = true; issuesBox.innerHTML = ""; return; }
+  issuesBox.hidden = false;
+  issuesBox.innerHTML = '<p class="form-issues-title"><i data-lucide="alert-triangle"></i> ' + (issues.length === 1 ? "Falta 1 item para enviar:" : "Faltam " + issues.length + " itens para enviar:") + '</p><ul></ul>';
+  const ul = issuesBox.querySelector("ul");
+  issues.forEach(issue => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.type = "button";
+    const strong = document.createElement("strong"); strong.textContent = issue.label;
+    b.append(strong, document.createTextNode(issue.hint ? " — " + issue.hint : ""));
+    b.addEventListener("click", () => irPara(issue.el));
+    li.append(b); ul.append(li);
+  });
+  lucide.createIcons();
+}
+let recheckTimer = null;
+function revalidar(){
+  if(!mostrarPendencias) return;
+  clearTimeout(recheckTimer);
+  recheckTimer = setTimeout(() => renderPendencias(validateForm().issues), 150);
+}
+["input", "change", "click"].forEach(ev => reportForm.addEventListener(ev, revalidar));
 
 /* ===== PERSISTÊNCIA DO FORMULÁRIO (rascunho) ===== */
 
@@ -641,7 +799,8 @@ function restaurarRascunho(){
     setActive("severityChips", draft.gravidade);
     setActive("situationGroup", draft.situacao);
     setActive("teamGroup", draft.equipe);
-    setActive("linkGroup", draft.link);
+    // Rascunhos antigos guardavam "acompanhar", que hoje é o acompanhamento por e-mail.
+    setActive("linkGroup", draft.link === "acompanhar" ? "email" : draft.link);
     /* Atualiza também linkChoice e os avisos de privacidade pelo mesmo
        evento usado na seleção manual. Só alterar a classe não atualiza
        o estado utilizado no envio. */
@@ -715,27 +874,17 @@ reportForm.addEventListener("submit", async (e) => {
   e.preventDefault();
   if(submitting)return;
 
-  if(!lgpdConsent.checked){
-    lgpdError.style.display = "block";
-    lgpdError.scrollIntoView({ behavior: "smooth", block: "center" });
-    showToast("Aceite os termos de privacidade.");
-    return;
-  }
-
-  const { ok, errors } = validateForm();
+  const { ok, issues } = validateForm();
+  mostrarPendencias = true;
+  renderPendencias(issues);
   if(!ok){
-    showToast("Preencha os campos obrigatórios.");
-    if(errors[0]){
-      const target = errors[0];
-      let parent = target.parentElement;
-      while(parent){ if(parent.tagName === "DETAILS") parent.open = true; parent = parent.parentElement; }
-      target.scrollIntoView({ behavior: "smooth", block: "center" });
-      target.querySelector("input,select,textarea,button")?.focus();
-    }
+    // Diz exatamente o que falta e leva até o primeiro item; o resumo fica ao lado do botão.
+    showToast(issues.length === 1 ? "Falta: " + issues[0].label + "." : "Faltam " + issues.length + " itens. Veja a lista acima do botão Enviar.");
+    irPara(issues[0].el);
     return;
   }
 
-  if(linkChoice === "acompanhar" && !currentUser){
+  if(linkChoice !== "anonima" && !currentUser){
     salvarRascunho();
     showToast("Faça login para acompanhar. Seus dados foram salvos.");
     setTimeout(() => {
@@ -750,11 +899,13 @@ reportForm.addEventListener("submit", async (e) => {
   const coords = getReportCoords();
 
   const novaDenuncia = {
-    vincular: linkChoice === "acompanhar" && !!currentUser,
+    vincular: linkChoice !== "anonima" && !!currentUser,
+    canal: linkChoice !== "anonima" && currentUser ? linkChoice : null,
     tipo: getActive("typeChips"),
     gravidade: getActive("severityChips"),
     situacao: getActive("situationGroup"),
-    descricao: descriptionInput.value.trim() || null,
+    relato: relatoMode,
+    descricao: relatoMode === "texto" ? (descriptionInput.value.trim() || null) : null,
     riscoAVida: (riskChoice || getActive("riskGroup")) === "nao-sei" ? null : (riskChoice || getActive("riskGroup")) === "sim",
     riscoAVidaResposta: riskChoice || getActive("riskGroup"),
     proximoDe: getChecked("proximityGrid"),
@@ -774,20 +925,22 @@ reportForm.addEventListener("submit", async (e) => {
     privacidade: { aceito: true }
   };
   const files=Array.from(mediaInput.files||[]);
-  const signature=JSON.stringify([novaDenuncia,files.map(f=>[f.name,f.size,f.lastModified])]);
+  const audioBlob=relatoMode==="audio"?audio.blob:null;
+  const signature=JSON.stringify([novaDenuncia,files.map(f=>[f.name,f.size,f.lastModified]),audioBlob?[audioBlob.size,audio.url]:null]);
   if(submissionSignature&&signature!==submissionSignature)submissionKey=crypto.randomUUID();
   submissionSignature=signature;
   submitting=true;
   const submitBtn=reportForm.querySelector('button[type="submit"]'),original=submitBtn.innerHTML;
   submitBtn.disabled=true;submitBtn.textContent='Enviando denúncia e anexos...';cancelBtn.disabled=true;
   let result;
-  try { result=await AQ.reports.submit(novaDenuncia,files,submissionKey); }
+  try { result=await AQ.reports.submit(novaDenuncia,files,submissionKey,audioBlob); }
   catch(error){showToast(error.message);return;}
   finally {submitting=false;submitBtn.disabled=false;submitBtn.innerHTML=original;cancelBtn.disabled=false;lucide.createIcons();}
   const protocol=result.protocolo;
   submitBtn.disabled=true;submitting=true;
   limparRascunho();
   showToast("Denúncia registrada! Protocolo " + protocol);
+  if(novaDenuncia.canal === "telegram"){ abrirAcompanhamentoTelegram(protocol); return; }
 
   setTimeout(() => {
     if(novaDenuncia.vincular){
@@ -804,10 +957,97 @@ reportForm.addEventListener("submit", async (e) => {
   }, 1200);
 });
 
+/* ACOMPANHAMENTO PELO TELEGRAM
+   O código de uso único é gerado antes de mostrar o botão: assim ele é um link
+   comum (sem bloqueio de pop-up). O botão abre o app direto (tg://); se o app
+   abrir o chat sem enviar o código, a pessoa copia o código e envia ao bot.
+   A tela confirma sozinha; o código vale 10 minutos e pode ser gerado de novo. */
+function abrirAcompanhamentoTelegram(protocol){
+  const ov = document.createElement("div");
+  ov.className = "tg-overlay";
+  ov.setAttribute("role", "dialog");
+  ov.setAttribute("aria-modal", "true");
+  ov.setAttribute("aria-labelledby", "tgTitle");
+  ov.innerHTML = `
+    <div class="tg-card">
+      <h2 id="tgTitle">Denúncia registrada</h2>
+      <p class="tg-protocol">Protocolo <strong>${AQ.esc(protocol)}</strong></p>
+      <p id="tgText" role="status">Preparando o Telegram…</p>
+      <div class="tg-actions">
+        <a class="btn btn-primary" id="tgOpen" style="display:none" target="_blank" rel="noopener noreferrer"><i data-lucide="send"></i> Abrir no Telegram</a>
+        <button type="button" class="btn btn-outline" id="tgRetry" style="display:none">Gerar novo código</button>
+        <a class="btn btn-outline" href="minhas-denuncias.html">Ver minhas denúncias</a>
+      </div>
+      <div class="tg-fallback" id="tgFallback" style="display:none">
+        <p>O Telegram abriu mas não conectou? Envie este código na conversa com o bot:</p>
+        <div class="tg-code"><strong id="tgCode"></strong><button type="button" class="btn btn-outline btn-sm" id="tgCopy">Copiar</button></div>
+        <p class="tg-small" id="tgAlt"></p>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  lucide.createIcons();
+  const text = ov.querySelector("#tgText"), open = ov.querySelector("#tgOpen"), retry = ov.querySelector("#tgRetry");
+  const fallback = ov.querySelector("#tgFallback"), codeEl = ov.querySelector("#tgCode");
+  let timer = null;
+  ov.querySelector("#tgCopy").addEventListener("click", async () => {
+    try{ await navigator.clipboard.writeText(codeEl.textContent); showToast("Código copiado. Cole na conversa com o bot."); }
+    catch(_){ showToast("Selecione o código e copie manualmente."); }
+  });
+  // Já conectado: em vez de sumir com o botão, ele passa a abrir a conversa com o bot (sem código).
+  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (window.matchMedia && matchMedia("(pointer:coarse)").matches && innerWidth < 900);
+  const bot = (window.FIRE_FORCE_SUPABASE || {}).telegramBot || "";
+  const connected = () => {
+    clearInterval(timer);
+    retry.style.display = fallback.style.display = "none";
+    text.textContent = "Telegram conectado. O protocolo e as próximas atualizações chegam lá em até 1 minuto.";
+    if(/^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(bot)){
+      open.href = mobile ? "https://t.me/" + bot : "https://web.telegram.org/k/#@" + bot;
+      open.innerHTML = '<i data-lucide="send"></i> Abrir conversa no Telegram';
+      open.style.display = "";
+      lucide.createIcons();
+    } else open.style.display = "none";
+  };
+  async function start(){
+    retry.style.display = "none";
+    try{
+      if((await AQ.auth.telegramStatus()).vinculado){ connected(); return; }
+      const link = await AQ.auth.telegramLink();
+      // Celular: t.me abre o app direto. Computador: Telegram Web (o app de desktop nem sempre está instalado).
+      open.href = mobile ? link.web : link.webApp;
+      const alt = ov.querySelector("#tgAlt");
+      alt.innerHTML = mobile
+        ? 'Não abriu? <a target="_blank" rel="noopener noreferrer">Abrir no Telegram Web</a>.'
+        : 'Tem o Telegram instalado no computador? <a>Abrir no aplicativo</a>.';
+      alt.querySelector("a").href = mobile ? link.webApp : link.app;
+      codeEl.textContent = link.code;
+      open.style.display = fallback.style.display = "";
+      text.innerHTML = "Falta um passo: toque em <strong>Abrir no Telegram</strong> e depois em <strong>Iniciar</strong>. Esta tela confirma sozinha.";
+      let tries = 0;
+      clearInterval(timer);
+      timer = setInterval(async () => {
+        if(++tries > 190){
+          clearInterval(timer);
+          open.style.display = fallback.style.display = "none"; retry.style.display = "";
+          text.textContent = "O código expirou antes de conectar. Gere um novo código para tentar de novo.";
+          return;
+        }
+        try{ if((await AQ.auth.telegramStatus()).vinculado) connected(); }catch(_){}
+      }, 3000);
+    }catch(error){
+      retry.style.display = "";
+      text.textContent = AQ.auth.message(error) + " A denúncia foi registrada e aparece em Minhas denúncias.";
+    }
+  }
+  retry.addEventListener("click", start);
+  start();
+}
+
 /* CANCELAR */
 cancelBtn.addEventListener("click", () => {
   limparRascunho();
   reportForm.reset();
+  discardAudio();
+  setRelato("texto");
   clearMarker();
   if(map){ map.setCenter(MT_CENTER); map.setZoom(MT_ZOOM); }
 
@@ -817,7 +1057,7 @@ cancelBtn.addEventListener("click", () => {
   document.querySelectorAll("#teamGroup .radio-pill").forEach((p, i) => p.classList.toggle("active", i === 2));
   document.querySelectorAll("#riskGroup .radio-pill").forEach(p => p.classList.remove("active"));
   document.querySelectorAll("#linkGroup .radio-pill").forEach((p) => {
-    p.classList.toggle("active", p.dataset.value === (currentUser ? "acompanhar" : "anonima"));
+    p.classList.toggle("active", p.dataset.value === (currentUser ? "email" : "anonima"));
   });
   document.querySelectorAll(".check-item").forEach(i => i.classList.remove("checked"));
   document.getElementById("access").value = "";

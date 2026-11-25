@@ -788,3 +788,39 @@ html[data-theme="dark"] .aq-combo-list{
 #optionalDetails .form-section{margin-top:0}
 .required-legend{line-height:1.6}
 @media(max-width:600px){.form-section-title[data-step]{font-size:18px}.form-subtitle .opt{display:block;margin-top:4px}}
+/* Acompanhamento pelo Telegram, mostrado depois do envio */
+.tg-overlay{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,14,8,.55)}
+.tg-card{width:100%;max-width:440px;background:var(--card-bg);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:24px;box-shadow:var(--shadow-lg)}
+.tg-card h2{margin:0 0 6px;font-size:22px}
+.tg-card p{margin:0 0 12px;line-height:1.55}
+.tg-protocol strong{font-family:monospace;overflow-wrap:anywhere}
+.tg-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.tg-actions .btn{text-decoration:none}
+.tg-fallback{margin-top:16px;padding-top:14px;border-top:1px solid var(--border);font-size:14px}
+.tg-code{display:flex;align-items:center;gap:10px;margin:8px 0 10px}
+.tg-code strong{font-family:monospace;font-size:22px;letter-spacing:2px}
+.tg-small{font-size:13px;color:var(--muted)}
+.tg-small a{color:var(--orange)}
+.tg-code .btn{padding:7px 12px;font-size:13px}
+/* Relato em áudio */
+.audio-recorder{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:6px 0 10px}
+.audio-recorder .btn.recording{background:var(--danger,#dc2626);border-color:var(--danger,#dc2626)}
+.audio-timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--muted)}
+.audio-timer.live{color:var(--danger,#dc2626)}
+#audioPreview{width:100%;max-width:420px;margin:4px 0 8px}
+#audioDiscard{margin-bottom:6px}
+/* Resumo das pendências do formulário (aparece acima do botão Enviar) */
+.form-issues{margin:0 0 16px;padding:14px 16px;border:1px solid var(--danger,#dc2626);border-left-width:4px;border-radius:12px;background:color-mix(in srgb,var(--danger,#dc2626) 8%,transparent)}
+.form-issues:focus{outline:none}
+.form-issues-title{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-weight:700;color:var(--danger,#dc2626)}
+.form-issues-title svg{width:18px;height:18px;flex:none}
+.form-issues ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.form-issues li button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:6px 8px;border-radius:8px;color:var(--text);line-height:1.45}
+.form-issues li button:hover,.form-issues li button:focus-visible{background:color-mix(in srgb,var(--danger,#dc2626) 12%,transparent);outline:2px solid transparent}
+.form-issues li button strong{text-decoration:underline;text-underline-offset:3px}
+.chips.error .chip{border-color:var(--danger,#dc2626)}
+/* Mensagens de grupo: sem invadir os botões (no bloco de risco o grupo não tem margem embaixo) */
+.risk-block .group-error{margin:10px 0 0}
+.group-error.show{display:flex;align-items:flex-start;gap:6px;line-height:1.4}
+.group-error.show::before{content:"!";flex:none;display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--danger);color:#fff;font-size:11px;font-weight:800;line-height:1;margin-top:1px}
+.risk-block:has(.radio-group.error){border-color:var(--danger)}

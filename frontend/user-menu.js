@@ -504,14 +504,6 @@
               </span>
             </label>
             <label class="aq-switch">
-              <input type="checkbox" id="p_notifSMS" ${u.notifSMS ? "checked" : ""} />
-              <span class="aq-track"></span>
-              <span class="aq-sw-txt">
-                <strong>Avisos por SMS / WhatsApp</strong>
-                <span>Alertas urgentes no celular cadastrado.</span>
-              </span>
-            </label>
-            <label class="aq-switch">
               <input type="checkbox" id="p_anonimo" ${u.anonimoPadrao ? "checked" : ""} />
               <span class="aq-track"></span>
               <span class="aq-sw-txt">
@@ -671,7 +663,7 @@
     /* Salvar dados/endereço/preferências */
     q("#aqSave").addEventListener("click", function () { salvarDados(overlay); });
 
-    ['#p_email','#p_cpf','#p_nasc','#p_log','#p_num','#p_comp','#p_bairro','#p_notifSMS','#p_anonimo'].forEach(sel => { const input = q(sel); if (input) { input.disabled = true; input.title = 'Alteração indisponível neste momento.'; } });
+    ['#p_email','#p_cpf','#p_nasc','#p_log','#p_num','#p_comp','#p_bairro','#p_anonimo'].forEach(sel => { const input = q(sel); if (input) { input.disabled = true; input.title = 'Alteração indisponível neste momento.'; } });
     /* Alterar senha */
     q("#aqSavePass").addEventListener("click", function () { salvarSenha(overlay); });
 
@@ -753,7 +745,6 @@
         uf: overlay.querySelector("#p_uf").value
       },
       notifEmail: overlay.querySelector("#p_notifEmail").checked,
-      notifSMS: overlay.querySelector("#p_notifSMS").checked,
       anonimoPadrao: overlay.querySelector("#p_anonimo").checked,
       atualizadoEm: Date.now()
     });
@@ -916,6 +907,25 @@
     return null;
   }
 
+  /* Atalho visível no menu do topo (e no menu do celular): quem está logado
+     não precisa abrir o avatar para achar as próprias denúncias ou o painel. */
+  function addNavShortcut() {
+    const nav = document.getElementById("mainNav");
+    if (!nav) return;
+    const link = session.role === "admin" ? { href: "painel-admin.html", text: "Painel" }
+      : session.role === "operador" ? { href: "painel-bombeiro.html", text: "Painel" }
+      : { href: "minhas-denuncias.html", text: "Minhas denúncias" };
+    // A página já mostra esse link no próprio menu (os itens do avatar não contam).
+    if ([...nav.querySelectorAll("a")].some(x => x.getAttribute("href") === link.href && !(wrap && wrap.contains(x)))) return;
+    const a = document.createElement("a");
+    a.href = link.href;
+    a.textContent = link.text;
+    a.className = "aq-nav-shortcut";
+    if (location.pathname.replace(/\.html$/, "").endsWith(link.href.replace(/\.html$/, ""))) a.classList.add("active");
+    const before = nav.querySelector(".theme-toggle") || nav.querySelector("#navUserSlot") || wrap;
+    if (before && before.parentNode === nav) nav.insertBefore(a, before); else nav.appendChild(a);
+  }
+
   async function mount() {
     try { await AQ.authReady; } catch (_) { return; }
     session = getSession();
@@ -938,6 +948,7 @@
     }
 
     renderButton();
+    addNavShortcut();
 
     /* Fecha ao clicar fora / ESC */
     document.addEventListener("click", function (e) {

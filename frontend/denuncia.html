@@ -91,7 +91,16 @@
           <p class="group-error" id="typeError" role="alert">Escolha o tipo de ocorrência.</p>
         </section><section class="form-section">
           <h2 class="form-section-title" data-step="2"><i data-lucide="file-text"></i> Descrição da ocorrência</h2>
-          <p class="form-section-sub">Uma frase curta já ajuda a equipe. Não precisa escrever um texto longo.</p>
+          <p class="form-section-sub">Escreva uma frase curta ou grave um áudio contando o que está vendo. Escolha um dos dois.</p>
+
+          <div class="radio-group" id="relatoGroup" style="margin-bottom:14px">
+            <button type="button" class="radio-pill active" data-value="texto">
+              <i data-lucide="pencil"></i> Escrever
+            </button>
+            <button type="button" class="radio-pill" data-value="audio">
+              <i data-lucide="mic"></i> Gravar áudio
+            </button>
+          </div>
 
           <div class="field" id="descriptionField">
             <label for="description">O que está acontecendo? <span class="req">*</span></label>
@@ -99,6 +108,18 @@
               placeholder="Ex.: fumaça densa próxima à área de mata, aumentando com o vento, cheiro forte de queimado..."></textarea>
             <div class="char-counter" id="charCounter">0 / 300</div>
             <p class="field-error-msg" id="descriptionError">Escreva uma descrição de 20 a 300 caracteres.</p>
+          </div>
+
+          <div class="field audio-field" id="audioField" style="display:none">
+            <label>Relato em áudio <span class="req">*</span></label>
+            <div class="audio-recorder">
+              <button type="button" class="btn btn-primary" id="audioRecord"><i data-lucide="mic"></i> <span>Gravar</span></button>
+              <span class="audio-timer" id="audioTimer" aria-live="polite">0:00 / 2:00</span>
+            </div>
+            <audio id="audioPreview" controls style="display:none"></audio>
+            <button type="button" class="btn btn-outline" id="audioDiscard" style="display:none"><i data-lucide="rotate-ccw"></i> Apagar e gravar de novo</button>
+            <p class="field-hint">Fale o que está vendo e, se souber, onde fica. Até 2 minutos. Sua voz pode identificar você, mesmo em denúncia anônima; só a equipe (bombeiros e administradores) ouve o áudio.</p>
+            <p class="field-error-msg" id="audioError" role="alert">Grave um áudio contando o que está acontecendo.</p>
           </div>
         </section>
 <section class="form-section">
@@ -269,14 +290,17 @@
           </div>
         </section></div></div><section class="form-section">
           <h2 class="form-section-title" data-step="8"><i data-lucide="shield-check"></i> Privacidade e acompanhamento</h2>
-          <p class="form-section-sub">Denuncie anonimamente ou vincule à sua conta para acompanhar o andamento.</p>
+          <p class="form-section-sub">Denuncie anonimamente ou escolha como quer receber o andamento. Acompanhar exige estar logado.</p>
 
           <div class="radio-group" id="linkGroup" style="margin-bottom:14px">
             <button type="button" class="radio-pill active" data-value="anonima">
               <i data-lucide="eye-off"></i> Denúncia anônima
             </button>
-            <button type="button" class="radio-pill" data-value="acompanhar">
-              <i data-lucide="user-check"></i> Quero acompanhar
+            <button type="button" class="radio-pill" data-value="email">
+              <i data-lucide="mail"></i> Acompanhar por e-mail
+            </button>
+            <button type="button" class="radio-pill" data-value="telegram">
+              <i data-lucide="send"></i> Acompanhar pelo Telegram
             </button>
           </div>
 
@@ -293,6 +317,7 @@
             <span>
               Você está logado como <strong id="loggedEmail"></strong>.
               A denúncia ficará salva em <a href="minhas-denuncias.html">Minhas denúncias</a>.
+              <span id="channelHint" style="display:block;margin-top:4px"></span>
             </span>
           </div>
 

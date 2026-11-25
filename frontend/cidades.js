@@ -1,17 +1,4 @@
-/* ==========================================================
-   cidades.js — Alerta Queimada MT
-   ----------------------------------------------------------
-   Lista COMPLETA dos municípios brasileiros por UF (fonte: IBGE).
-   Usado no cadastro (login.html) e no perfil (user-menu.js).
 
-   Diferente da versão anterior, esta NÃO usa <datalist> nativo
-   (que não é estilizável e abre uma caixa branca gigante).
-   Em vez disso, cria um dropdown próprio, respeitando o tema.
-
-   API:
-     AQ.cidadesDe(uf)              → array de nomes
-     AQ.prefillCidades(selUf, inp) → liga o select de UF ao input de cidade
-   ========================================================== */
 (function (global) {
   "use strict";
 

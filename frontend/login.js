@@ -18,18 +18,29 @@
     $('authSubtitle').textContent = name === 'login' ? 'Entre para acompanhar suas denúncias.' : 'Confirme seu e-mail para ativar a conta.';
     $('loginErrorBanner').classList.remove('visible');
   }
+  // O Google devolve o usuário sem a query original: guardar a intenção só nesta aba.
+  const redirectKey = 'aq_login_redirect';
+  function wantsReport() {
+    if (new URLSearchParams(location.search).get('redirect') === 'denuncia') return true;
+    try { return sessionStorage.getItem(redirectKey) === 'denuncia'; } catch (_) { return false; }
+  }
   function destination(profile) {
-    if (new URLSearchParams(location.search).get('redirect') === 'denuncia') return 'denuncia.html';
+    if (wantsReport()) { try { sessionStorage.removeItem(redirectKey); } catch (_) {} return 'denuncia.html'; }
     return profile.perfil === 'admin' ? 'painel-admin.html' : profile.perfil === 'bombeiro' ? 'painel-bombeiro.html' : 'minhas-denuncias.html';
   }
+  const controls = '#loginForm button, #signupForm button, #googleBtn';
   async function run(action) {
     if (busy) return;
     busy = true;
-    document.querySelectorAll('#loginForm button, #signupForm button').forEach(b => b.disabled = true);
+    document.querySelectorAll(controls).forEach(b => b.disabled = true);
     try { await AQ.authReady; await action(); }
     catch (error) { toast(AQ.auth.message(error)); }
-    finally { busy = false; document.querySelectorAll('#loginForm button, #signupForm button').forEach(b => b.disabled = false); updateTimer(); }
+    finally { busy = false; document.querySelectorAll(controls).forEach(b => b.disabled = false); updateTimer(); }
   }
+  $('googleBtn').onclick = () => run(async () => {
+    try { if (wantsReport()) sessionStorage.setItem(redirectKey, 'denuncia'); } catch (_) {}
+    await AQ.auth.signInWithGoogle();
+  });
   document.querySelectorAll('.auth-tab').forEach(t => t.addEventListener('click', () => tab(t.dataset.tab)));
   $('switchToLogin')?.addEventListener('click', e => { e.preventDefault(); tab('login'); });
   $('menuBtn').onclick = () => { const open = $('mainNav').classList.toggle('open'); $('menuBtn').setAttribute('aria-expanded', String(open)); };
@@ -107,8 +118,12 @@
   });
   setInterval(updateTimer, 1000); window.lucide?.createIcons();
   try {
-    const profile = await AQ.authReady;
-    if (profile && !new URLSearchParams(location.search).has('motivo')) location.replace(destination(profile));
-    if (new URLSearchParams(location.search).get('motivo') === 'senha-recuperada') toast('Senha alterada. Entre com sua nova senha.');
+    const profile = await AQ.authReady, params = new URLSearchParams(location.search);
+    const oauthCode = params.get('code'), oauthError = params.get('error');
+    if (oauthCode || oauthError) history.replaceState(null, '', location.pathname);
+    if (oauthError) toast(AQ.auth.message({ code: oauthError === 'access_denied' ? 'oauth_cancelled' : 'oauth_failed' }));
+    else if (oauthCode) await run(async () => { location.assign(destination(await AQ.auth.completeOAuth(oauthCode))); });
+    else if (profile && !params.has('motivo')) location.replace(destination(profile));
+    if (params.get('motivo') === 'senha-recuperada') toast('Senha alterada. Entre com sua nova senha.');
   } catch(error) { toast(AQ.auth.message(error)); }
 })();
