@@ -527,32 +527,6 @@ html[data-theme="light"] body .btn-primary:hover {
   left: 0;
   right: auto;
 }
-.rail-note {
-  margin-top: auto;
-  border-top: 1px solid var(--border);
-  padding-top: 22px;
-  width: 100%;
-}
-.rail-emblem {
-  font-size: 35px;
-  display: block;
-  color: var(--orange);
-  margin-bottom: 12px;
-}
-.rail-note strong {
-  font-size: 12px;
-}
-.rail-note p {
-  font-size: 12px;
-  line-height: 1.8;
-  color: var(--muted);
-  margin: 8px 0 20px;
-}
-.rail-note small {
-  font-size: 9px;
-  letter-spacing: 1px;
-  color: var(--muted);
-}
 .admin-explorer main {
   width: auto;
   max-width: 1600px;
@@ -615,15 +589,6 @@ html[data-theme="light"] body .btn-primary:hover {
   border-bottom-color: var(--orange);
   background: transparent;
   color: var(--text);
-}
-.tab-number {
-  font-family: ui-monospace, monospace;
-  font-size: 10px;
-  margin-right: 8px;
-  color: var(--muted);
-}
-.admin-explorer .admin-tabs button[aria-selected="true"] .tab-number {
-  color: var(--orange);
 }
 .workspace-filter {
   display: flex;
@@ -849,12 +814,6 @@ html[data-theme="light"] body .btn-primary:hover {
   color: var(--text);
   font: inherit;
   cursor: pointer;
-}
-.region-order {
-  font:
-    10px ui-monospace,
-    monospace;
-  color: var(--muted);
 }
 .region-name {
   font-size: 13px;
@@ -1206,9 +1165,6 @@ html[data-theme="light"] body .btn-primary:hover {
     gap: 15px;
     align-items: center;
     justify-content: space-between;
-  }
-  .admin-explorer .rail-note {
-    display: none;
   }
   .admin-explorer .menu-btn {
     display: flex;
@@ -1886,10 +1842,6 @@ main,
     min-width: 0;
     overflow: visible;
     max-height: none;
-  }
-  .admin-explorer .rail-note {
-    box-sizing: border-box;
-    overflow-wrap: anywhere;
   }
   .admin-explorer #navUserSlot {
     display: block;
@@ -2965,8 +2917,8 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
   margin-left: var(--largura-menu);
 }
 .admin-explorer .admin-tabs {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   overflow: visible;
   padding: 0 0 14px;
@@ -2975,7 +2927,9 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
 .admin-explorer .admin-tabs button {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
+  flex: 1 1 128px;
+  text-align: center;
   gap: 8px;
   min-width: 0;
   min-height: 48px;
@@ -2990,9 +2944,6 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
 .admin-explorer .admin-tabs button[aria-selected="true"] {
   border-color: var(--orange);
   background: var(--card-soft);
-}
-.admin-explorer .admin-tabs .tab-number {
-  flex: none;
 }
 .admin-explorer .signal-strip {
   gap: 20px;
@@ -3010,6 +2961,9 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
   max-width: 100%;
   overflow-wrap: anywhere;
 }
+.admin-explorer .page-head {
+  justify-content: space-between;
+}
 .admin-explorer .page-head,
 .admin-explorer .analysis-heading,
 .admin-explorer .card-head {
@@ -3021,17 +2975,20 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
   :is(.insight-grid, .territory-grid, .analysis-surface, .card, .table-wrap, .workspace-filter) {
   min-width: 0;
 }
+.admin-explorer :is(.insight-grid, .territory-distribution) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (max-width: 760px) {
+  .admin-explorer :is(.insight-grid, .territory-distribution) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .admin-explorer .mini-filters {
   align-items: center;
 }
 .admin-explorer .mini-filters select {
   min-height: 44px;
   max-width: 100%;
-}
-@media (max-width: 1100px) {
-  .admin-explorer .admin-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
 }
 @media (max-width: 1024px) {
   .admin-explorer .page > header {
@@ -3057,9 +3014,6 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
     display: grid;
     place-items: center;
     flex: none;
-  }
-  .admin-explorer .rail-note {
-    display: none;
   }
   .admin-explorer #mainNav {
     display: none;
@@ -3119,12 +3073,6 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
   }
 }
 @media (max-width: 600px) {
-  .admin-explorer .admin-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .admin-explorer .admin-tabs button:last-child {
-    grid-column: 1/-1;
-  }
   .admin-explorer .page-head {
     align-items: stretch;
   }
@@ -3225,5 +3173,17 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
   .admin-explorer .workspace-filter label select {
     flex: 1;
     min-width: 0;
+  }
+}
+
+@media (min-width: 1025px) {
+  .admin-explorer .aq-um-wrap.open .aq-menu {
+    position: fixed;
+    inset: var(--topo-menu-conta, 12px) auto auto calc(var(--largura-menu) - 10px);
+    width: min(440px, calc(100vw - var(--largura-menu) - 16px));
+    max-height: calc(100dvh - 24px);
+    margin: 0;
+    overflow-y: auto;
+    box-shadow: var(--shadow-lg);
   }
 }

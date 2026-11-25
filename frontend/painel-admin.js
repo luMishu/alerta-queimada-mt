@@ -54,17 +54,6 @@ function fmtDate(ts){
          " " + d.toLocaleTimeString("pt-BR", { hour:"2-digit", minute:"2-digit" });
 }
 
-/* ============== STATS ============== */
-function renderStats(){
-  const t = reports.length;
-  const p = reports.filter(r => ["pendente","analise"].includes(r.status)).length;
-  const d = reports.filter(r => r.status === "concluida").length;
-  const u = (citizens.length || 0) + internalUsers.length;
-  document.getElementById("kTotal").textContent = t;
-  document.getElementById("kPending").textContent = p;
-  document.getElementById("kDone").textContent = d;
-  document.getElementById("kUsers").textContent = u;
-}
 
 /* ============== OCORRÊNCIAS ============== */
 let occStatusFilter = "";
@@ -155,7 +144,7 @@ function openOccDetails(protocol){
   `;
   AQ.operations.mountMedia(occModalBody,r,showToast);
   AQ.operations.mountEmails(occModalBody,r);
-  AQ.operations.mountStatus(occModalBody,r,async()=>{await reloadAdmin();closeOccModal();},showToast);
+  AQ.operations.mountStatus(occModalBody,r,async()=>{await atualizarPainel();closeOccModal();},showToast);
   occModalOverlay.classList.add("open" );
   document.body.style.overflow = "hidden";
   lucide.createIcons();
@@ -258,7 +247,7 @@ function findUser(id){
 async function updateUser(id,updates){
   const current=findUser(id);if(!current)throw Error('Usuário não encontrado.');
   await AQ.operations.updateUser(id,{...current,...updates});
-  await reloadAdmin();
+  await atualizarPainel();
 }
 
 /* ============== MODAL EDITAR USUÁRIO ============== */
@@ -370,7 +359,6 @@ function confirmToggleUser(id){
         await updateUser(id, { ativo: false });
 
         showToast("Usuário desativado.");
-        renderStats();
         renderUsers();
       }
     });
@@ -385,7 +373,6 @@ function confirmToggleUser(id){
         await updateUser(id, { ativo: true });
 
         showToast("Usuário reativado.");
-        renderStats();
         renderUsers();
       }
     });
@@ -510,18 +497,6 @@ function waitForMapsAdmin(cb, tries = 0){
 }
 waitForMapsAdmin(() => initHeatMapAdmin());
 
-/* ============== EXPORT CSV ============== */
-/* Escapa uma célula de CSV: aspas duplicadas, campo entre aspas e
-   prefixo ' em valores que começam com = + - @ (evita fórmula sendo
-   executada ao abrir no Excel). */
-function csvCell(valor){
-  let v = (valor === null || valor === undefined) ? "" : String(valor);
-  if(/^[=+\-@\t\r]/.test(v)) v = "'" + v;
-  return '"' + v.replace(/"/g, '""') + '"';
-}
-
-/* A exportação é configurada na janela compartilhada de relatorios.js. */
-
 /* ============== ESC ============== */
 document.addEventListener("keydown", (e) => {
   if(e.key === "Escape"){
@@ -532,11 +507,11 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ============== INIT ============== */
-const refreshButton = document.getElementById('gestaoRefresh');
-const renderOverview = AQ.mountAdminOverview(reloadAdmin);
-let loadingAdmin=false;
-async function reloadAdmin(){
-  if(loadingAdmin)return;loadingAdmin=true;refreshButton.disabled=true;
+const botaoAtualizar = document.getElementById('gestaoRefresh');
+const renderizarVisaoGeral = AQ.mountAdminOverview(atualizarPainel);
+let carregandoPainel=false;
+async function atualizarPainel(){
+  if(carregandoPainel)return;carregandoPainel=true;botaoAtualizar.disabled=true;
   try {
     const [occurrences, accounts, audit] = await Promise.allSettled([
       AQ.operations.list(), AQ.operations.users(), AQ.operations.logs()
@@ -545,22 +520,22 @@ async function reloadAdmin(){
     if (accounts.status === 'fulfilled') {
       citizens = accounts.value.filter(user => user.perfil === 'cidadao');
       internalUsers = accounts.value.filter(user => user.perfil !== 'cidadao');
-      renderOverview(accounts.value, audit.status === 'fulfilled' ? audit.value : logs);
+      renderizarVisaoGeral(accounts.value, audit.status === 'fulfilled' ? audit.value : logs);
       document.getElementById('gestaoTerritoryError').textContent = '';
       renderUsers();
     } else {
       document.getElementById('gestaoTerritoryError').textContent = 'Não foi possível carregar os municípios dos cadastros. Atualize os dados e tente novamente.';
     }
     if (audit.status === 'fulfilled') logs = audit.value;
-    renderStats();renderOcc();renderLogs();updateHeatMapAdmin();
-    const failed = [occurrences, accounts, audit].find(result => result.status === 'rejected');
-    if (failed) showToast(failed.reason.message);
+    renderOcc();renderLogs();updateHeatMapAdmin();
+    const falha = [occurrences, accounts, audit].find(resultado => resultado.status === 'rejected');
+    if (falha) showToast(falha.reason.message);
   } finally {
-    loadingAdmin=false;refreshButton.disabled=false;
+    carregandoPainel=false;botaoAtualizar.disabled=false;
   }
 }
 const tabs = [...document.querySelectorAll('[data-admin-tab]')];
-function selectTab(selected) {
+function selecionarAba(selected) {
   for (const tab of tabs) {
     const active = tab === selected;
     tab.setAttribute('aria-selected', String(active));
@@ -575,31 +550,31 @@ function selectTab(selected) {
   }
 }
 for (const [index, tab] of tabs.entries()) {
-  tab.onclick = () => selectTab(tab);
+  tab.onclick = () => selecionarAba(tab);
   tab.onkeydown = event => {
     const keys = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 };
     if (!Object.hasOwn(keys, event.key)) return;
     event.preventDefault();
     const next = tabs[(keys[event.key] + tabs.length) % tabs.length];
-    selectTab(next);
+    selecionarAba(next);
     next.focus();
   };
 }
-function revealSection() {
+function abrirSecao() {
   const section = { '#ocorrencias': 'operacao', '#usuarios': 'usuarios', '#logs': 'auditoria', '#territorio': 'territorio', '#conteudo-territorio': 'territorio' }[location.hash];
   const tab = tabs.find(item => item.dataset.adminTab === section);
-  if (tab) selectTab(tab);
+  if (tab) selecionarAba(tab);
 }
 document.querySelectorAll('#mainNav a[href^="#"]').forEach(link => {
   link.addEventListener('click', () => {
     const target = document.getElementById(link.hash.slice(1));
     const tab = tabs.find(item => item.getAttribute('aria-controls') === target?.closest('[role="tabpanel"]')?.id);
-    if (tab) selectTab(tab);
+    if (tab) selecionarAba(tab);
   });
 });
-window.addEventListener('hashchange', revealSection);
-revealSection();
-await reloadAdmin();
-setInterval(()=>{if(!document.hidden)reloadAdmin();},60000);
+window.addEventListener('hashchange', abrirSecao);
+abrirSecao();
+await atualizarPainel();
+setInterval(()=>{if(!document.hidden)atualizarPainel();},60000);
 
 })();

@@ -48,13 +48,12 @@
             Alerta
             <span>Queimada</span>
           </span>
-          <span class="brand-tag">Admin</span>
         </a>
         <nav id="mainNav">
           <a href="painel-admin.html" class="active">Visão geral</a>
           <a href="#ocorrencias">Ocorrências</a>
           <a href="#usuarios">Usuários</a>
-          <a href="#logs">Logs</a>
+          <a href="#logs">Auditoria</a>
           <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
             <i data-lucide="moon"></i>
           </button>
@@ -63,58 +62,17 @@
         <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false">
           <i data-lucide="menu"></i>
         </button>
-        <div class="rail-note">
-          <span class="rail-emblem" aria-hidden="true"><svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 17 17 7M7 7h10v10"></path></svg></span>
-          <strong>Alerta Queimada</strong>
-          <p>
-            Gestão de acesso
-            <br>
-            e participação
-          </p>
-          <small>MATO GROSSO / BRASIL</small>
-        </div>
       </header>
 
       <main>
         <div class="page-head">
           <div>
-            <p class="page-label">CONTROLE DA PLATAFORMA</p>
-            <h1 class="page-title">Painel administrativo</h1>
+                <h1 class="page-title">Painel administrativo</h1>
             <p class="page-subtitle">Cadastros, presença territorial e atividade do sistema.</p>
           </div>
           <button class="btn btn-outline" id="exportBtn">Exportar relatório</button>
         </div>
 
-        <div class="stats" hidden="">
-          <div class="stat-card">
-            <div class="stat-head">
-              <span class="stat-icon"><i data-lucide="inbox"></i></span>
-            </div>
-            <span class="stat-label">Total de denúncias</span>
-            <span class="stat-value" id="kTotal">0</span>
-          </div>
-          <div class="stat-card">
-            <div class="stat-head">
-              <span class="stat-icon yellow"><i data-lucide="clock"></i></span>
-            </div>
-            <span class="stat-label">Pendentes + em análise</span>
-            <span class="stat-value" id="kPending">0</span>
-          </div>
-          <div class="stat-card">
-            <div class="stat-head">
-              <span class="stat-icon green"><i data-lucide="check-circle-2"></i></span>
-            </div>
-            <span class="stat-label">Concluídas</span>
-            <span class="stat-value" id="kDone">0</span>
-          </div>
-          <div class="stat-card">
-            <div class="stat-head">
-              <span class="stat-icon purple"><i data-lucide="users"></i></span>
-            </div>
-            <span class="stat-label">Usuários cadastrados</span>
-            <span class="stat-value" id="kUsers">0</span>
-          </div>
-        </div>
         <div class="admin-tabs" role="tablist" aria-label="Seções do painel">
           <button id="aba-geral" type="button" data-admin-tab="geral" role="tab" aria-controls="conteudo-geral" aria-selected="true" tabindex="0">Visão geral</button>
           <button id="aba-usuarios" type="button" data-admin-tab="usuarios" role="tab" aria-controls="conteudo-usuarios" aria-selected="false" tabindex="-1">
@@ -145,7 +103,7 @@
           <div class="workspace-filter">
             <p>
               <span class="live-mark"></span>
-              BASE LOCAL DO PROTÓTIPO
+              DADOS DOS CADASTROS
               <span id="gestaoUpdated"></span>
             </p>
             <label>
@@ -211,7 +169,6 @@
                 <span>desativadas</span>
               </div>
               <div class="state-track" aria-hidden="true"><i id="gestaoActiveBar"></i></div>
-              <p class="analysis-note" id="gestaoMissing"></p>
               <button type="button" class="text-action" id="gestaoManage">
                 Gerenciar usuários →
               </button>
@@ -374,7 +331,7 @@
                     <th scope="col">Protocolo</th>
                     <th scope="col">Município</th>
                     <th scope="col">Tipo</th>
-                    <th scope="col">Status</th>
+                    <th scope="col">Situação</th>
                     <th scope="col">Data</th>
                     <th scope="col" style="text-align: right">Ações</th>
                   </tr>

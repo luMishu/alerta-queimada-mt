@@ -1,5 +1,5 @@
 {
-  "name": "fire-force",
+  "name": "alerta-queimada",
   "private": true,
   "scripts": {
     "supabase:start": "supabase start",

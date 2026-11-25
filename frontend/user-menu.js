@@ -110,7 +110,7 @@
   .aq-menu-head .aq-av{width:42px;height:42px;font-size:15px}
   .aq-mh-txt{min-width:0}
   .aq-mh-name{font-weight:800;font-size:14px;line-height:1.35;color:var(--text,#222);overflow-wrap:anywhere}
-  .aq-mh-mail{font-size:12px;line-height:1.4;margin-top:3px;color:var(--muted,#888);overflow-wrap:anywhere}
+  .aq-mh-mail{font-size:12px;line-height:1.4;margin-top:3px;color:var(--muted,#888);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .aq-role{
     display:inline-block;margin-top:5px;font-size:10.5px;font-weight:800;
     letter-spacing:.4px;text-transform:uppercase;padding:3px 6px;border-radius:999px;max-width:100%;overflow-wrap:anywhere;line-height:1.35;
@@ -833,9 +833,19 @@
             <a class="aq-item" href="denuncia.html">${I.plus} <span class="aq-item-label">Nova denúncia</span></a>`;
   }
 
+  function posicionarMenuDaConta() {
+    if (!wrap?.classList.contains("open") || !document.body.classList.contains("admin-explorer") ||
+        !window.matchMedia("(min-width: 1025px)").matches) return;
+    const botao = wrap.querySelector("#aqAvatarBtn");
+    const menu = wrap.querySelector(".aq-menu");
+    const topo = Math.min(botao.getBoundingClientRect().top, window.innerHeight - menu.offsetHeight - 12);
+    menu.style.setProperty("--topo-menu-conta", Math.max(12, topo) + "px");
+  }
+
   function setMenuOpen(open) {
     if (!wrap) return;
     wrap.classList.toggle("open", open);
+    if (open) posicionarMenuDaConta();
     wrap.querySelector("#aqAvatarBtn")?.setAttribute("aria-expanded", String(open));
   }
 
@@ -857,7 +867,7 @@
           ${AQ.renderAvatar(u, 42, 15, info.cor)}
           <div class="aq-mh-txt">
             <div class="aq-mh-name">${esc(u.nome || "Conta")}</div>
-            <div class="aq-mh-mail">${esc(u.email || "")}</div>
+            <div class="aq-mh-mail" title="${esc(u.email || "")}">${esc(u.email || "")}</div>
             <span class="aq-role" style="background:var(--orange-soft,#fdece1);color:${info.cor}">${info.label}</span>
           </div>
         </div>
@@ -947,6 +957,8 @@
     renderButton();
 
     /* Fecha ao clicar fora / ESC */
+    window.addEventListener("resize", posicionarMenuDaConta);
+    document.addEventListener("scroll", posicionarMenuDaConta, { capture: true, passive: true });
     document.addEventListener("click", function (e) {
       if (wrap && !wrap.contains(e.target)) setMenuOpen(false);
     });
