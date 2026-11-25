@@ -3187,3 +3187,24 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
     box-shadow: var(--shadow-lg);
   }
 }
+
+/* O painel conserva a barra lateral e centraliza as abas e seus painéis no mesmo eixo. */
+@media (min-width: 1025px) {
+  .admin-explorer main {
+    width: min(1320px, calc(100% - 2 * var(--largura-menu) - 32px));
+    margin-inline: auto;
+    padding-inline: 0;
+  }
+  .admin-explorer .page > footer {
+    margin-inline: var(--largura-menu);
+  }
+}
+.admin-explorer #conteudo-operacao > .section-explainer {
+  text-align: center;
+}
+
+@media (min-width: 1025px) and (max-width: 1200px) {
+  .admin-explorer :is(.insight-grid, .territory-distribution) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

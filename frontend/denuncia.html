@@ -90,7 +90,7 @@
         <div class="required-legend">
           <span class="star">*</span>
           <span>
-            Informe tipo, descrição, risco e localização. Os campos com
+            Informe tipo, relato, risco, localização e tamanho do fogo. Os campos com
             <strong>*</strong>
             são obrigatórios. Os demais são opcionais.
           </span>
@@ -371,31 +371,30 @@
             <div>
               <section class="form-section">
                 <h2 class="form-section-title" data-step="5">
-                  Mais informações sobre o fogo
-                  <span class="badge-opt">opcional</span>
+                  Tamanho e situação do fogo
                 </h2>
-                <p class="section-label">
-                  Gravidade estimada
-                  <span class="opt">(opcional)</span>
+                <p class="section-label" id="severityLabel">
+                  Tamanho estimado do fogo <span class="req">*</span>
                 </p>
-                <div class="chips" id="severityChips">
-                  <button type="button" class="chip chip-sm" data-value="pequeno">
+                <div class="chips" id="severityChips" role="group" aria-labelledby="severityLabel" aria-describedby="severityError">
+                  <button type="button" class="chip chip-sm" aria-pressed="false" data-value="pequeno">
                     <i data-lucide="circle"></i>
                     Pequeno
                   </button>
-                  <button type="button" class="chip chip-sm" data-value="medio">
+                  <button type="button" class="chip chip-sm" aria-pressed="false" data-value="medio">
                     <i data-lucide="circle-dot"></i>
                     Médio
                   </button>
-                  <button type="button" class="chip chip-sm" data-value="grande">
+                  <button type="button" class="chip chip-sm" aria-pressed="false" data-value="grande">
                     <i data-lucide="flame"></i>
                     Grande
                   </button>
-                  <button type="button" class="chip chip-sm" data-value="muito-grande">
+                  <button type="button" class="chip chip-sm" aria-pressed="false" data-value="muito-grande">
                     <i data-lucide="flame-kindling"></i>
                     Muito grande
                   </button>
                 </div>
+                <p class="group-error" id="severityError" role="alert">Selecione o tamanho estimado do fogo.</p>
 
                 <p class="section-label">
                   Situação atual

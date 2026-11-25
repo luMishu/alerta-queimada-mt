@@ -111,7 +111,7 @@ function openOccDetails(protocol){
   occModalBody.innerHTML = `
     <div class="info-grid">
       <div class="info-item"><div class="label">Status</div><div class="value"><span class="badge ${st.cls}"><i data-lucide="${st.icon}"></i>${st.label}</span></div></div>
-      <div class="info-item"><div class="label">Gravidade</div><div class="value">${AQ.esc(SEV_LABEL[r.gravidade]) || "—"}</div></div>
+      <div class="info-item"><div class="label">Tamanho do fogo</div><div class="value">${AQ.esc(SEV_LABEL[r.gravidade]) || "—"}</div></div>
       <div class="info-item"><div class="label">Tipo</div><div class="value">${AQ.esc(TYPE_LABEL[r.tipo]) || "—"}</div></div>
       <div class="info-item"><div class="label">Registrada em</div><div class="value">${fmtDate(r.criadaEm)}</div></div>
       <div class="info-item" style="grid-column:1/-1">

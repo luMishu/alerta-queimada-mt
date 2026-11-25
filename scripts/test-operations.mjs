@@ -101,7 +101,7 @@ for(const page of ['painel-admin','painel-bombeiro']){
   }
   const beforeExport=test.listCalls;el('reportDownload').click();el('reportDownload').click();await flush();
   assert.equal(downloads,1);assert.equal(test.listCalls,beforeExport+1);
-  const csv=await blob.text();assert.match(csv,/QMD-2026-B{32}/);
+  const csv=await blob.text();assert.match(csv,/Tamanho do fogo/);assert.match(csv,/QMD-2026-B{32}/);
   if(page==='painel-admin')assert.match(csv,/contato privado/);else assert.doesNotMatch(csv,/contato privado|citizen@example.invalid|Contato informado|E-mail do denunciante/);
   el('reportPdf').click();await flush();
   assert.match(pdf,/^%PDF-/);

@@ -27,7 +27,7 @@ export function validateReport(raw, hasAudio = false){
   }
   return {descricao,endereco,
     tipo:choice(raw.tipo,['queimada','fumaca','fogo-controlado'],'o tipo de ocorrência'),
-    gravidade:choice(raw.gravidade,['pequeno','medio','grande','muito-grande'],'a gravidade'),
+    gravidade:choice(raw.gravidade,['pequeno','medio','grande','muito-grande'],'o tamanho estimado do fogo'),
     situacao:choice(raw.situacao,['ativo','controlado','extinto','nao-sei'],'a situação'),
     riscoAVidaResposta:choice(raw.riscoAVidaResposta,['sim','nao','nao-sei'],'o risco à vida'),
     equipeNoLocal:choice(raw.equipeNoLocal,['sim','nao','nao-sei'],'se há equipe no local'),

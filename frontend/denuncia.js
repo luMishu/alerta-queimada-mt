@@ -93,18 +93,24 @@ const reportUf = document.getElementById("reportUf");
 AQ.prefillCidades?.(reportUf, city);
 
 /* SELEÇÕES */
-function setupSingleChips(containerId){
+function setupSingleChips(containerId, errorId){
   const container = document.getElementById(containerId);
   if(!container) return;
   container.querySelectorAll(".chip").forEach(chip => {
     chip.addEventListener("click", () => {
-      container.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
-      chip.classList.add("active");
+      container.querySelectorAll(".chip").forEach(option => {
+        option.classList.toggle("active", option === chip);
+        if (errorId) option.setAttribute("aria-pressed", String(option === chip));
+      });
+      if (errorId) {
+        container.classList.remove("error");
+        document.getElementById(errorId).classList.remove("show");
+      }
     });
   });
 }
 setupSingleChips("typeChips");
-setupSingleChips("severityChips");
+setupSingleChips("severityChips", "severityError");
 
 function setupRadioGroup(groupId, onChange){
   const group = document.getElementById(groupId);
@@ -555,7 +561,8 @@ function validateForm(){
   }
   [
     { grupo:"typeChips", erro:"typeError", selector:".chip.active" },
-    { grupo:"riskGroup", erro:"riskError", selector:".radio-pill.active" }
+    { grupo:"riskGroup", erro:"riskError", selector:".radio-pill.active" },
+    { grupo:"severityChips", erro:"severityError", selector:".chip.active" }
   ].forEach(({grupo, erro, selector}) => {
     const group = document.getElementById(grupo), msg = document.getElementById(erro);
     const missing = !group.querySelector(selector);
@@ -563,7 +570,6 @@ function validateForm(){
     if(missing) errors.push(group);
   });
   if(!validarArquivos().ok) errors.push(document.getElementById("mediaError"));
-  if(!document.querySelector('#severityChips .chip.active')){showToast('Selecione a gravidade estimada.');errors.push(document.getElementById('severityChips'));}
   return { ok: errors.length === 0, errors };
 }
 
@@ -645,7 +651,9 @@ function restaurarRascunho(){
       }
     };
     setActive("typeChips", draft.tipo);
-    setActive("severityChips", draft.gravidade);
+    document.getElementById("severityChips").querySelectorAll(".chip").forEach(chip => {
+      if (chip.dataset.value === draft.gravidade) chip.click();
+    });
     setActive("situationGroup", draft.situacao);
     setActive("teamGroup", draft.equipe);
     setActive("linkGroup", draft.link);
@@ -835,7 +843,12 @@ cancelBtn.addEventListener("click", () => {
   if(map){ map.setCenter(MT_CENTER); map.setZoom(MT_ZOOM); }
 
   document.querySelectorAll("#typeChips .chip").forEach(c => c.classList.remove("active"));
-  document.querySelectorAll("#severityChips .chip").forEach(c => c.classList.remove("active"));
+  document.querySelectorAll("#severityChips .chip").forEach(chip => {
+    chip.classList.remove("active");
+    chip.setAttribute("aria-pressed", "false");
+  });
+  document.getElementById("severityChips").classList.remove("error");
+  document.getElementById("severityError").classList.remove("show");
   document.querySelectorAll("#situationGroup .radio-pill").forEach(p => p.classList.toggle("active", p.dataset.value === "nao-sei"));
   document.querySelectorAll("#teamGroup .radio-pill").forEach((p, i) => p.classList.toggle("active", i === 2));
   document.querySelectorAll("#riskGroup .radio-pill").forEach(p => p.classList.remove("active"));
