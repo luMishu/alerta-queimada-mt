@@ -138,7 +138,7 @@ Nenhuma chave de serviço deve ir ao frontend.
   novos envios do frontend atual mesmo quando a função de envio anterior
   guarda somente a chave derivada. Exige as migrations anteriores da branch.
   Envios antigos sem comprovante compatível continuam anônimos.
-- A confirmação de recebimento, as atualizações e as mensagens da equipe usam a função
+- A confirmação de recebimento e as mudanças de situação usam a função
   `status-emails` e a fila já existente. Em homologação, confirme o executor,
   `RESEND_API_KEY`, `STATUS_EMAIL_FROM` e `REPORT_PUBLIC_URL`. A preferência de
   recebimento fica em **Minhas denúncias**.

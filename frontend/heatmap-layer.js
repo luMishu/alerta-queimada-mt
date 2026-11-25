@@ -46,7 +46,10 @@ window.AQHeatmapLayer = function(options = {}) {
       this.canvas.height = Math.ceil(height);
       const ctx = this.canvas.getContext('2d');
       if (!ctx) return;
-      const radius = this.radius;
+      const zoom = map.getZoom();
+      const radius = Number.isFinite(zoom)
+        ? Math.max(8, Math.min(this.radius, this.radius * 2 ** ((zoom - 10) / 5)))
+        : this.radius;
       const maxWeight = Math.max(1, ...this.points.map(p => Number(p.weight) || 1));
       for (const point of this.points) {
         const pixel = projection.fromLatLngToDivPixel(point.location);

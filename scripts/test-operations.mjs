@@ -16,12 +16,6 @@ async function setup(page,role='admin',initialListError=null){
       if(name==='listar_ocorrencias'){listCalls++;return listError?{error:listError}:{data:[report]};}
       if(name==='listar_usuarios_painel')return{data:users};
       if(name==='listar_avisos_email')return{data:[]};
-      if(name==='enfileirar_mensagem_denuncia'){
-        assert.equal(args.p_denuncia,report.id);
-        assert.equal(args.p_mensagem,'A equipe vai verificar a área.');
-        assert.match(args.p_envio,/^[a-f0-9-]{36}$/);
-        return {data:true};
-      }
       if(name==='atualizar_status_ocorrencia'){statusCalls++;if(error)return{error};assert.equal(args.p_versao,report.versao);report={...report,status:args.p_status,versao:report.versao+1};return{};}
       if(name==='editar_usuario_painel'){userCalls++;const u=users.find(u=>u.id===args.p_id);u.nome=args.p_nome;u.papel=args.p_papel;u.ativo=args.p_ativo;return{};}
       throw Error(name);
@@ -70,11 +64,7 @@ for(const page of ['painel-admin','painel-bombeiro']){
     assert.equal(w.document.getElementById('tableWrap').style.display,'block');
   }
   const details=w.document.querySelector(page==='painel-admin'?'[data-action="view-occ"]':'[data-action="open"]');assert.ok(details,page+': '+w.document.getElementById('toast').textContent);details.click();
-  const emailForm=w.document.querySelector('.email-message-form');
-  emailForm.querySelector('textarea').value='A equipe vai verificar a área.';
-  emailForm.dispatchEvent(new w.Event('submit',{cancelable:true}));
-  await flush();
-  assert.match(emailForm.querySelector('[role="status"]').textContent,/fila de e-mail/);
+  assert.equal(w.document.querySelector('.email-message-form'),null);
   const form=w.document.querySelector('.status-update-form');assert.ok(form);
   form.querySelector('select').value='analise';form.querySelector('textarea').value='Equipe verificando o local.';
   form.dispatchEvent(new w.Event('submit',{cancelable:true}));form.dispatchEvent(new w.Event('submit',{cancelable:true}));await flush();assert.equal(test.statusCalls,1);
@@ -154,3 +144,43 @@ assert.deepEqual(mapThemes[2],mapThemes[0]);
 assert.deepEqual(layerThemes,['light','dark','light']);
 themeDom.window.close();
 console.log('PASS: a camada de calor e o mapa acompanham o tema em tempo real.');
+
+const mapDom=new JSDOM('<div id="map"></div>',{runScripts:'outside-only'});
+const mapWindow=mapDom.window;
+const mapNode=mapWindow.document.getElementById('map');
+mapNode.getBoundingClientRect=()=>({width:600,height:400});
+let zoom=4;
+const radii=[];
+mapWindow.HTMLCanvasElement.prototype.getContext=()=>({
+  createRadialGradient(_x,_y,_r,_cx,_cy,radius){
+    radii.push(radius);
+    return {addColorStop(){}};
+  },
+  fillRect(){},
+  getImageData:()=>({data:new Uint8ClampedArray(0)}),
+  putImageData(){},
+});
+mapWindow.google={maps:{OverlayView:class{
+  setMap(map){this.map=map;}
+  getMap(){return this.map;}
+  getPanes(){return {overlayLayer:mapNode};}
+  getProjection(){return {fromLatLngToDivPixel:()=>({x:300,y:200})};}
+}}};
+mapWindow.eval(source('heatmap-layer.js'));
+const map={
+  getDiv:()=>mapNode,
+  getCenter:()=>({lat:-13,lng:-55}),
+  getZoom:()=>zoom,
+};
+const heatmap=new mapWindow.AQHeatmapLayer({map,radius:34});
+heatmap.onAdd();
+heatmap.setData([{location:{lat:-13,lng:-55},weight:1}]);
+zoom=6;heatmap.draw();
+zoom=10;heatmap.draw();
+zoom=17;heatmap.draw();
+assert.ok(radii[0]>=12 && radii[0]<=17);
+assert.ok(radii[1]>radii[0] && radii[1]<24);
+assert.deepEqual(radii.slice(2),[34,34]);
+heatmap.onRemove();
+mapDom.window.close();
+console.log('PASS: os focos encolhem nas vistas Brasil e Mato Grosso e mantêm o tamanho máximo ao aproximar.');

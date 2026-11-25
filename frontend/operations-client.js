@@ -59,12 +59,10 @@
     mountEmails(container,record){
       if(AQ.auth.current?.perfil!=='admin')return;
       const section=document.createElement('section'),heading=document.createElement('h4'),body=document.createElement('p'),button=document.createElement('button');
-      heading.textContent='Avisos por e-mail';button.type='button';button.className='btn btn-outline btn-sm';button.textContent='Atualizar envios';section.append(heading,body,button);container.appendChild(section);
+      heading.textContent='Avisos por e-mail';button.type='button';button.className='btn btn-outline btn-sm';button.textContent='Consultar avisos';section.append(heading,body,button);container.appendChild(section);
       const labels={pendente:'Na fila',processando:'Processando',enviado:'Enviado ao provedor',cancelado:'Cancelado pela preferência ou conta',falhou:'Falha no envio'};
       async function refresh(){button.disabled=true;body.textContent='Consultando envios...';try{const jobs=await AQ.operations.emails(record.id);body.textContent=jobs.length?jobs.map(j=>`${labels[j.estado]||j.estado} · ${j.tipo==='protocolo'?'Protocolo':j.tipo==='status'?'Atualização':'Aviso'} · ${new Date(j.criado_em).toLocaleString('pt-BR')}${j.erro?' · Confira o provedor e a configuração de envio.':''}`).join('\n'):'Nenhum aviso registrado. O protocolo e as mudanças de status são enviados às contas com avisos ativados.';}catch(e){body.textContent=e.message;}finally{button.disabled=false;}}
       body.style.whiteSpace='pre-line';
-      section.addEventListener('aq-email-queued', refresh);
-      section.dataset.emailQueue = '';
       button.onclick=refresh;refresh();
     },
     async updateStatus(record,status,note){
@@ -75,46 +73,6 @@
     async updateUser(id,updates){
       await requireRole(true);await rpc('editar_usuario_painel',{p_id:id,p_nome:updates.nome,p_papel:dbRoles[updates.perfil],p_ativo:updates.ativo});
       if(id===AQ.auth.current?.id)await AQ.auth.refresh();
-    },
-    mountMessage(container,record,notify){
-      const form=document.createElement('form');
-      form.className='status-update-form email-message-form';
-      const heading=document.createElement('h4');
-      heading.textContent='Enviar mensagem por e-mail';
-      const label=document.createElement('label');
-      label.textContent='Mensagem ao cidadão';
-      const input=document.createElement('textarea');
-      input.required=true;input.maxLength=1000;input.rows=3;
-      label.append(input);
-      const help=document.createElement('p');
-      help.textContent='A mensagem entra no histórico e na fila de e-mail se a conta vinculada aceitar avisos.';
-      const status=document.createElement('p');
-      status.setAttribute('role','status');
-      const button=document.createElement('button');
-      button.type='submit';button.className='btn btn-outline';button.textContent='Enviar mensagem';
-      form.append(heading,label,help,button,status);
-      container.append(form);
-      let key,last,sending=false;
-      form.onsubmit=async event=>{
-        event.preventDefault();
-        if(sending)return;
-        const message=input.value.trim();
-        if(!message){status.textContent='Escreva a mensagem antes de enviar.';input.focus();return;}
-        if(message!==last){key=crypto.randomUUID();last=message;}
-        sending=true;
-        button.disabled=input.disabled=true;
-        status.textContent='Enfileirando mensagem…';
-        try{
-          await requireRole();
-          const queued=await rpc('enfileirar_mensagem_denuncia',{p_denuncia:record.id,p_envio:key,p_mensagem:message});
-          if(!queued){status.textContent='A denúncia precisa estar vinculada a uma conta com avisos por e-mail ativados.';return;}
-          status.textContent='Mensagem colocada na fila de e-mail.';
-          notify(status.textContent);
-          container.querySelector('[data-email-queue]')?.dispatchEvent(new Event('aq-email-queued'));
-          input.value='';last=undefined;
-        }catch(error){status.textContent=error.message;}
-        finally{sending=false;button.disabled=input.disabled=false;}
-      };
     },
     mountMedia(container,record,notify){
       AQ.reports.mountMedia(container,record.arquivos,notify);

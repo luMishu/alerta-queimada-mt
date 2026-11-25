@@ -12,7 +12,7 @@ const admin={rpc:async(name,args)=>{
 }};
 const transport=async(url,args)=>{
   sends++;assert.equal(url,'https://api.resend.com/emails');assert.equal(args.headers['Idempotency-Key'],'status-denuncia/job-id');
-  const data=JSON.parse(args.body);assert.deepEqual(data.to,[job.destinatario]);assert.equal(data.text.includes(job.protocolo),false);assert.equal(data.html.includes('Equipe a caminho.'),true);assert.match(data.text,/Observação da equipe: Equipe a caminho\./);
+  const data=JSON.parse(args.body);assert.deepEqual(data.to,[job.destinatario]);assert.equal(data.text.includes(job.protocolo),true);assert.equal(data.html.includes('Equipe a caminho.'),true);assert.match(data.text,/Observação da equipe: Equipe a caminho\./);
   if(networkError)throw Error('network');
   return new Response(JSON.stringify(status===200?{id:'provider-id'}:{message:'provider error'}),{status});
 };
@@ -34,11 +34,11 @@ for(const empty of [undefined,null,'','   ',42])assert.doesNotMatch(emailPayload
 console.log('PASS: executor exige chave própria, não envia sem configuração, usa idempotência, leva a observação (escapada) no aviso de status e trata falhas do provedor sem expor notas ou credenciais.');
 
 const receipt=emailPayload({...job,tipo:'protocolo',status:'recebida',observacao:'PRIVATE-OBSERVATION'},'Teste <onboarding@resend.dev>');
-assert.match(receipt.subject,/Denúncia registrada/);assert.match(receipt.html,/Denúncia registrada com sucesso/);
-assert.match(receipt.text,/Status inicial: Recebida/);assert.ok(!receipt.text.includes(job.protocolo));
+assert.match(receipt.subject,/Protocolo da sua denúncia/);assert.match(receipt.html,/Denúncia registrada com sucesso/);
+assert.match(receipt.text,/Status inicial: Recebida/);assert.ok(receipt.text.includes(job.protocolo));
 assert.equal(receipt.html.includes('PRIVATE-OBSERVATION'),false);assert.equal(receipt.html.includes('localhost'),false);
 assert.match(emailPayload(job,'Teste').subject,/Sua denúncia está em análise/);
 // URL pública mal configurada não derruba o aviso: sai sem link; só https vira link.
 for(const bad of ['fireforcemt.com.br','http://fireforcemt.com.br','nao é url'])assert.doesNotMatch(emailPayload(job,'Teste',bad).html,/Acompanhar denúncia/);
 assert.match(emailPayload(job,'Teste','https://fireforcemt.com.br/qualquer?x=1#y').html,/href="https:\/\/fireforcemt\.com\.br\/minhas-denuncias\.html"/);
-console.log('PASS: confirmação contém apenas a situação inicial e o acesso pela conta, sem dados livres; avisos anteriores preservados.');
+console.log('PASS: confirmação inicial contém protocolo e status inicial, sem dados livres; avisos anteriores preservados.');

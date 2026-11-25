@@ -99,7 +99,7 @@
                   <input id="citizenEmailNotice" type="checkbox" :checked="emailEnabled"
                     :disabled="savingEmail" @change="saveEmailPreference" aria-describedby="citizenEmailHelp" />
                 </p>
-                <small id="citizenEmailHelp">Receba confirmações, mensagens da equipe e mudanças de situação.</small>
+                <small id="citizenEmailHelp">Receba a confirmação e os avisos quando a situação da denúncia mudar.</small>
                 <small aria-live="polite">{{ emailFeedback }}</small>
                 <button type="button" data-open-claim class="text-action" hidden>Vincular denúncia deste navegador</button>
               </div>

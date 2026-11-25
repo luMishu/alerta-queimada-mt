@@ -270,20 +270,9 @@ assert.deepEqual(claimNotices,[{usuario_id:other,tipo:'protocolo',status_novo:'r
 await act(aid,asid,'administrador');
 assert.equal((await db.query('select public.listar_avisos_email($1) as r',[anonymousId])).rows[0].r[0].tipo,'protocolo');
 await db.exec('reset role');
-const messageId='aaaaaaaa-1234-4aaa-8aaa-aaaaaaaaaaaa';
-const queueMessage=(denuncia,envio)=>db.query('select public.enfileirar_mensagem_denuncia($1,$2,$3) ok',[denuncia,envio,'A equipe irá verificar a área.']).then(r=>r.rows[0].ok);
-await act(other,otherSid,'cidadao');
-await assert.rejects(queueMessage(anonymousId,messageId),/Acesso restrito/);
-await act(oid,osid,'operador');
-assert.equal(await queueMessage(anonymousId,messageId),true);
-assert.equal(await queueMessage(anonymousId,messageId),true);
-await assert.rejects(queueMessage(anonymousId,'bbbbbbbb-1234-4bbb-8bbb-bbbbbbbbbbbb'),/últimos 5 minutos/);
-await act(aid,asid,'administrador');
-assert.equal(await queueMessage(reportId,'cccccccc-1234-4ccc-8ccc-cccccccccccc'),true);
-await db.exec('reset role');
-assert.equal((await db.query('select count(*)::int n from private.avisos_status_email where historico_id=$1',[messageId])).rows[0].n,1);
-assert.equal((await db.query('select observacao from public.historico_status where id=$1',[messageId])).rows[0].observacao,'A equipe irá verificar a área.');
-console.log('PASS: envio manual por bombeiro e administrador, idempotência, intervalo e bloqueio de cidadão.');
+assert.equal((await db.query(
+  "select to_regprocedure('public.enfileirar_mensagem_denuncia(uuid,uuid,text)') is null as removida"
+)).rows[0].removida,true);
 // O envio antigo guarda a chave derivada sem receber o segredo.
 const legacySecret='b'.repeat(64);
 const legacyId='bbbbbbbb-2345-4bbb-8bbb-bbbbbbbbbbbb';
