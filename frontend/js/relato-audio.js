@@ -15,6 +15,8 @@
     opening = false,
     versao = 0,
     previewURL = null;
+  const formatos = { "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a" };
+  const tipoAudio = (type) => type.split(";")[0].trim().toLowerCase();
   function db() {
     return new Promise((resolve, reject) => {
       if (!window.indexedDB) {
@@ -77,9 +79,9 @@
     $("audioPlayer").hidden = !blob;
     $("audioDelete").hidden = !blob;
     $("audioDownload").hidden = !blob;
-    $("description").required = !blob;
+    if (blob) $("description").closest(".field").classList.remove("error");
     $("descriptionHint").textContent = blob
-      ? "Áudio pronto: você não precisa escrever. O texto abaixo é apenas um complemento."
+      ? "Áudio pronto. Para enviar por escrito, exclua a gravação."
       : "Escreva o relato ou grave um áudio. Uma das duas opções é suficiente.";
     if (blob) {
       if (previewURL) URL.revokeObjectURL(previewURL);
@@ -87,8 +89,7 @@
       $("audioPlayer").src = previewURL;
       $("audioDownload").href = previewURL;
       $("audioDownload").download =
-        "relato." +
-        (blob.type.includes("ogg") ? "ogg" : blob.type.includes("mp4") ? "m4a" : "webm");
+        "relato." + formatos[tipoAudio(blob.type)];
     } else {
       $("audioPlayer").pause();
       $("audioPlayer").removeAttribute("src");
@@ -114,8 +115,8 @@
     has: () => !!blob,
     isRecording: () => ativoLocal || opening,
     clear: limpar,
-    file: () => blob && new File([blob], "relato", {
-      type: blob.type.split(";")[0], lastModified: savedAt,
+    file: () => blob && new File([blob], "relato." + formatos[tipoAudio(blob.type)], {
+      type: tipoAudio(blob.type), lastModified: savedAt,
     }),
     draftFiles: () => draftFiles,
     async saveDraft(files) {
@@ -202,9 +203,14 @@
           release();
           ativoLocal = false;
           opening = false;
-          const audio = new Blob(partes, {
-            type: gravador.mimeType || "audio/webm",
-          });
+          const formato = [partes[0]?.type, gravador.mimeType, type]
+            .filter(Boolean).map(tipoAudio).find((mime) => formatos[mime]);
+          if (!formato) {
+            limpar();
+            situacao("O navegador gravou em um formato incompatível. Escreva o relato ou use outro navegador.");
+            return;
+          }
+          const audio = new Blob(partes, { type: formato });
           duracaoLocal = Math.min(120, (Date.now() - started) / 1000);
           if (!audio.size || audio.size > 10 * 1024 * 1024) {
             limpar();

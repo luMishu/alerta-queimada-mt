@@ -136,10 +136,6 @@
               Você pode escrever ou gravar sua voz. Não precisa fazer os dois.
             </p>
 
-            <div class="radio-group" id="relatoGroup" role="group" aria-label="Forma de relatar">
-              <button type="button" class="radio-pill active" data-value="texto" aria-pressed="true">Escrever</button>
-              <button type="button" class="radio-pill" data-value="audio" aria-pressed="false">Gravar áudio</button>
-            </div>
             <div class="field" id="descriptionField">
               <label for="description">
                 Descrição por texto
@@ -147,6 +143,7 @@
               </label>
               <textarea
                 id="description"
+                aria-describedby="descriptionHint descriptionError"
                 maxlength="300"
                 placeholder="Ex.: fumaça densa próxima à área de mata, aumentando com o vento, cheiro forte de queimado..."
               ></textarea>
@@ -155,10 +152,10 @@
               </p>
               <div class="char-counter" id="charCounter">0 / 300</div>
               <p class="field-error-msg" id="descriptionError">
-                Escreva uma descrição ou grave um áudio. O texto pode ter até 300 caracteres.
+                Escreva uma descrição de 20 a 300 caracteres ou grave um áudio.
               </p>
             </div>
-            <div class="audio-card" id="audioCard" hidden>
+            <div class="audio-card" id="audioCard">
               <div class="audio-card-header">
                 <strong>
                   <span class="record-dot" aria-hidden="true"></span>
@@ -194,7 +191,6 @@
               <p id="audioStatus" role="status" aria-live="polite">
                 Até 2 minutos. Você pode ouvir e refazer antes de enviar.
               </p>
-              <p class="group-error" id="audioError" role="alert">Grave um áudio antes de enviar.</p>
             </div>
           </section>
           <section class="form-section">

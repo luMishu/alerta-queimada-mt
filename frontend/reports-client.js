@@ -49,9 +49,10 @@
         group.append(button,link);if(player)group.append(player);group.append(hint);container.appendChild(group);
       });
     },
-    async submit(data,files,key,proof){
+    async submit(data,files,key,proof,recording){
       const form=new FormData();form.append('dados',JSON.stringify(data));form.append('chave',key);
       for(const file of files)form.append('arquivos',file);
+      if(recording)form.append('audio',recording);
       if(proof)form.append('comprovante',proof);
       const {data:{session},error}=await client.auth.getSession();
       if(error || (data.vincular&&!session))throw Error('Entre novamente antes de enviar.');

@@ -138,6 +138,13 @@ Nenhuma chave de serviço deve ir ao frontend.
   novos envios do frontend atual mesmo quando a função de envio anterior
   guarda somente a chave derivada. Exige as migrations anteriores da branch.
   Envios antigos sem comprovante compatível continuam anônimos.
+  Se o site informar que o servidor ainda não está configurado para vincular,
+  confira no projeto remoto se a função `vincular_envio_anonimo(text,uuid)`
+  está disponível para a API. Com a CLI autenticada e vinculada ao projeto,
+  use `npx supabase migration list --linked` e `npx supabase db push --dry-run`
+  para conferir as migrations pendentes. Depois de aplicar as migrations com
+  `npx supabase db push`, publique `denuncias` com
+  `npx supabase functions deploy denuncias --no-verify-jwt`.
 - A confirmação de recebimento e as mudanças de situação usam a função
   `status-emails` e a fila já existente. Em homologação, confirme o executor,
   `RESEND_API_KEY`, `STATUS_EMAIL_FROM` e `REPORT_PUBLIC_URL`. A preferência de

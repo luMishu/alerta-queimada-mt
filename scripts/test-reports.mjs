@@ -37,8 +37,8 @@ const admin={
   storage:{from:()=>({upload:async()=>{uploads++;return uploads===uploadErrorAt?{error:{message:'upload error'}}:{};},remove:async()=>{removed++;return{};}})}
 };
 const handler=createHandler({admin,secret:'TEST-ONLY-SECRET'});
-const request=(data=payload,files=[],proof=null)=>{
-  const body=new FormData();body.append('dados',JSON.stringify(data));body.append('chave',crypto.randomUUID());for(const f of files)body.append('arquivos',f);if(proof)body.append('comprovante',proof);
+const request=(data=payload,files=[],proof=null,recording=null)=>{
+  const body=new FormData();body.append('dados',JSON.stringify(data));body.append('chave',crypto.randomUUID());for(const f of files)body.append('arquivos',f);if(proof)body.append('comprovante',proof);if(recording)body.append('audio',recording);
   return new Request('https://example.invalid',{method:'POST',headers:{Origin:'http://localhost:5500'},body});
 };
 let response=await handler(request({...payload,acesso:null},[image]));assert.equal(response.status,200);assert.equal((await response.json()).protocolo,protocol);assert.equal(uploads,1);assert.equal(stored.p_usuario,null);assert.equal(stored.p_midias.length,1);assert.equal(stored.p_dados.acesso,null);
@@ -70,7 +70,7 @@ response=await handler(new Request('https://example.invalid',{method:'POST',head
 response=await handler(new Request('https://example.invalid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({protocolo:protocol})}));assert.equal(response.status,403);
 const proof='a'.repeat(64);
 const audio=new File([new Uint8Array([0x1a,0x45,0xdf,0xa3]), 'A_OPUS'], 'relato.webm', {type:'audio/webm'});
-response=await handler(request({...payload,descricao:''},[audio],proof));
+response=await handler(request({...payload,relato:'audio',descricao:''},[],proof,audio));
 assert.equal(response.status,200);
 assert.equal((await response.json()).vinculoDisponivel,true);
 assert.equal(stored.p_midias[0].kind,'audio');
@@ -87,10 +87,11 @@ console.log('PASS: falha antes da gravação limpa uploads; resposta perdida ou 
 const read=file=>fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8');
 const dom=new JSDOM(read('denuncia.html'),{url:'http://localhost:5500/denuncia.html',runScripts:'outside-only'});
 const w=dom.window;w.lucide={createIcons(){}};w.HTMLElement.prototype.scrollIntoView=function(){};w.eval(read('account-utils.js'));w.eval(read('dados/municipios.js'));w.eval(read('js/municipios.js'));
-let sends=0,releaseSend,submittedPayload;
+let sends=0,releaseSend,submittedPayload,submittedRecording,recording;
+w.FFAudio={draftFiles:()=>[],has:()=>!!recording,file:()=>recording,isRecording:()=>false};
 w.AQ.authReady=Promise.resolve(null);w.AQ.auth={current:null,message:e=>e.message};
 w.AQ.reportClaim={prepare:async()=>({secret:proof,submissionKey:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"})};
-w.AQ.reports={submit:async data=>{sends++;submittedPayload=data;await new Promise(r=>releaseSend=r);throw Error('Falha no servidor de teste');}};
+w.AQ.reports={submit:async (data,files,key,proof,recording)=>{sends++;submittedPayload=data;submittedRecording=recording;await new Promise(r=>releaseSend=r);throw Error('Falha no servidor de teste');}};
 w.eval(read('denuncia.js'));await new Promise(r=>setImmediate(r));
 const el=id=>w.document.getElementById(id);
 el('description').value=payload.descricao;el('city').value='Cuiabá';el('streetName').value='Rua Teste';el('lgpdConsent').checked=true;
@@ -111,7 +112,23 @@ assert.equal(submittedPayload.acesso,null);assert.equal(el('accessField').classL
 releaseSend();await new Promise(r=>setImmediate(r));
 assert.match(el('toast').textContent,/Falha no servidor/);assert.equal(el('description').value,payload.descricao);
 assert.equal(w.localStorage.getItem('reports'),null);assert.equal(el('reportForm').querySelector('button[type="submit"]').disabled,false);
+assert.equal(submittedPayload.relato,'texto');
+assert.equal(submittedRecording,undefined);
+assert.equal(el('descriptionField').hidden,false);
+assert.equal(el('audioCard').hidden,false);
+el('description').value='';
+submit();
+assert.equal(sends,1);
+assert.match(el('toast').textContent,/ou grave um áudio/);
+recording=audio;
+submit();await new Promise(r=>setImmediate(r));
+assert.equal(sends,2);
+assert.equal(submittedPayload.relato,'audio');
+assert.equal(submittedPayload.descricao,null);
+assert.equal(submittedRecording,audio);
+releaseSend();await new Promise(r=>setImmediate(r));
 dom.window.close();
+console.log('PASS: texto e gravação sempre visíveis, envio vazio bloqueado e áudio aceito sem descrição.');
 console.log('PASS: acesso opcional aceita envio em branco no formulário e servidor, rejeita escolhas inválidas, preserva dados em falha e impede duplicação.');
 // A mesma interface de anexos é usada pelo cidadão e pela equipe.
 const mediaDom=new JSDOM('<main></main>',{url:'https://example.invalid',runScripts:'outside-only'}),mw=mediaDom.window;

@@ -152,19 +152,6 @@ setupRadioGroup("teamGroup", () => {
   document.getElementById("teamError").classList.remove("show");
 });
 
-let modoRelato = "texto";
-const gravacao = document.getElementById("audioCard");
-const erroAudio = document.getElementById("audioError");
-setupRadioGroup("relatoGroup", modo => {
-  modoRelato = modo;
-  descriptionField.hidden = modo !== "texto";
-  gravacao.hidden = modo !== "audio";
-  erroAudio.classList.remove("show");
-  for (const opcao of document.querySelectorAll("#relatoGroup .radio-pill")) {
-    opcao.setAttribute("aria-pressed", String(opcao.dataset.value === modo));
-  }
-});
-
 setupRadioGroup("linkGroup", (val) => {
   linkChoice = val;
   if(!currentUser){
@@ -565,12 +552,9 @@ function getReportCoords(){
 function validateForm(){
   const errors = [];
   [descriptionField, ...["streetTypeField","streetNameField","streetNumberField","neighborhoodField","cityField","accessField"].map(id => document.getElementById(id))].forEach(clearError);
-  if (modoRelato === "texto" && (descriptionInput.value.trim().length < 20 || descriptionInput.value.length > MAX_DESC)) {
+  if (!audio?.has() && (descriptionInput.value.trim().length < 20 || descriptionInput.value.length > MAX_DESC)) {
     markError(descriptionField); errors.push(descriptionField);
   }
-  const faltaAudio = modoRelato === "audio" && !audio?.has();
-  erroAudio.classList.toggle("show", faltaAudio);
-  if (faltaAudio) errors.push(gravacao);
   if(!AQ.municipio(city.value, reportUf.value)){const field=document.getElementById('cityField');markError(field);errors.push(field);}
   if(!getReportCoords()){
     if(!streetName.value.trim() && !reference.value.trim()){
@@ -615,7 +599,6 @@ function salvarRascunho(){
     proximoDe: getChecked("proximityGrid"),
     buscaLocal: locationSearch.value,
     descricao: descriptionInput.value,
-    relato: modoRelato,
     acesso: document.getElementById("access").value,
     contato: document.getElementById("contact").value,
     tipoVia: streetType.value,
@@ -703,7 +686,6 @@ function restaurarRascunho(){
 
     locationSearch.value = draft.buscaLocal || "";
     descriptionInput.value = draft.descricao || "";
-    if (draft.relato === "audio") reportForm.querySelector('#relatoGroup [data-value="audio"]').click();
     document.getElementById("access").value = draft.acesso || "";
     document.getElementById("contact").value = draft.contato || "";
     streetType.value = draft.tipoVia || "";
@@ -761,7 +743,9 @@ reportForm.addEventListener("submit", async (e) => {
 
   const { ok, errors } = validateForm();
   if(!ok){
-    showToast("Preencha os campos obrigatórios.");
+    showToast(errors.includes(descriptionField)
+      ? "Escreva um relato de 20 a 300 caracteres ou grave um áudio."
+      : "Preencha os campos obrigatórios.");
     if(errors[0]){
       const target = errors[0];
       let parent = target.parentElement;
@@ -787,14 +771,15 @@ reportForm.addEventListener("submit", async (e) => {
   const coords = getReportCoords();
   const municipality = AQ.municipio(city.value, reportUf.value);
 
+  const recording = audio?.file();
   const novaDenuncia = {
+    relato: recording ? "audio" : "texto",
     vincular: linkChoice !== "anonima" && !!currentUser,
     canal: linkChoice === "telegram" ? "telegram" : "email",
-    relato: modoRelato,
     tipo: getActive("typeChips"),
     gravidade: getActive("severityChips"),
     situacao: getActive("situationGroup"),
-    descricao: modoRelato === "texto" ? descriptionInput.value.trim() : null,
+    descricao: recording ? null : descriptionInput.value.trim(),
     riscoAVida: (riskChoice || getActive("riskGroup")) === "nao-sei" ? null : (riskChoice || getActive("riskGroup")) === "sim",
     riscoAVidaResposta: riskChoice || getActive("riskGroup"),
     proximoDe: getChecked("proximityGrid"),
@@ -816,13 +801,11 @@ reportForm.addEventListener("submit", async (e) => {
     privacidade: { aceito: true }
   };
   const files=Array.from(mediaInput.files||[]);
-  const recording=modoRelato === "audio" ? audio?.file() : null;
-  if(recording) files.push(recording);
-  if(files.reduce((total,file)=>total+file.size,0)>50*1024*1024){
+  if(files.reduce((total,file)=>total+file.size,recording?.size || 0)>50*1024*1024){
     showToast('O áudio e os anexos juntos devem ter até 50 MB.');
     return;
   }
-  const signature=JSON.stringify([novaDenuncia,files.map(f=>[f.name,f.size,f.lastModified])]);
+  const signature=JSON.stringify([novaDenuncia,[...files, ...(recording ? [recording] : [])].map(f=>[f.name,f.size,f.lastModified])]);
   if(submissionSignature&&signature!==submissionSignature){submissionKey=crypto.randomUUID();proof=undefined;}
   submissionSignature=signature;
   submitting=true;
@@ -834,7 +817,7 @@ reportForm.addEventListener("submit", async (e) => {
       proof = claim.secret;
       submissionKey = claim.submissionKey;
     }
-    await AQ.reports.submit(novaDenuncia,files,submissionKey,novaDenuncia.vincular ? null : proof);
+    await AQ.reports.submit(novaDenuncia,files,submissionKey,novaDenuncia.vincular ? null : proof,recording);
   }
   catch(error){showToast(error.message);return;}
   finally {submitting=false;submitBtn.disabled=false;submitBtn.innerHTML=original;cancelBtn.disabled=false;lucide.createIcons();}
@@ -865,7 +848,6 @@ cancelBtn.addEventListener("click", () => {
   audio?.clear();
   void audio?.deleteDraft();
   reportForm.reset();
-  reportForm.querySelector('#relatoGroup [data-value="texto"]').click();
   clearMarker();
   if(map){ map.setCenter(MT_CENTER); map.setZoom(MT_ZOOM); }
 
