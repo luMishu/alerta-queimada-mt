@@ -152,12 +152,25 @@ setupRadioGroup("teamGroup", () => {
   document.getElementById("teamError").classList.remove("show");
 });
 
+let modoRelato = "texto";
+const gravacao = document.getElementById("audioCard");
+const erroAudio = document.getElementById("audioError");
+setupRadioGroup("relatoGroup", modo => {
+  modoRelato = modo;
+  descriptionField.hidden = modo !== "texto";
+  gravacao.hidden = modo !== "audio";
+  erroAudio.classList.remove("show");
+  for (const opcao of document.querySelectorAll("#relatoGroup .radio-pill")) {
+    opcao.setAttribute("aria-pressed", String(opcao.dataset.value === modo));
+  }
+});
+
 setupRadioGroup("linkGroup", (val) => {
   linkChoice = val;
   if(!currentUser){
     loginInfoBox.style.display = "flex";
     loggedInfoBox.style.display = "none";
-    loginInfoBox.querySelector("span").innerHTML = val === "acompanhar"
+    loginInfoBox.querySelector("span").innerHTML = val !== "anonima"
       ? 'Para acompanhar com conta, você precisa estar logado. <a href="#" class="js-ir-login">Entrar</a> ou <a href="#" class="js-ir-login">criar conta</a>. '
       : 'Sua denúncia será <strong>anônima</strong>. Após enviar, você poderá escolher acompanhar com uma conta.';
 
@@ -172,7 +185,7 @@ setupRadioGroup("linkGroup", (val) => {
       });
     });
   } else {
-    if(val === "acompanhar"){
+    if(val !== "anonima"){
       loggedInfoBox.style.display = "flex";
       loginInfoBox.style.display = "none";
     } else {
@@ -552,7 +565,12 @@ function getReportCoords(){
 function validateForm(){
   const errors = [];
   [descriptionField, ...["streetTypeField","streetNameField","streetNumberField","neighborhoodField","cityField","accessField"].map(id => document.getElementById(id))].forEach(clearError);
-  if((!audio?.has() && descriptionInput.value.trim().length < 20) || descriptionInput.value.length > MAX_DESC){ markError(descriptionField); errors.push(descriptionField); }
+  if (modoRelato === "texto" && (descriptionInput.value.trim().length < 20 || descriptionInput.value.length > MAX_DESC)) {
+    markError(descriptionField); errors.push(descriptionField);
+  }
+  const faltaAudio = modoRelato === "audio" && !audio?.has();
+  erroAudio.classList.toggle("show", faltaAudio);
+  if (faltaAudio) errors.push(gravacao);
   if(!AQ.municipio(city.value, reportUf.value)){const field=document.getElementById('cityField');markError(field);errors.push(field);}
   if(!getReportCoords()){
     if(!streetName.value.trim() && !reference.value.trim()){
@@ -597,6 +615,7 @@ function salvarRascunho(){
     proximoDe: getChecked("proximityGrid"),
     buscaLocal: locationSearch.value,
     descricao: descriptionInput.value,
+    relato: modoRelato,
     acesso: document.getElementById("access").value,
     contato: document.getElementById("contact").value,
     tipoVia: streetType.value,
@@ -684,6 +703,7 @@ function restaurarRascunho(){
 
     locationSearch.value = draft.buscaLocal || "";
     descriptionInput.value = draft.descricao || "";
+    if (draft.relato === "audio") reportForm.querySelector('#relatoGroup [data-value="audio"]').click();
     document.getElementById("access").value = draft.acesso || "";
     document.getElementById("contact").value = draft.contato || "";
     streetType.value = draft.tipoVia || "";
@@ -752,7 +772,7 @@ reportForm.addEventListener("submit", async (e) => {
     return;
   }
 
-  if(linkChoice === "acompanhar" && !currentUser){
+  if(linkChoice !== "anonima" && !currentUser){
     if (!await salvarRascunhoCompleto()) return;
     showToast("Faça login para acompanhar. Seus dados foram salvos.");
     setTimeout(() => {
@@ -768,11 +788,13 @@ reportForm.addEventListener("submit", async (e) => {
   const municipality = AQ.municipio(city.value, reportUf.value);
 
   const novaDenuncia = {
-    vincular: linkChoice === "acompanhar" && !!currentUser,
+    vincular: linkChoice !== "anonima" && !!currentUser,
+    canal: linkChoice === "telegram" ? "telegram" : "email",
+    relato: modoRelato,
     tipo: getActive("typeChips"),
     gravidade: getActive("severityChips"),
     situacao: getActive("situationGroup"),
-    descricao: descriptionInput.value.trim() || null,
+    descricao: modoRelato === "texto" ? descriptionInput.value.trim() : null,
     riscoAVida: (riskChoice || getActive("riskGroup")) === "nao-sei" ? null : (riskChoice || getActive("riskGroup")) === "sim",
     riscoAVidaResposta: riskChoice || getActive("riskGroup"),
     proximoDe: getChecked("proximityGrid"),
@@ -794,7 +816,7 @@ reportForm.addEventListener("submit", async (e) => {
     privacidade: { aceito: true }
   };
   const files=Array.from(mediaInput.files||[]);
-  const recording=audio?.file();
+  const recording=modoRelato === "audio" ? audio?.file() : null;
   if(recording) files.push(recording);
   if(files.reduce((total,file)=>total+file.size,0)>50*1024*1024){
     showToast('O áudio e os anexos juntos devem ter até 50 MB.');
@@ -822,6 +844,10 @@ reportForm.addEventListener("submit", async (e) => {
 
   audio?.clear();
   void audio?.deleteDraft();
+  if (novaDenuncia.vincular && novaDenuncia.canal === "telegram") {
+    AQ.abrirTelegram();
+    return;
+  }
   if (novaDenuncia.vincular) {
     location.assign("minhas-denuncias.html");
     return;
@@ -839,6 +865,7 @@ cancelBtn.addEventListener("click", () => {
   audio?.clear();
   void audio?.deleteDraft();
   reportForm.reset();
+  reportForm.querySelector('#relatoGroup [data-value="texto"]').click();
   clearMarker();
   if(map){ map.setCenter(MT_CENTER); map.setZoom(MT_ZOOM); }
 

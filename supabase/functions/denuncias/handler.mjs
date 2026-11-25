@@ -56,6 +56,11 @@ export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500'
       const form=await new Response(body,{headers:{'Content-Type':contentType}}).formData();
       const raw=JSON.parse(String(form.get('dados')||'null'));
       const files=form.getAll('arquivos');
+      const campoAudio=form.get('audio');
+      if(campoAudio!==null){
+        if(typeof campoAudio==='string' || !audioTypes.includes(mediaType(campoAudio)))throw new InputError('Gravação inválida.');
+        files.push(campoAudio);
+      }
       if(files.some(f=>typeof f==='string'))throw new InputError('Arquivo inválido.');
       await validateFiles(files);
       const dados=validateReport(raw, files.some(file=>audioTypes.includes(mediaType(file))));

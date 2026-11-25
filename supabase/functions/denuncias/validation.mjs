@@ -7,8 +7,13 @@ const text = (v,max=150) => typeof v==='string' && v.length<=max ? v.trim() : ''
 const choice = (v,values,label) => values.includes(v) ? v : fail(`Informe ${label}.`);
 export function validateReport(raw, hasAudio = false){
   if(!raw || raw.privacidade?.aceito!==true) fail('Aceite os termos de privacidade.');
-  const descricao=text(raw.descricao,300);
-  if ((typeof raw.descricao === 'string' && raw.descricao.length > 300) || (!hasAudio && descricao.length < 20)) fail('Descreva a ocorrência com 20 a 300 caracteres.');
+  if (raw.relato != null && !['texto','audio'].includes(raw.relato)) fail('Escolha escrever ou gravar o relato.');
+  if (raw.relato === 'audio' && !hasAudio) fail('Grave um áudio antes de enviar.');
+  if (raw.relato === 'texto' && hasAudio) fail('Escolha apenas uma forma de relato.');
+  if (raw.canal != null && !['email','telegram'].includes(raw.canal)) fail('Escolha um canal de acompanhamento.');
+  if (raw.canal === 'telegram' && raw.vincular !== true) fail('Entre na sua conta para acompanhar pelo Telegram.');
+  const descricao=raw.relato === 'audio' ? '' : text(raw.descricao,300);
+  if ((raw.relato !== 'audio' && typeof raw.descricao === 'string' && raw.descricao.length > 300) || (!hasAudio && descricao.length < 20)) fail('Descreva a ocorrência com 20 a 300 caracteres.');
   const e=raw.endereco||{}, c=e.coordenadas;
   if(e.uf && e.uf!=='MT') fail('O serviço de denúncias atende Mato Grosso.');
   const endereco={uf:'MT'};
@@ -25,7 +30,7 @@ export function validateReport(raw, hasAudio = false){
     if(!endereco.nomeVia&&!endereco.pontoReferencia) fail('Informe um endereço ou uma referência para localizar a ocorrência.');
     endereco.coordenadas=null;
   }
-  return {descricao,endereco,
+  return {descricao,endereco,canal:raw.canal || "email",relato:hasAudio ? "audio" : "texto",
     tipo:choice(raw.tipo,['queimada','fumaca','fogo-controlado'],'o tipo de ocorrência'),
     gravidade:choice(raw.gravidade,['pequeno','medio','grande','muito-grande'],'o tamanho estimado do fogo'),
     situacao:choice(raw.situacao,['ativo','controlado','extinto','nao-sei'],'a situação'),

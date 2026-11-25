@@ -136,6 +136,10 @@
               Você pode escrever ou gravar sua voz. Não precisa fazer os dois.
             </p>
 
+            <div class="radio-group" id="relatoGroup" role="group" aria-label="Forma de relatar">
+              <button type="button" class="radio-pill active" data-value="texto" aria-pressed="true">Escrever</button>
+              <button type="button" class="radio-pill" data-value="audio" aria-pressed="false">Gravar áudio</button>
+            </div>
             <div class="field" id="descriptionField">
               <label for="description">
                 Descrição por texto
@@ -154,7 +158,7 @@
                 Escreva uma descrição ou grave um áudio. O texto pode ter até 300 caracteres.
               </p>
             </div>
-            <div class="audio-card" id="audioCard">
+            <div class="audio-card" id="audioCard" hidden>
               <div class="audio-card-header">
                 <strong>
                   <span class="record-dot" aria-hidden="true"></span>
@@ -190,6 +194,7 @@
               <p id="audioStatus" role="status" aria-live="polite">
                 Até 2 minutos. Você pode ouvir e refazer antes de enviar.
               </p>
+              <p class="group-error" id="audioError" role="alert">Grave um áudio antes de enviar.</p>
             </div>
           </section>
           <section class="form-section">
@@ -517,7 +522,11 @@
               </button>
               <button type="button" class="radio-pill" data-value="acompanhar">
                 <i data-lucide="user-check"></i>
-                Quero acompanhar
+                Acompanhar por e-mail
+              </button>
+              <button type="button" class="radio-pill" data-value="telegram">
+                <i data-lucide="send"></i>
+                Acompanhar pelo Telegram
               </button>
             </div>
 
@@ -606,6 +615,7 @@
     <script src="localizacao-inicial.js"></script>
     <script src="js/relato-audio.js"></script>
     <script src="js/vinculo-servidor.js"></script>
+    <script src="js/telegram-servidor.js"></script>
     <script src="denuncia.js"></script>
     <script>
     window.initGoogleMaps = function(){ AQ.authReady.then(() => window.initApp()).catch(console.error); };

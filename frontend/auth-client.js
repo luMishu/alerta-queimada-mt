@@ -3,7 +3,9 @@
   const AQ = window.AQ = window.AQ || {};
   const config = window.FIRE_FORCE_SUPABASE;
   const client = window.supabase.createClient(config.url, config.publishableKey, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    // PKCE: o retorno do Google traz só um código de uso único, trocado em login.js
+    // (detectSessionInUrl fica desligado para a troca ser explícita e controlada).
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' }
   });
   const keys = ['user', 'operador', 'admin'];
   let current = null;
@@ -43,6 +45,10 @@
     if (/email_address_not_authorized|email.*not.*allowed|email.*not.*authorized/i.test(code + text)) return 'O envio de e-mail precisa ser liberado pelo administrador no SMTP do Supabase.';
     if (/fetch|network/i.test(text)) return 'Não foi possível conectar. Confira a internet e tente novamente.';
     if (/signup_disabled/i.test(code)) return 'Novos cadastros estão temporariamente indisponíveis.';
+    if (/provider is not enabled|provider_disabled/i.test(code + text)) return 'O login com o Google ainda não está habilitado. Use e-mail e senha.';
+    if (code === 'telegram_unavailable') return 'A conexão com o Telegram ainda não está disponível.';
+    if (code === 'oauth_cancelled') return 'Login com o Google cancelado.';
+    if (code === 'oauth_failed') return 'Não foi possível entrar com o Google. Tente novamente.';
     if (/database error saving new user|duplicate key/i.test(text)) return 'Não foi possível concluir o cadastro. Confira os dados ou recupere uma conta existente.';
     return 'Não foi possível concluir a operação. Confira os dados e tente novamente.';
   }
@@ -108,6 +114,18 @@
       if (error) throw error;
       return profileFor(data.user);
     },
+    // O Google confirma o e-mail; conta nova entra sempre como cidadão (trigger no banco).
+    async signInWithGoogle() {
+      const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: {
+        redirectTo: location.origin + '/login.html', queryParams: { prompt: 'select_account' }
+      } });
+      if (error) throw error;
+    },
+    async completeOAuth(code) {
+      const { data, error } = await client.auth.exchangeCodeForSession(code);
+      if (error || !data?.user) throw Object.assign(Error('oauth_failed'), { code: 'oauth_failed' });
+      return profileFor(data.user);
+    },
     async logout() {
       const { error } = await client.auth.signOut({ scope: 'global' });
       if (error) throw error;
@@ -144,6 +162,25 @@
         uf: profile.endereco.uf, notif_email: profile.notifEmail }).eq('id', current.id);
       if (error) throw error;
       return refresh();
+    },
+    // Telegram (escolhido no envio da denúncia): o código de uso único vai no link do bot;
+    // o chat_id nunca chega ao navegador. Para desconectar, a pessoa envia /parar ao bot.
+    telegramAvailable() { return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(config.telegramBot || ''); },
+    async telegramStatus() {
+      const { data, error } = await client.rpc('status_telegram');
+      if (error) throw error;
+      return data;
+    },
+    // app: abre o Telegram instalado direto (sem a página de prévia do navegador, que às vezes
+    // não repassa o código); web: reserva quando o app não está instalado; code: para colar no bot.
+    async telegramLink() {
+      if (!this.telegramAvailable()) throw Object.assign(Error('telegram_unavailable'), { code: 'telegram_unavailable' });
+      const { data, error } = await client.rpc('gerar_vinculo_telegram');
+      if (error) throw error;
+      const start = encodeURIComponent(data);
+      const app = 'tg://resolve?domain=' + config.telegramBot + '&start=' + start;
+      // webApp: Telegram Web já na conversa com o bot e com o código (o botão Start do t.me só funciona com o app instalado).
+      return { code: data, app, web: 'https://t.me/' + config.telegramBot + '?start=' + start, webApp: 'https://web.telegram.org/k/#?tgaddr=' + encodeURIComponent(app) };
     }
   };
   clear();

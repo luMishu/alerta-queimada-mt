@@ -444,3 +444,38 @@ precisam ser configurados. Detalhes e roteiro em
 - Ainda abertos: hospedagem HTTPS do site e URLs/CORS (`REPORT_ALLOWED_ORIGINS`, `REPORT_PUBLIC_URL`),
   restrição da chave do Google Maps por domínio, e decisão sobre o plano Pro (proteção contra senhas vazadas).
 - Conferir em caixa de entrada um e-mail real de mudança de status com observação.
+
+## Continuidade de 15/11/2026 — login com Google, hospedagem e Telegram
+
+- **Login com Google:** botão em `login.html`, fluxo PKCE em `auth-client.js`/`login.js`. Projeto Google Cloud
+  `fire-force-514803`, cliente "Fire Force Web", app em modo "Testando" (só usuários de teste entram; para abrir ao
+  público falta concluir o Branding e publicar). Provedor ativo no Supabase; Redirect URLs de `127.0.0.1:5500` e
+  `localhost:5500` cadastradas. Falta incluir a URL HTTPS do site quando o domínio ativar.
+- **Hospedagem:** projeto `fire-force` no Cloudflare Pages (`fire-force-do4.pages.dev`), enviado por upload da pasta
+  gerada por `node scripts/prepare-site.cjs`. Domínio `fireforcemt.com.br` adicionado à Cloudflare com os 4 registros de
+  `avisos` recriados; falta trocar os nameservers no Registro.br (desligar o DNSSEC antes) para
+  `ben.ns.cloudflare.com` e `nena.ns.cloudflare.com`, ligar o domínio ao projeto Pages e atualizar URLs/CORS.
+- **Telegram (código pronto, NADA publicado ainda):** migration `20261115034545_add_telegram_notifications.sql`
+  (vínculo por código de uso único, fila `private.avisos_telegram`, funções, cron `fire-force-telegram-notify`),
+  Edge Functions `telegram-webhook` (verify_jwt=false, valida `X-Telegram-Bot-Api-Secret-Token`) e `telegram-notify`
+  (verify_jwt=true + chave do executor), UI em Perfil → Preferências, `scripts/telegram-set-webhook.mjs`.
+  Para ativar: criar o bot no @BotFather, cadastrar `TELEGRAM_BOT_TOKEN` e `TELEGRAM_WEBHOOK_SECRET` nos secrets das
+  Edge Functions, aplicar a migration, publicar as duas funções, registrar o webhook e preencher `telegramBot` em
+  `frontend/supabase-config.js`. A mensagem leva só protocolo, status e observação da equipe; sem descrição nem endereço.
+- **Telegram em produção (15/11, noite):** a escolha de acompanhamento passou para o envio da denúncia
+  (anônima / e-mail / Telegram, os dois últimos só com conta); o "Conectar Telegram" saiu do perfil. Canal guardado em
+  `detalhes->>'canal'` (sem canal = e-mail). Migrations `20261115205013_tracking_channel_per_report` e
+  `20261115210317_telegram_short_link_code` aplicadas; `denuncias` v11 e `telegram-webhook` v6 publicadas. Código de
+  conexão curto (`XXXX-XXXX`), botão abre o app por `tg://`, e o bot aceita o código colado (10 tentativas/h por chat).
+  Teste real: e-mail (protocolo + status) e Telegram (protocolo ao conectar + status) entregues; denúncias de teste
+  `…AAF2745` e `…2E02B18` ficaram "Em análise". O Supabase cria nova versão das funções a cada secret salvo.
+- **Bot mais natural (15/11):** mensagens em HTML do Telegram (status com ícone e frase, observação em citação,
+  protocolo copiável, botão "Acompanhar no site" quando `REPORT_PUBLIC_URL` for https), respostas novas do bot,
+  `/ajuda`, saudação para quem já está conectado (migration `20261115210849_telegram_chat_greeting`).
+  `telegram-webhook` v7 e `telegram-notify` v6. Perfil do bot (descrição e menu) gravado com
+  `node --env-file=supabase/functions/.env scripts/telegram-set-webhook.mjs perfil`.
+- **Relato em áudio (15/11):** no formulário a pessoa escolhe "Escrever" ou "Gravar áudio" (anônima ou com conta;
+  até 2 min, webm/ogg/mp4, até 10 MB, assinatura conferida no servidor). O áudio sobe ao bucket privado como mídia
+  `audio`; a descrição recebe texto fixo. Bombeiro, admin e o próprio denunciante ouvem pelo bloco "Relato em áudio"
+  (link assinado de 60 s, tocado da memória). Migration `20261115212022_audio_report` APLICADA (bucket aceita áudio).
+  Função `denuncias` v12 publicada (teste no ar: sem áudio e arquivo falso recusados, nada gravado).

@@ -142,3 +142,18 @@ Nenhuma chave de serviço deve ir ao frontend.
   `status-emails` e a fila já existente. Em homologação, confirme o executor,
   `RESEND_API_KEY`, `STATUS_EMAIL_FROM` e `REPORT_PUBLIC_URL`. A preferência de
   recebimento fica em **Minhas denúncias**.
+
+## Login com Google e avisos pelo Telegram
+
+Habilite o provedor Google no Supabase Auth. No Google Cloud, autorize a URL de
+callback do Supabase exibida na configuração do provedor. No Supabase, inclua
+`/login.html` com a origem do frontend na lista de redirecionamentos autorizados.
+O site usa PKCE e mantém o retorno para a denúncia quando o login começa pelo formulário.
+
+Para os avisos do Telegram, aplique as migrations e publique as funções
+`telegram-webhook` e `telegram-notify`. Use as variáveis documentadas em
+`supabase/functions/.env.example` e configure o webhook com
+`node scripts/telegram-set-webhook.mjs`. A configuração pública do frontend
+contém apenas o nome do bot. O cidadão escolhe o canal no formulário e conclui
+a conexão com o bot após entrar na conta. No cadastro por senha, a confirmação
+da conta usa e-mail.

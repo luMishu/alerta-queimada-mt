@@ -8,14 +8,20 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 const storage = new Map([['admin','{"perfil":"admin"}']]);
 const user = { id:'test-id', email:'test@example.invalid', email_confirmed_at:'2026-10-24', user_metadata:{papel:'administrador'}, app_metadata:{} };
 let session = {user}, otpError = null, logoutCalls=0, signupPayload, sessionError=null, userError=null,profileError=null;
+let oauthPayload, trocaOAuth;
 const profile = { id:user.id,nome:'Teste Conta',ativo:true,papel:'cidadao',criado_em:'2026-10-24',nascimento:'2000-01-02' };
 const client = { auth:{
   getSession:async()=>({data:{session},error:sessionError}), getUser:async()=>({data:{user},error:userError}),
   onAuthStateChange(){}, signOut:async()=>{session=null;logoutCalls++;return{};},
   signUp:async p=>{signupPayload=p;return{data:{session:null}};},
+  signInWithOAuth:async options=>{oauthPayload=options;return{error:null};},
+  exchangeCodeForSession:async code=>{
+    trocaOAuth=code;
+    return code==='codigo-valido'?{data:{user}}:{error:Error('Código inválido')};
+  },
   verifyOtp:async()=>({data:{user},error:otpError}),
 }, from:()=>({select:()=>({eq:()=>({single:async()=>({data:profile,error:profileError})})})}) };
-const context={ window:{AQ:{},FIRE_FORCE_SUPABASE:{url:'https://example.invalid',publishableKey:'public'},supabase:{createClient:()=>client},dispatchEvent(){}}, localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}, CustomEvent:class{},location:{pathname:'/login.html'}};
+const context={ window:{AQ:{},FIRE_FORCE_SUPABASE:{url:'https://example.invalid',publishableKey:'public'},supabase:{createClient:()=>client},dispatchEvent(){}}, localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}, CustomEvent:class{},location:{origin:'https://example.invalid',pathname:'/login.html'}};
 vm.runInNewContext(source('auth-client.js'),context);
 const auth=context.window.AQ.auth;
 assert.match(auth.message({code:'form_validation',message:'As senhas não conferem.'}),/As senhas não conferem/);
@@ -38,6 +44,14 @@ assert.equal(await auth.refresh(),null); assert.equal(storage.size,0);
 userError=null;
 session={user};profileError={code:'PGRST116'};
 assert.equal(await auth.refresh(),null);assert.equal(storage.size,0);profileError=null;
+session={user};
+await auth.signInWithGoogle();
+assert.equal(oauthPayload.provider,'google');
+assert.equal(oauthPayload.options.redirectTo,'https://example.invalid/login.html');
+assert.equal((await auth.completeOAuth('codigo-valido')).perfil,'cidadao');
+assert.equal(trocaOAuth,'codigo-valido');
+await assert.rejects(auth.completeOAuth('codigo-invalido'),e=>e.code==='oauth_failed');
+console.log('PASS: Google redireciona para o endereço autorizado e exige código válido para concluir o login.');
 console.log('PASS: sessão de conta excluída é removida sem bloquear um novo cadastro.');
 console.log('PASS: cache forjado rejeitado, papel seguro, código inválido rejeitado e conta inativa bloqueada.');
 // Formulário: não avança se o servidor rejeitar o envio, e bloqueia cliques duplicados.

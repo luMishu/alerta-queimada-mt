@@ -333,6 +333,14 @@ skip_nonce_check = false
 # If enabled, it will allow the user to successfully authenticate when the provider does not return an email address.
 email_optional = false
 
+# Login com o Google. No projeto remoto isto é configurado no painel (Authentication → Providers);
+# aqui só vale para a pilha local. O segredo vem de variável de ambiente, nunca do arquivo.
+[auth.external.google]
+enabled = false
+client_id = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID)"
+secret = "env(SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET)"
+skip_nonce_check = false
+
 # Allow Solana wallet holders to sign in to your project via the Sign in with Solana (SIWS, EIP-4361) standard.
 # You can configure "web3" rate limit in the [auth.rate_limit] section and set up [auth.captcha] if self-hosting.
 [auth.web3.solana]
@@ -430,4 +438,13 @@ verify_jwt = false
 # Exige JWT válido no gateway E a chave privada x-notification-key, conferida
 # no banco por status-emails/handler.mjs antes de reservar ou enviar qualquer aviso.
 [functions.status-emails]
+verify_jwt = true
+
+# O Telegram chama o webhook sem JWT do Supabase: a origem é provada pelo cabeçalho
+# secreto X-Telegram-Bot-Api-Secret-Token, conferido em telegram-webhook/handler.mjs.
+[functions.telegram-webhook]
+verify_jwt = false
+
+# Mesmo esquema de status-emails: JWT no gateway E chave do executor conferida no banco.
+[functions.telegram-notify]
 verify_jwt = true
