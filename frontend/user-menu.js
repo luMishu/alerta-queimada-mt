@@ -106,31 +106,31 @@
     transition:opacity .16s ease, transform .16s ease;
   }
   .aq-um-wrap.open .aq-menu{opacity:1;transform:none;pointer-events:auto}
-  .aq-menu-head{display:flex;gap:10px;align-items:center;padding:12px 10px 12px 10px}
+  .aq-menu-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:12px 10px}
   .aq-menu-head .aq-av{width:42px;height:42px;font-size:15px}
   .aq-mh-txt{min-width:0}
-  .aq-mh-name{font-weight:800;font-size:14px;line-height:1.25;color:var(--text,#222);
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .aq-mh-mail{font-size:12px;color:var(--muted,#888);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .aq-mh-name{font-weight:800;font-size:14px;line-height:1.35;color:var(--text,#222);overflow-wrap:anywhere}
+  .aq-mh-mail{font-size:12px;line-height:1.4;margin-top:3px;color:var(--muted,#888);overflow-wrap:anywhere}
   .aq-role{
     display:inline-block;margin-top:5px;font-size:10.5px;font-weight:800;
-    letter-spacing:.4px;text-transform:uppercase;padding:3px 8px;border-radius:999px;
+    letter-spacing:.4px;text-transform:uppercase;padding:3px 6px;border-radius:999px;max-width:100%;overflow-wrap:anywhere;line-height:1.35;
   }
   .aq-sep{height:1px;background:var(--border-soft,#eee);margin:4px 6px}
   .aq-item{
-    width:100%;display:flex;align-items:center;gap:10px;
-    background:transparent;border:0;border-radius:9px;
+    width:100%;min-height:44px;display:flex;align-items:center;gap:8px;
+    background:transparent;border:0;border-radius:9px;line-height:1.45;white-space:normal;
     padding:10px;font:inherit;font-size:13.5px;font-weight:600;
     color:var(--text,#222);text-decoration:none;cursor:pointer;text-align:left;
     transition:background .13s, color .13s;
   }
   .aq-item:hover{background:var(--card-soft,#f5f5f5);color:var(--orange,#e8622c)}
+  .aq-item-label{min-width:0;overflow-wrap:anywhere}
   .aq-item svg{width:16px;height:16px;flex:none;color:var(--muted,#888)}
   .aq-item:hover svg{color:inherit}
   .aq-item.danger{color:var(--danger,#dc2626)}
   .aq-item.danger:hover{background:var(--danger-soft,#fee2e2)}
   .aq-item.danger svg{color:var(--danger,#dc2626)}
-  .aq-item .aq-tail{margin-left:auto;font-size:11.5px;color:var(--muted,#888);font-weight:700}
+  .aq-item .aq-tail{margin-left:auto;flex:none;font-size:11.5px;color:var(--muted,#888);font-weight:700}
 
   /* ---------- Modal ---------- */
   .aq-overlay{
@@ -824,13 +824,19 @@
 
   function menuLinks() {
     if (session.role === "admin") {
-      return `<a class="aq-item" href="painel-admin.html">${I.gauge} Painel administrativo</a>`;
+      return `<a class="aq-item" href="painel-admin.html">${I.gauge} <span class="aq-item-label">Painel administrativo</span></a>`;
     }
     if (session.role === "operador") {
-      return `<a class="aq-item" href="painel-bombeiro.html">${I.gauge} Painel operacional</a>`;
+      return `<a class="aq-item" href="painel-bombeiro.html">${I.gauge} <span class="aq-item-label">Painel operacional</span></a>`;
     }
-    return `<a class="aq-item" href="minhas-denuncias.html">${I.list} Minhas denúncias</a>
-            <a class="aq-item" href="denuncia.html">${I.plus} Nova denúncia</a>`;
+    return `<a class="aq-item" href="minhas-denuncias.html">${I.list} <span class="aq-item-label">Minhas denúncias</span></a>
+            <a class="aq-item" href="denuncia.html">${I.plus} <span class="aq-item-label">Nova denúncia</span></a>`;
+  }
+
+  function setMenuOpen(open) {
+    if (!wrap) return;
+    wrap.classList.toggle("open", open);
+    wrap.querySelector("#aqAvatarBtn")?.setAttribute("aria-expanded", String(open));
   }
 
   function renderButton() {
@@ -858,36 +864,35 @@
         <div class="aq-sep"></div>
         ${menuLinks()}
         <div class="aq-sep"></div>
-        <button class="aq-item" data-act="perfil">${I.user} Meu perfil</button>
-        <button class="aq-item" data-act="seguranca">${I.shield} Segurança e senha</button>
+        <button class="aq-item" data-act="perfil">${I.user} <span class="aq-item-label">Meu perfil</span></button>
+        <button class="aq-item" data-act="seguranca">${I.shield} <span class="aq-item-label">Segurança e senha</span></button>
         <button class="aq-item" data-act="tema">
-          ${dark ? I.sun : I.moon} Tema <span class="aq-tail">${dark ? "Escuro" : "Claro"}</span>
+          ${dark ? I.sun : I.moon} <span class="aq-item-label">Tema</span> <span class="aq-tail">${dark ? "Escuro" : "Claro"}</span>
         </button>
         <div class="aq-sep"></div>
-        <button class="aq-item danger" data-act="sair">${I.logout} Sair da conta</button>
+        <button class="aq-item danger" data-act="sair">${I.logout} <span class="aq-item-label">Sair da conta</span></button>
       </div>`;
 
     const btn = wrap.querySelector("#aqAvatarBtn");
     btn.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
-      const open = wrap.classList.toggle("open");
-      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      setMenuOpen(!wrap.classList.contains("open"));
     });
 
     wrap.querySelectorAll("[data-act]").forEach(function (item) {
       item.addEventListener("click", function (e) {
         e.preventDefault();
         const act = item.dataset.act;
-        if (act === "perfil") { wrap.classList.remove("open"); openModal("dados"); }
-        else if (act === "seguranca") { wrap.classList.remove("open"); openModal("seguranca"); }
+        if (act === "perfil") { setMenuOpen(false); openModal("dados"); }
+        else if (act === "seguranca") { setMenuOpen(false); openModal("seguranca"); }
         else if (act === "tema") {
           setTheme(currentTheme() === "dark" ? "light" : "dark");
           renderButton();
-          wrap.classList.add("open");
+          setMenuOpen(true);
         }
         else if (act === "sair") {
-          wrap.classList.remove("open");
+          setMenuOpen(false);
           AQ.confirm({
             titulo: "Sair da conta",
             mensagem: "Você precisará entrar de novo para acompanhar suas denúncias.",
@@ -943,12 +948,15 @@
 
     /* Fecha ao clicar fora / ESC */
     document.addEventListener("click", function (e) {
-      if (wrap && !wrap.contains(e.target)) wrap.classList.remove("open");
+      if (wrap && !wrap.contains(e.target)) setMenuOpen(false);
     });
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
       if (modal && modal.classList.contains("open")) closeModal();
-      else if (wrap) wrap.classList.remove("open");
+      else if (wrap?.classList.contains("open")) {
+        setMenuOpen(false);
+        wrap.querySelector("#aqAvatarBtn")?.focus();
+      }
     });
 
     /* Se outra aba alterar os dados do usuário, atualiza o botão */

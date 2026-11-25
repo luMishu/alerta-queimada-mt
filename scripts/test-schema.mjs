@@ -155,21 +155,25 @@ await act(aid,asid,'administrador');
 await db.query("select public.atualizar_status_ocorrencia($1,'encaminhada','Teste sem avisos.',5)",[reportId]);
 await db.exec('reset role');assert.equal((await db.query('select count(*)::int as n from private.avisos_status_email')).rows[0].n,0);
 await db.query('update public.perfis set notif_email=true where id=$1',[id]);
-await act(aid,asid,'administrador');
+await db.query("update public.perfis set ativo=true where id=$1",[oid]);
+await db.query('insert into auth.sessions(id,user_id) values($1,$2) on conflict(id) do nothing',[osid,oid]);
+await act(oid,osid,'operador');
 await db.query("select public.atualizar_status_ocorrencia($1,'resolvida','Teste de aviso autorizado.',6)",[reportId]);
 await db.query("select public.atualizar_status_ocorrencia($1,'resolvida','Nota sem mudança de status.',7)",[reportId]);
-await db.exec('reset role');assert.equal((await db.query('select count(*)::int as n from private.avisos_status_email')).rows[0].n,1);
+await db.exec('reset role');assert.equal((await db.query('select count(*)::int as n from private.avisos_status_email')).rows[0].n,2);
 await db.exec('set role service_role');
 await assert.rejects(db.query("select public.reservar_avisos_email('chave-incorreta',5)"),/Executor não autorizado/);
 const workerKey='test-worker-key-012345678901234567890123456789';
 const reserve=async()=>(await db.query('select public.reservar_avisos_email($1,5) as jobs',[workerKey])).rows[0].jobs;
-const jobs=await reserve();assert.equal(jobs.length,1);assert.equal(jobs[0].destinatario,'notificacao@example.test');
+const jobs=await reserve();assert.equal(jobs.length,2);assert.equal(jobs[0].destinatario,'notificacao@example.test');
 // A observação registrada junto com a mudança segue no aviso de status.
-assert.equal(jobs[0].tipo,'status');assert.equal(jobs[0].observacao,'Teste de aviso autorizado.');
+assert.ok(jobs.every(job=>job.tipo==='status' && job.status==='resolvida'));
+assert.deepEqual(jobs.map(job=>job.observacao).sort(),['Nota sem mudança de status.','Teste de aviso autorizado.']);
 assert.equal((await reserve()).length,0);
 const finish=async(job,provider,error,retry=true)=>(await db.query('select public.finalizar_aviso_email($1,$2,$3,$4,$5,$6) as ok',[workerKey,job.id,job.reserva_token,provider,error,retry])).rows[0].ok;
 assert.equal(await finish({...jobs[0],reserva_token:'99999999-9999-4999-8999-999999999999'},'provider-id',null),false);
-assert.equal(await finish(jobs[0],'provider-id',null),true);assert.equal(await finish(jobs[0],'provider-id',null),false);
+assert.equal(await finish(jobs[0],'provider-id',null),true);
+assert.equal(await finish(jobs[1],'provider-note',null),true);assert.equal(await finish(jobs[0],'provider-id',null),false);
 await db.exec('reset role');
 await act(aid,asid,'administrador');
 await db.query("select public.atualizar_status_ocorrencia($1,'em_analise','Reabertura autorizada no teste.',8)",[reportId]);
@@ -185,11 +189,11 @@ await db.exec('set role service_role');const secondTry=(await reserve())[0];asse
 assert.equal(await finish(secondTry,null,'resend_http_403',false),true);
 await db.exec('reset role');
 assert.equal((await db.query("select estado from private.avisos_status_email where id=$1",[firstTry.id])).rows[0].estado,'falhou');
-await act(aid,asid,'administrador');assert.equal((await db.query('select public.listar_avisos_email($1) as r',[reportId])).rows[0].r.length,3);
+await act(aid,asid,'administrador');assert.equal((await db.query('select public.listar_avisos_email($1) as r',[reportId])).rows[0].r.length,4);
 await act(id,sid,'cidadao');await assert.rejects(db.query('select public.listar_avisos_email($1)',[reportId]),/Acesso restrito/);
 await assert.rejects(db.query('select public.reservar_avisos_email($1,5)',[workerKey]),/permission denied/);
 await db.exec('reset role');
-console.log('PASS: avisos respeitam preferência antes da reserva, só nas mudanças, com reserva exclusiva, cancelamento, backoff e confirmação idempotente.');
+console.log('PASS: avisos do bombeiro incluem mudanças e observações; respeitam preferência, com reserva exclusiva, cancelamento, backoff e confirmação idempotente.');
 
 // Protocolo inicial: mesma elegibilidade e destino confiável, sem duplicar.
 await db.exec('delete from private.avisos_status_email');

@@ -61,7 +61,7 @@
       const section=document.createElement('section'),heading=document.createElement('h4'),body=document.createElement('p'),button=document.createElement('button');
       heading.textContent='Avisos por e-mail';button.type='button';button.className='btn btn-outline btn-sm';button.textContent='Consultar avisos';section.append(heading,body,button);container.appendChild(section);
       const labels={pendente:'Na fila',processando:'Processando',enviado:'Enviado ao provedor',cancelado:'Cancelado pela preferência ou conta',falhou:'Falha no envio'};
-      async function refresh(){button.disabled=true;body.textContent='Consultando envios...';try{const jobs=await AQ.operations.emails(record.id);body.textContent=jobs.length?jobs.map(j=>`${labels[j.estado]||j.estado} · ${j.tipo==='protocolo'?'Protocolo':j.tipo==='status'?'Atualização':'Aviso'} · ${new Date(j.criado_em).toLocaleString('pt-BR')}${j.erro?' · Confira o provedor e a configuração de envio.':''}`).join('\n'):'Nenhum aviso registrado. O protocolo e as mudanças de status são enviados às contas com avisos ativados.';}catch(e){body.textContent=e.message;}finally{button.disabled=false;}}
+      async function refresh(){button.disabled=true;body.textContent='Consultando envios...';try{const jobs=await AQ.operations.emails(record.id);body.textContent=jobs.length?jobs.map(j=>`${labels[j.estado]||j.estado} · ${j.tipo==='protocolo'?'Protocolo':j.tipo==='status'?'Atualização':'Aviso'} · ${new Date(j.criado_em).toLocaleString('pt-BR')}${j.erro?' · Confira o provedor e a configuração de envio.':''}`).join('\n'):'Nenhum aviso registrado. O recebimento e as atualizações da triagem geram avisos para contas com essa preferência ativada.';}catch(e){body.textContent=e.message;}finally{button.disabled=false;}}
       body.style.whiteSpace='pre-line';
       button.onclick=refresh;refresh();
     },
@@ -86,7 +86,7 @@
       const noteLabel=document.createElement('label');noteLabel.textContent='Observação (até 1.000 caracteres)';
       const note=document.createElement('textarea');note.name='observacao';note.maxLength=1000;note.rows=3;noteLabel.appendChild(note);
       const button=document.createElement('button');button.type='submit';button.className='btn btn-primary';button.textContent='Salvar atualização';
-      const info=document.createElement('p');info.textContent='Para invalidar ou reabrir, informe uma justificativa com pelo menos 10 caracteres. A observação fica visível ao denunciante e segue no e-mail de aviso, se ele tiver ativado.';
+      const info=document.createElement('p');info.textContent='Para invalidar ou reabrir, informe uma justificativa com pelo menos 10 caracteres. Ao mudar a situação ou salvar uma observação, o cidadão recebe um aviso se tiver ativado os e-mails. A observação também aparece no histórico.';
       form.append(label,noteLabel,info,button);container.appendChild(form);
       let saving=false;
       form.onsubmit=async event=>{

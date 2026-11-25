@@ -838,7 +838,7 @@ html[data-theme="light"] body .btn-primary:hover {
 .region-row {
   width: 100%;
   display: grid;
-  grid-template-columns: 24px 1fr 35px;
+  grid-template-columns: minmax(0, 1fr) max-content;
   align-items: center;
   gap: 12px;
   padding: 15px 0;
@@ -860,12 +860,14 @@ html[data-theme="light"] body .btn-primary:hover {
   font-size: 13px;
   position: relative;
   min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 .region-name small {
   display: block;
   font-size: 10px;
   color: var(--muted);
-  margin: 5px 0 9px;
+  margin: 4px 0 0;
 }
 .region-name i {
   display: block;
@@ -1303,7 +1305,6 @@ html[data-theme="light"] body .btn-primary:hover {
     letter-spacing: -1.5px;
   }
   .region-row {
-    grid-template-columns: 20px 1fr 30px;
     gap: 8px;
   }
   .audit-timeline article {
@@ -2948,7 +2949,7 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
 }
 /* ADMINISTRADOR: menu simples, abas visíveis e listas legíveis no celular. */
 .admin-explorer {
-  --largura-menu: 220px;
+  --largura-menu: clamp(220px, 19vw, 268px);
 }
 .admin-explorer .page > header {
   width: var(--largura-menu);
@@ -2956,7 +2957,9 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
 .admin-explorer main {
   width: auto;
   max-width: none;
+  min-height: calc(100dvh - 48px);
   margin-left: var(--largura-menu);
+  padding-inline: clamp(20px, 3vw, 52px);
 }
 .admin-explorer .page > footer {
   margin-left: var(--largura-menu);
@@ -3091,10 +3094,14 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
     flex-direction: column;
   }
   .admin-explorer .aq-um-wrap .aq-menu {
+    display: none;
     position: static;
     width: 100%;
     box-sizing: border-box;
     margin-top: 8px;
+  }
+  .admin-explorer .aq-um-wrap.open .aq-menu {
+    display: block;
   }
   .admin-explorer main {
     width: 100%;
