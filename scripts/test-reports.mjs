@@ -74,7 +74,7 @@ assert.notEqual(stored.p_hash,proof);
 assert.equal((await handler(request({...payload,descricao:''},[image]))).status,400);
 assert.equal((await handler(request({...payload,descricao:''},[new File(['texto'],'falso.webm',{type:'audio/webm'})],proof))).status,400);
 console.log('PASS: áudio aceito sem texto e comprovante armazenado somente como hash.');
-for(const file of ['denuncia.js','minhas-denuncias.js','consulta.js'])assert.doesNotMatch(fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8'),/localStorage\.(getItem|setItem)\(["']reports["']/);
+for(const file of ['denuncia.js','minhas-denuncias.js'])assert.doesNotMatch(fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8'),/localStorage\.(getItem|setItem)\(["']reports["']/);
 console.log('PASS: handler publicado valida dados e assinatura de arquivos, envio anônimo, idempotência, limpeza em falha, sessão obrigatória, limite remoto e origem.');
 console.log('PASS: falha antes da gravação limpa uploads; resposta perdida ou resultado incerto da gravação preservam as fotos.');
 // Formulário real: falha do servidor preserva campos e não grava falso sucesso local.
@@ -197,8 +197,7 @@ let attempts = 0;
 claimWindow.AQ = {
   authReady: Promise.resolve(claimProfile),
   reports: {
-    async claim(received, secret, account) {
-      assert.equal(received, protocol);
+    async claim(secret, account) {
       assert.equal(secret, proof);
       assert.equal(account, claimProfile.id);
       attempts++;

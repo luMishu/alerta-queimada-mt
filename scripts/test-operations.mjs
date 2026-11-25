@@ -16,6 +16,12 @@ async function setup(page,role='admin',initialListError=null){
       if(name==='listar_ocorrencias'){listCalls++;return listError?{error:listError}:{data:[report]};}
       if(name==='listar_usuarios_painel')return{data:users};
       if(name==='listar_avisos_email')return{data:[]};
+      if(name==='enfileirar_mensagem_denuncia'){
+        assert.equal(args.p_denuncia,report.id);
+        assert.equal(args.p_mensagem,'A equipe vai verificar a área.');
+        assert.match(args.p_envio,/^[a-f0-9-]{36}$/);
+        return {data:true};
+      }
       if(name==='atualizar_status_ocorrencia'){statusCalls++;if(error)return{error};assert.equal(args.p_versao,report.versao);report={...report,status:args.p_status,versao:report.versao+1};return{};}
       if(name==='editar_usuario_painel'){userCalls++;const u=users.find(u=>u.id===args.p_id);u.nome=args.p_nome;u.papel=args.p_papel;u.ativo=args.p_ativo;return{};}
       throw Error(name);
@@ -64,6 +70,11 @@ for(const page of ['painel-admin','painel-bombeiro']){
     assert.equal(w.document.getElementById('tableWrap').style.display,'block');
   }
   const details=w.document.querySelector(page==='painel-admin'?'[data-action="view-occ"]':'[data-action="open"]');assert.ok(details,page+': '+w.document.getElementById('toast').textContent);details.click();
+  const emailForm=w.document.querySelector('.email-message-form');
+  emailForm.querySelector('textarea').value='A equipe vai verificar a área.';
+  emailForm.dispatchEvent(new w.Event('submit',{cancelable:true}));
+  await flush();
+  assert.match(emailForm.querySelector('[role="status"]').textContent,/fila de e-mail/);
   const form=w.document.querySelector('.status-update-form');assert.ok(form);
   form.querySelector('select').value='analise';form.querySelector('textarea').value='Equipe verificando o local.';
   form.dispatchEvent(new w.Event('submit',{cancelable:true}));form.dispatchEvent(new w.Event('submit',{cancelable:true}));await flush();assert.equal(test.statusCalls,1);
@@ -133,13 +144,13 @@ const themeWindow=themeDom.window;
 themeWindow.eval(source('heatmap-layer.js'));
 const mapThemes=[],layerThemes=[];
 themeWindow.AQHeatmapLayer.bindTheme({setOptions:options=>mapThemes.push(options.styles)}, {setTheme:theme=>layerThemes.push(theme)});
-assert.equal(mapThemes[0],null);
+assert.ok(mapThemes[0].some(rule=>rule.stylers[0].color==='#f4e3d2'));
 themeWindow.document.documentElement.dataset.theme='dark';
 await flush();
 assert.ok(mapThemes[1].length>0);
 themeWindow.document.documentElement.dataset.theme='light';
 await flush();
-assert.equal(mapThemes[2],null);
+assert.deepEqual(mapThemes[2],mapThemes[0]);
 assert.deepEqual(layerThemes,['light','dark','light']);
 themeDom.window.close();
 console.log('PASS: a camada de calor e o mapa acompanham o tema em tempo real.');

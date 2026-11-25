@@ -198,6 +198,7 @@ function openDetails(protocol){
 
   AQ.operations.mountMedia(modalBody,r,showToast);
   AQ.operations.mountStatus(modalBody,r,async()=>{await reloadReports();closeModal();},showToast);
+  AQ.operations.mountMessage(modalBody,r,showToast);
 }
 
 function closeModal(){ modalOverlay.classList.remove("open"); document.body.style.overflow=""; }

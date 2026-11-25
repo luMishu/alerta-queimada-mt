@@ -156,6 +156,7 @@ function openOccDetails(protocol){
   AQ.operations.mountMedia(occModalBody,r,showToast);
   AQ.operations.mountEmails(occModalBody,r);
   AQ.operations.mountStatus(occModalBody,r,async()=>{await reloadAdmin();closeOccModal();},showToast);
+  AQ.operations.mountMessage(occModalBody,r,showToast);
   occModalOverlay.classList.add("open" );
   document.body.style.overflow = "hidden";
   lucide.createIcons();

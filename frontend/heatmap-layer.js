@@ -118,24 +118,9 @@ window.AQHeatmapLayer = function (opcoes = {}) {
           11,
           Math.min(34, this.radiusBase * Math.pow(2, (nivelZoom - 10) * 0.18)),
         );
-        const paleta =
-          this.theme === "dark"
-            ? {
-                red: "255,55,70",
-                orange: "255,125,35",
-                yellow: "255,220,65",
-                green: "65,220,115",
-                cyan: "35,205,220",
-                blue: "45,130,255",
-              }
-            : {
-                red: "220,25,35",
-                orange: "255,105,20",
-                yellow: "255,215,35",
-                green: "35,180,75",
-                cyan: "0,175,205",
-                blue: "0,105,230",
-              };
+        const paleta = this.theme === "dark"
+          ? ["220,32,25", "255,80,22", "255,139,35", "255,185,58"]
+          : ["187,34,18", "229,62,12", "242,105,22", "255,153,48"];
 
         // Coordenadas coincidentes são somadas para representar reincidência local.
         const grouped = new Map();
@@ -154,8 +139,8 @@ window.AQHeatmapLayer = function (opcoes = {}) {
             });
         }
 
-        // Composição aditiva cria áreas contínuas quando denúncias estão próximas.
-        ctx.globalCompositeOperation = "lighter";
+        // Mantém a saturação dos focos mesmo quando várias ocorrências se sobrepõem.
+        ctx.globalCompositeOperation = "source-over";
         for (const ponto of grouped.values()) {
           const pixel = projecao.fromLatLngToDivPixel(new maps.LatLng(ponto.lat, ponto.lng));
           if (!pixel) continue;
@@ -168,21 +153,11 @@ window.AQHeatmapLayer = function (opcoes = {}) {
           );
           if (x < -r || y < -r || x > largura + r || y > altura + r) continue;
           const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
-          gradient.addColorStop(0.0, `rgba(${paleta.red},${Math.min(0.94, 0.78 * intensidade)})`);
-          gradient.addColorStop(
-            0.2,
-            `rgba(${paleta.orange},${Math.min(0.78, 0.66 * intensidade)})`,
-          );
-          gradient.addColorStop(
-            0.42,
-            `rgba(${paleta.yellow},${Math.min(0.58, 0.48 * intensidade)})`,
-          );
-          gradient.addColorStop(
-            0.64,
-            `rgba(${paleta.green},${Math.min(0.38, 0.31 * intensidade)})`,
-          );
-          gradient.addColorStop(0.82, `rgba(${paleta.cyan},${Math.min(0.2, 0.16 * intensidade)})`);
-          gradient.addColorStop(1.0, `rgba(${paleta.blue},0)`);
+          gradient.addColorStop(0, `rgba(${paleta[0]},${Math.min(0.94, 0.78 * intensidade)})`);
+          gradient.addColorStop(0.28, `rgba(${paleta[1]},${Math.min(0.82, 0.68 * intensidade)})`);
+          gradient.addColorStop(0.58, `rgba(${paleta[2]},${Math.min(0.62, 0.49 * intensidade)})`);
+          gradient.addColorStop(0.85, `rgba(${paleta[3]},${Math.min(0.25, 0.19 * intensidade)})`);
+          gradient.addColorStop(1, `rgba(${paleta[3]},0)`);
           ctx.globalAlpha = this.opacity;
           ctx.fillStyle = gradient;
           ctx.beginPath();
@@ -208,10 +183,16 @@ window.AQHeatmapLayer.bindTheme = function(map, overlay) {
     { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#111b27' }] },
     { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#293642' }] },
   ];
+  const lightStyles = [
+    { elementType: 'geometry', stylers: [{ color: '#f4e3d2' }] },
+    { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#ece0c6' }] },
+    { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#fff3e4' }] },
+    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#b9d2d8' }] },
+  ];
   const root = document.documentElement;
   const apply = () => {
     const theme = root.dataset.theme === 'dark' ? 'dark' : 'light';
-    map.setOptions({ styles: theme === 'dark' ? darkStyles : null });
+    map.setOptions({ styles: theme === 'dark' ? darkStyles : lightStyles });
     overlay.setTheme(theme);
   };
   new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-theme'] });

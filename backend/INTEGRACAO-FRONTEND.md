@@ -29,7 +29,7 @@ A publicação estática pode ser preparada com `node scripts/prepare-site.cjs`.
 | Supabase Auth | Cadastro, login, logout, confirmação e recuperação por e-mail |
 | Data API | Perfil próprio, denúncias da conta e histórico, protegidos por RLS |
 | `POST /functions/v1/denuncias` | Envio multipart, com fotos, vídeos e até um áudio |
-| `POST /rest/v1/rpc/vincular_denuncia_anonima` | Vínculo autorizado com sessão cidadã e comprovante |
+| `POST /rest/v1/rpc/vincular_envio_anonimo` | Vínculo autorizado com sessão cidadã e comprovante |
 | `listar_ocorrencias`, `atualizar_status_ocorrencia` | Leitura e triagem por perfil e versão da ocorrência |
 | `listar_usuarios_painel`, `editar_usuario_painel`, `logs_auditoria` | Gestão, distribuição territorial por município cadastrado e auditoria |
 | Storage privado `denuncias` | Links assinados para quem tem acesso ao registro |
@@ -72,3 +72,17 @@ Configure `RESEND_API_KEY`, `STATUS_EMAIL_FROM` (remetente verificado) e
 `REPORT_PUBLIC_URL` no ambiente da função. O link do e-mail abre **Minhas
 denúncias** e exige a sessão da conta. A ativação da preferência é confirmada
 pelo banco e não indica que o provedor entregou a mensagem.
+
+### Acompanhamento e mensagens da equipe
+
+A migration `20261125003100_vinculo_por_comprovante_e_mensagem.sql` adiciona as
+RPCs `vincular_envio_anonimo` e `enfileirar_mensagem_denuncia`. A primeira
+recebe somente o comprovante secreto e a conta confirmada. O acompanhamento é
+feito em **Minhas denúncias**, depois do login.
+
+Nos detalhes da ocorrência, bombeiros e administradores podem enfileirar uma
+mensagem pelo botão **Enviar mensagem por e-mail**. O servidor determina o
+destinatário pela conta vinculada e pela preferência de avisos. O e-mail é
+enviado pelo executor da fila existente. A mensagem entra no histórico e seu
+envio à fila é registrado na auditoria. A fila aceita uma mensagem manual por
+denúncia a cada cinco minutos, com reenvio idempotente da mesma solicitação.

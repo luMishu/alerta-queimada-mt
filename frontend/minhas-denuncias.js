@@ -64,7 +64,7 @@ window.AQCitizenData = (() => {
         (r) =>
           (chosen === "all" || (chosen === "encerradas" ? isClosed(r) : r.status === chosen)) &&
           (!type || r.tipo === type) &&
-          (!q || normalizar([r.protocolo, r.descricao, place(r)].join(" ")).includes(q)),
+          (!q || normalizar([r.descricao, place(r)].join(" ")).includes(q)),
       )
       .sort((a, b) =>
         ordenacao === "activity"
@@ -239,7 +239,7 @@ window.AQCitizenData = (() => {
         place: D.place,
       };
     },
-    template: `<article class="citizen-report-line" :class="'is-'+report.status"><button type="button" class="report-open" @click="$emit('open',report)" :aria-label="'Abrir '+type+' em '+(report.endereco?.municipio||'local informado')"><div class="report-topline"><time>{{ date(report.criadaEm) }}</time><span>{{ report.protocolo }}</span></div><div class="report-headline"><h2>{{ type }}<span>{{ report.endereco?.municipio || 'Local informado' }}</span></h2><span class="report-status-text"><i aria-hidden="true"></i>{{ status.label }}</span><app-icon name="arrow"/></div><p class="report-excerpt">{{ report.descricao || 'Sem observações adicionais.' }}</p><div class="report-location"><app-icon name="pin"/><span>{{ place(report) || 'Localização por coordenadas' }}</span></div><journey :report="report"/></button></article>`,
+    template: `<article class="citizen-report-line" :class="'is-'+report.status"><button type="button" class="report-open" @click="$emit('open',report)" :aria-label="'Abrir '+type+' em '+(report.endereco?.municipio||'local informado')"><div class="report-topline"><time>{{ date(report.criadaEm) }}</time></div><div class="report-headline"><h2>{{ type }}<span>{{ report.endereco?.municipio || 'Local informado' }}</span></h2><span class="report-status-text"><i aria-hidden="true"></i>{{ status.label }}</span><app-icon name="arrow"/></div><p class="report-excerpt">{{ report.descricao || 'Sem observações adicionais.' }}</p><div class="report-location"><app-icon name="pin"/><span>{{ place(report) || 'Localização por coordenadas' }}</span></div><journey :report="report"/></button></article>`,
   };
   const app = createApp({
     components: {

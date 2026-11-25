@@ -804,10 +804,9 @@ reportForm.addEventListener("submit", async (e) => {
   try { result=await AQ.reports.submit(novaDenuncia,files,submissionKey,novaDenuncia.vincular ? null : proof); }
   catch(error){showToast(error.message);return;}
   finally {submitting=false;submitBtn.disabled=false;submitBtn.innerHTML=original;cancelBtn.disabled=false;lucide.createIcons();}
-  const protocol=result.protocolo;
   submitBtn.disabled=true;submitting=true;
   limparRascunho();
-  showToast("Denúncia registrada! Protocolo " + protocol);
+  showToast("Denúncia registrada.");
 
   audio?.clear();
   void audio?.deleteDraft();
@@ -816,13 +815,13 @@ reportForm.addEventListener("submit", async (e) => {
     return;
   }
   if (result.vinculoDisponivel !== true) {
-    AQ.reportClaim.unavailable(protocol);
+    AQ.reportClaim.unavailable();
     return;
   }
   try {
-    AQ.reportClaim.offer(protocol, proof, currentUser);
+    AQ.reportClaim.offer(proof, currentUser);
   } catch {
-    showToast("Denúncia registrada. Protocolo " + protocol + ". O navegador não pôde guardar o comprovante de acompanhamento.");
+    showToast("Denúncia registrada. O navegador não pôde guardar o comprovante de acompanhamento.");
   }
 });
 

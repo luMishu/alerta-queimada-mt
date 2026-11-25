@@ -99,8 +99,9 @@
                   <input id="citizenEmailNotice" type="checkbox" :checked="emailEnabled"
                     :disabled="savingEmail" @change="saveEmailPreference" aria-describedby="citizenEmailHelp" />
                 </p>
-                <small id="citizenEmailHelp">Receba o protocolo e mudanças de situação das denúncias ligadas à conta.</small>
+                <small id="citizenEmailHelp">Receba confirmações, mensagens da equipe e mudanças de situação.</small>
                 <small aria-live="polite">{{ emailFeedback }}</small>
+                <button type="button" data-open-claim class="text-action" hidden>Vincular denúncia deste navegador</button>
               </div>
             </aside>
             <section class="citizen-stream" aria-label="Suas denúncias">
@@ -111,7 +112,7 @@
                   ><input
                     v-model="query"
                     type="search"
-                    placeholder="Buscar por local ou protocolo…"
+                    placeholder="Buscar por local ou descrição…"
                 /></label>
                 <button
                   class="citizen-refresh"
@@ -216,7 +217,6 @@
                 <div>
                   <span class="workspace-eyebrow">ACOMPANHAMENTO DA OCORRÊNCIA</span>
                   <h2 id="citizenDetailTitle">{{ selected.endereco?.municipio || 'Seu relato' }}</h2>
-                  <p>{{ selected.protocolo }}</p>
                 </div>
                 <button
                   type="button"
