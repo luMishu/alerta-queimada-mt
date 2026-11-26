@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#e8622c" />
+    <title>Acompanhar denúncia — Alerta Queimada MT</title>
+
+
+    <script src="bibliotecas/icones/lucide.min.js"></script>
+    <script src="account-utils.js"></script>
+    <script src="vendor/supabase-2.118.0.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="auth-client.js"></script>
+    <script src="reports-client.js"></script>
+    <script src="session-guard.js"></script>
+    <script src="theme.js"></script>
+    <script src="dados/municipios.js"></script>
+    <script src="js/municipios.js"></script>
+    <script src="user-menu.js"></script>
+    <script>
+      (function () {
+        const saved = localStorage.getItem("theme");
+        const prefersDark =
+          window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved || (prefersDark ? "dark" : "light"),
+        );
+      })();
+    </script>
+
+    <link rel="stylesheet" href="css/base.css?v=alunos1" />
+    <link rel="stylesheet" href="css/acompanhar.css?v=alunos1" />
+    <link rel="stylesheet" href="css/comum.css?v=alunos1" />
+    <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="imagens/icone-180.png">
+  <link rel="stylesheet" href="css/pwa.css">
+  <script defer src="js/pwa.js"></script>
+</head>
+  <body>
+    <div class="page">
+      <header>
+        <a href="index.html" class="brand">
+          <span class="brand-mark"><i data-lucide="flame"></i></span>
+          <span class="brand-title">
+            Alerta
+            <span>Queimada</span>
+          </span>
+        </a>
+
+        <nav id="mainNav">
+          <a href="index.html">Início</a>
+          <a href="acompanhar.html" class="active">Acompanhar</a>
+          <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+            <i data-lucide="moon"></i>
+          </button>
+          <span id="navUserSlot"></span>
+          <a href="denuncia.html" class="btn btn-primary">Denunciar agora</a>
+        </nav>
+
+        <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false">
+          <i data-lucide="menu"></i>
+        </button>
+      </header>
+
+      <main>
+        <section class="tracking-message">
+          <h1 id="trackingTitle">Acompanhe com sua conta</h1>
+          <p id="trackingText">
+            Entre para consultar as denúncias enviadas com sua conta e acompanhar o atendimento.
+          </p>
+          <a href="entrar.html" id="trackingAccountLink" class="btn btn-primary">Entrar ou criar conta</a>
+          <button type="button" data-open-claim class="btn btn-outline" hidden>Vincular denúncia deste navegador</button>
+        </section>
+      </main>
+
+      <footer>
+        <div class="footer-bottom">
+          Emergência:
+          <strong>ligue 193 (Corpo de Bombeiros)</strong>
+        </div>
+      </footer>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+
+    <script src="js/acompanhar-servidor.js"></script>
+    <script src="js/vinculo-servidor.js"></script>
+    <script src="js/acessibilidade.js"></script>
+  </body>
+</html>

@@ -1,17 +1,4 @@
-/* ==========================================================
-   ACCOUNT UTILS — Alerta Queimada MT
-   ----------------------------------------------------------
-   Funções compartilhadas entre o cadastro (login.html) e o
-   menu/editor de perfil (user-menu.js):
-     - máscaras de CPF, telefone, CEP e data
-     - validação de CPF (dígitos verificadores)
-     - validação de data de nascimento / idade
-     - força de senha
-     - hash simples de senha (apenas para o protótipo!)
-
-   IMPORTANTE: o hash aqui é ofuscação, NÃO segurança real.
-   Em produção isso vira bcrypt/argon2 no back-end.
-   ========================================================== */
+/* Máscaras, validação e controles compartilhados de conta. */
 
 /* Se o CDN dos ícones (Lucide) não carregar, as páginas seguem funcionando
    sem ícones em vez de quebrar em lucide.createIcons(). */
@@ -21,6 +8,18 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
   "use strict";
 
   const AQ = global.AQ || (global.AQ = {});
+
+  AQ.feedbackAtualizacao = function (botao, estado) {
+    botao.dataset.atualizacao = estado;
+    const aviso = botao.parentElement.querySelector(".aviso-atualizacao");
+    if (!aviso) return;
+    const mensagens = {
+      carregando: "Atualizando…",
+      pronto: "Dados atualizados.",
+      falha: "Atualização incompleta. Tente novamente."
+    };
+    aviso.textContent = mensagens[estado];
+  };
 
   /* ---------------- MÁSCARAS ---------------- */
   AQ.maskCPF = function (v) {
@@ -150,40 +149,6 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
     return Object.assign({ score: score }, mapa[score]);
   };
 
-  /* ---------------- PESSOAS / LISTAS ---------------- */
-  AQ.listKeyForRole = function (role) {
-    return role === "user" ? "users" : "internal_users";
-  };
-
-  AQ.readList = function (key) {
-    try { return JSON.parse(localStorage.getItem(key) || "[]") || []; }
-    catch (e) { return []; }
-  };
-
-  AQ.saveList = function (key, list) {
-    localStorage.setItem(key, JSON.stringify(list));
-  };
-
-  AQ.cpfEmUso = function (cpf, ignoreId) {
-    const alvo = AQ.onlyDigits(cpf);
-    if (!alvo) return false;
-    return ["users", "internal_users"].some(function (k) {
-      return AQ.readList(k).some(function (u) {
-        return AQ.onlyDigits(u.cpf || "") === alvo && u.id !== ignoreId;
-      });
-    });
-  };
-
-  AQ.emailEmUso = function (email, ignoreId) {
-    const alvo = (email || "").trim().toLowerCase();
-    if (!alvo) return false;
-    return ["users", "internal_users"].some(function (k) {
-      return AQ.readList(k).some(function (u) {
-        return (u.email || "").toLowerCase() === alvo && u.id !== ignoreId;
-      });
-    });
-  };
-
   AQ.iniciais = function (nome, email) {
     const base = (nome || email || "U").trim();
     const partes = base.split(/\s+/).filter(Boolean);
@@ -279,42 +244,28 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
     return new Promise(function (resolve) {
       injetarCssConfirm();
 
-      const ov = document.createElement("div");
-      ov.className = "aq-confirm-ov";
-      ov.innerHTML =
-        '<div class="aq-confirm-box" role="alertdialog" aria-modal="true">' +
+      const janela = document.createElement("dialog");
+      janela.className = "aq-confirm-ov";
+      janela.setAttribute("role", "alertdialog");
+      janela.setAttribute("aria-label", titulo);
+      janela.innerHTML =
+        '<form class="aq-confirm-box" method="dialog">' +
           '<h3>' + AQ.escapeHtml(titulo) + '</h3>' +
-          '<p>' + (opts.html ? mensagem : AQ.escapeHtml(mensagem)) + '</p>' +
+          '<p>' + AQ.escapeHtml(mensagem) + '</p>' +
           '<div class="aq-confirm-acts">' +
-            '<button type="button" data-r="0">' + AQ.escapeHtml(noLabel) + '</button>' +
-            '<button type="button" data-r="1" class="' + (perigo ? "perigo" : "ok") + '">' +
+            '<button value="0" autofocus>' + AQ.escapeHtml(noLabel) + '</button>' +
+            '<button value="1" class="' + (perigo ? "perigo" : "ok") + '">' +
               AQ.escapeHtml(okLabel) +
             '</button>' +
           '</div>' +
-        '</div>';
-
-      function fechar(valor) {
-        document.removeEventListener("keydown", onKey);
-        ov.remove();
-        document.body.style.overflow = "";
-        resolve(valor);
-      }
-      function onKey(e) {
-        if (e.key === "Escape") fechar(false);
-        if (e.key === "Enter") fechar(true);
-      }
-
-      ov.addEventListener("click", function (e) {
-        if (e.target === ov) return fechar(false);
-        const b = e.target.closest("button[data-r]");
-        if (b) fechar(b.dataset.r === "1");
-      });
-      document.addEventListener("keydown", onKey);
-
-      document.body.appendChild(ov);
-      document.body.style.overflow = "hidden";
-      const btn = ov.querySelector('button[data-r="1"]');
-      if (btn) btn.focus();
+        '</form>';
+      janela.addEventListener("close", () => {
+        const confirmado = janela.returnValue === "1";
+        janela.remove();
+        resolve(confirmado);
+      }, { once: true });
+      document.body.appendChild(janela);
+      janela.showModal();
     });
   };
 
@@ -324,7 +275,9 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
     st.id = "aq-confirm-css";
     st.textContent = `
     .aq-confirm-ov{position:fixed;inset:0;background:rgba(15,10,5,.55);backdrop-filter:blur(3px);
-      display:flex;align-items:center;justify-content:center;padding:16px;z-index:400}
+      width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:16px}
+    .aq-confirm-ov[open]{display:flex;align-items:center;justify-content:center}
+    .aq-confirm-ov::backdrop{background:transparent}
     .aq-confirm-box{background:var(--card-bg,#fff);border:1px solid var(--border,#e5e5e5);
       border-radius:16px;padding:22px;max-width:420px;width:100%;
       box-shadow:var(--shadow-lg,0 20px 50px rgba(0,0,0,.2));
@@ -446,15 +399,6 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
       "display:grid;place-items:center;background:" + bg +
       ";color:#fff;font-weight:800;letter-spacing:.3px;font-size:" + font + 'px">' +
       AQ.escapeHtml(AQ.iniciais(user.nome, user.email)) + "</span>";
-  };
-
-  /* Log de auditoria (mesma chave já usada pelo painel-admin) */
-  AQ.log = function (usuario, acao, detalhe) {
-    try {
-      const logs = JSON.parse(localStorage.getItem("audit_logs") || "[]");
-      logs.push({ quando: Date.now(), usuario: usuario || "-", acao: acao, detalhe: detalhe || "" });
-      localStorage.setItem("audit_logs", JSON.stringify(logs));
-    } catch (e) { /* silencioso */ }
   };
 
 })(window);

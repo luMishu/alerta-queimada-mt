@@ -67,8 +67,9 @@ try{
     assert.equal((await citizen.client.storage.from('denuncias').createSignedUrl(media.caminho_storage,60)).error,null);
     const signed=await operator.client.storage.from('denuncias').createSignedUrl(media.caminho_storage,60);assert.equal(signed.error,null);
     const image=await fetch(signed.data.signedUrl);assert.equal(image.status,200);
-    const bytes=Buffer.from(await image.arrayBuffer()),original=fs.readFileSync(new URL('../frontend/imagens/queimada1.jpg',import.meta.url));
-    assert.equal(bytes.length,media.tamanho_bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),createHash('sha256').update(original).digest('hex'));
+    // Compara com o JPEG já armazenado na denúncia de teste.
+    const bytes=Buffer.from(await image.arrayBuffer());
+    assert.equal(bytes.length,media.tamanho_bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),'fab31e5b2cb5e3ef63858d65c4be83973eb08b76ff5bad96f72e0da6e47b02b8');
     assert.ok((await anon.storage.from('denuncias').createSignedUrl(media.caminho_storage,60)).error);
     assert.notEqual((await fetch(anon.storage.from('denuncias').getPublicUrl(media.caminho_storage).data.publicUrl)).status,200);
     const unrelatedPath='211a7429-df9a-4016-9908-db2d1929e91c/cb0933e8-9153-4470-a6f7-edb3d5702389.jpg';

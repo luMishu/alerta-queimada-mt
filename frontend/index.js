@@ -1,21 +1,10 @@
-(async function () {
-try { await AQ.authReady; } catch (error) {
-  const box = document.createElement("p"); box.setAttribute("role", "alert");
-  box.textContent = AQ.auth.message(error); document.body.prepend(box); return;
-}
-    lucide.createIcons();
+(() => {
+lucide.createIcons();
 
-const htmlEl      = document.documentElement;
-const toast       = document.getElementById("toast");
-const mainNav     = document.getElementById("mainNav");
-const menuBtn     = document.getElementById("menuBtn");
-const panelLink   = document.getElementById("panelLink");
-const loginBtn    = document.getElementById("loginBtn");
-
-/* ====================== SESSÃO DO USUÁRIO ====================== */
-/* Quando há sessão, js/user-menu.js substitui o botão "Entrar" pelo
-   avatar + menu do usuário. Aqui não montamos mais nada à mão. */
-const currentUser = JSON.parse(localStorage.getItem("user") || "null");
+const toast = document.getElementById("toast");
+const mainNav = document.getElementById("mainNav");
+const menuBtn = document.getElementById("menuBtn");
+const panelLink = document.getElementById("panelLink");
 
 /* Toast */
 function showToast(msg){
@@ -47,7 +36,8 @@ const nextBtn     = document.getElementById("nextBtn");
 const carousel    = document.getElementById("carousel");
 let currentIndex  = 0;
 let autoplayTimer = null;
-const AUTOPLAY_MS = 3000; // 6 segundos
+const AUTOPLAY_MS = 6000;
+const movimentoReduzido = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /* Cria as bolinhas */
 slides.forEach((_, i) => {
@@ -65,6 +55,11 @@ const dots = dotsWrap.querySelectorAll(".dot-indicator");
 /* Troca de slide SEM mexer no timer */
 function goToSlide(index){
   currentIndex = (index + slides.length) % slides.length;
+  const imagem = slides[currentIndex].querySelector("img[data-src]");
+  if (imagem) {
+    imagem.src = imagem.dataset.src;
+    imagem.removeAttribute("data-src");
+  }
   slides.forEach((s, i) => s.classList.toggle("active", i === currentIndex));
   dots.forEach((d, i) => d.classList.toggle("active", i === currentIndex));
 }
@@ -77,6 +72,8 @@ prevBtn.addEventListener("click", () => { prevSlide(); restartAutoplay(); });
 /* Autoplay — sempre garante apenas 1 timer */
 function startAutoplay(){
   stopAutoplay();
+  if (document.hidden || movimentoReduzido.matches ||
+      document.documentElement.dataset.a11yMotion === "true") return;
   autoplayTimer = setInterval(() => {
     goToSlide(currentIndex + 1);
   }, AUTOPLAY_MS);
@@ -92,8 +89,13 @@ function restartAutoplay(){
   startAutoplay();
 }
 
-/* Inicia uma única vez */
-startAutoplay();
+window.addEventListener("load", startAutoplay, { once: true });
+document.addEventListener("visibilitychange", restartAutoplay);
+movimentoReduzido.addEventListener("change", restartAutoplay);
+new MutationObserver(restartAutoplay).observe(document.documentElement, {
+  attributes: true,
+  attributeFilter: ["data-a11y-motion"]
+});
 
 /* Pausa no hover */
 carousel.addEventListener("mouseenter", stopAutoplay);
@@ -126,7 +128,7 @@ document.addEventListener("keydown", (e) => {
 /* Links */
 if(panelLink){
   panelLink.addEventListener("click", (e) => {
-    /* Sem sessão: segue o link para login.html. Com sessão: vai direto ao
+    /* Sem sessão: segue o link para entrar.html. Com sessão: vai direto ao
        painel do perfil (o mesmo destino do menu do avatar). */
     const perfil = AQ.auth.current && AQ.auth.current.perfil;
     if(!perfil) return;
@@ -135,7 +137,7 @@ if(panelLink){
     else if(perfil === "bombeiro") location.assign("painel-bombeiro.html");
     else showToast("O painel é restrito ao Corpo de Bombeiros. Entre com uma conta de bombeiro.");
   });
-   
+
 }
 
 })();

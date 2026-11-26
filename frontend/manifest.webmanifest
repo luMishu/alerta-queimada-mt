@@ -1,0 +1,16 @@
+{
+  "id": "./",
+  "name": "Alerta Queimada",
+  "short_name": "Alerta Queimada",
+  "description": "Registro e acompanhamento de denúncias de queimadas em Mato Grosso.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#c64a1a",
+  "background_color": "#fff8f2",
+  "icons": [
+    { "src": "imagens/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "imagens/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

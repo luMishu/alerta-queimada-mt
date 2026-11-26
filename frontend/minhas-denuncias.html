@@ -1,149 +1,314 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR" data-theme="light">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#e8622c" />
-  <meta name="robots" content="noindex, nofollow" />
-  <title>Minhas denúncias — Alerta Queimada MT</title>
-  <script src="https://unpkg.com/lucide@1.64.0/dist/umd/lucide.min.js"></script>
-  <script src="account-utils.js"></script>
-  <script src="vendor/supabase-2.118.0.js"></script>
-  <script src="supabase-config.js"></script>
-  <script src="auth-client.js"></script>
-  <script src="reports-client.js"></script>
-  <script src="session-guard.js"></script>
-  <script src="theme.js"></script>
-  <script src="user-menu.js"></script>
-  <script>
-    (function(){
-      const saved = localStorage.getItem("theme");
-      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
-    })();
-  </script>
-  <link rel="stylesheet" href="base.css" />
-  <link rel="stylesheet" href="minhas.css" />
-  <link rel="stylesheet" href="acessibilidade.css" />
+  <head>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#e8622c" />
+    <title>Minhas denúncias — Alerta Queimada MT</title>
+
+    <script src="bibliotecas/icones/lucide.min.js"></script>
+    <script src="account-utils.js"></script>
+    <script src="vendor/supabase-2.118.0.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="auth-client.js"></script>
+    <script src="reports-client.js"></script>
+    <script src="session-guard.js"></script>
+    <script src="theme.js"></script>
+    <script src="dados/municipios.js"></script>
+    <script src="js/municipios.js"></script>
+    <script src="user-menu.js"></script>
+    <script>
+      (function () {
+        const saved = localStorage.getItem("theme");
+        const prefersDark =
+          window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
+      })();
+    </script>
+
+    <link rel="stylesheet" href="css/base.css" />
+
+    <link rel="stylesheet" href="css/comum.css" />
+    <link rel="stylesheet" href="css/minhas-denuncias.css" />
+    <link rel="stylesheet" href="css/acessibilidade.css" />
+    <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="imagens/icone-180.png">
+  <link rel="stylesheet" href="css/pwa.css">
+  <script defer src="js/pwa.js"></script>
 </head>
-<body>
-  <div class="page">
-
-    <header>
-      <a href="index.html" class="brand">
-        <span class="brand-mark"><i data-lucide="flame"></i></span>
-        <span class="brand-title">Alerta<span>Queimada</span></span>
-      </a>
-      <nav id="mainNav">
-        <a href="index.html">Início</a>
-        <a href="denuncia.html">Nova denúncia</a>
-        <a href="minhas-denuncias.html" class="active">Minhas denúncias</a>
-        <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
-          <i data-lucide="moon"></i>
-        </button>
-        <span id="navUserSlot"></span>
-      </nav>
-      <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false">
-        <i data-lucide="menu"></i>
-      </button>
-    </header>
-
-    <main>
-      <div class="page-head">
-        <div>
-          <p class="page-label">Painel do cidadão</p>
-          <h1 class="page-title">Minhas denúncias</h1>
-          <p class="page-subtitle">Acompanhe o andamento de cada ocorrência registrada por você.</p>
-        </div>
-        <a href="denuncia.html" class="btn btn-primary">
-          <i data-lucide="plus"></i> Nova denúncia
+  <body class="citizen-workspace">
+    <div class="page">
+      <header>
+        <a href="index.html" class="brand">
+          <span class="brand-mark"><i data-lucide="flame"></i></span>
+          <span class="brand-title">Alerta<span>Queimada</span></span>
         </a>
-      </div>
-
-      <!-- STATS -->
-      <div class="stats">
-        <div class="stat-card">
-          <div class="stat-head">
-            <span class="stat-icon"><i data-lucide="file-stack"></i></span>
-            <span class="stat-label">Total</span>
-          </div>
-          <span class="stat-value" id="statTotal">0</span>
-        </div>
-        <div class="stat-card">
-          <div class="stat-head">
-            <span class="stat-icon yellow"><i data-lucide="clock"></i></span>
-            <span class="stat-label">Pendentes</span>
-          </div>
-          <span class="stat-value" id="statPendente">0</span>
-        </div>
-        <div class="stat-card">
-          <div class="stat-head">
-            <span class="stat-icon blue"><i data-lucide="loader-2"></i></span>
-            <span class="stat-label">Em análise</span>
-          </div>
-          <span class="stat-value" id="statAnalise">0</span>
-        </div>
-        <div class="stat-card">
-          <div class="stat-head">
-            <span class="stat-icon green"><i data-lucide="check-circle-2"></i></span>
-            <span class="stat-label">Concluídas</span>
-          </div>
-          <span class="stat-value" id="statConcluida">0</span>
-        </div>
-      </div>
-
-      <!-- FILTER -->
-      <div class="filter-tabs" id="filterTabs">
-        <button class="filter-tab active" data-filter="all">Todas <span class="count" id="cAll">0</span></button>
-        <button class="filter-tab" data-filter="pendente">Pendentes <span class="count" id="cPend">0</span></button>
-        <button class="filter-tab" data-filter="analise">Em análise <span class="count" id="cAna">0</span></button>
-        <button class="filter-tab" data-filter="em_andamento">Em andamento <span class="count" id="cAnd">0</span></button>
-        <button class="filter-tab" data-filter="concluida">Concluídas <span class="count" id="cConc">0</span></button>
-      </div>
-
-      <!-- LISTA -->
-      <div class="report-list" id="reportList"></div>
-
-      <!-- EMPTY -->
-      <div class="empty" id="emptyState" style="display:none">
-        <div class="empty-icon"><i data-lucide="inbox"></i></div>
-        <h3>Nenhuma denúncia por aqui</h3>
-        <p>Você ainda não registrou nenhuma ocorrência. Quando fizer, ela aparecerá aqui com o protocolo para acompanhamento.</p>
-        <a href="denuncia.html" class="btn btn-primary">
-          <i data-lucide="plus"></i> Registrar primeira denúncia
-        </a>
-      </div>
-    </main>
-
-    <footer>
-      <div class="footer-bottom">
-        Emergência: <strong>ligue 193 (Corpo de Bombeiros)</strong>
-      </div>
-    </footer>
-  </div>
-
-  <!-- MODAL DETALHES -->
-  <div class="modal-overlay" id="modalOverlay">
-    <div class="modal" role="dialog" aria-modal="true">
-      <div class="modal-head">
-        <div>
-          <h3 class="modal-title">Detalhes da denúncia</h3>
-          <p class="modal-sub" id="modalProtocol">—</p>
-        </div>
-        <button class="modal-close" id="modalClose" aria-label="Fechar">
-          <i data-lucide="x"></i>
+        <nav id="mainNav">
+          <a href="index.html">Início</a>
+          <a href="denuncia.html">Nova denúncia</a>
+          <a href="minhas-denuncias.html" class="active">Minhas denúncias</a>
+          <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+            <i data-lucide="moon"></i>
+          </button>
+          <span id="navUserSlot"></span>
+        </nav>
+        <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false">
+          <i data-lucide="menu"></i>
         </button>
-      </div>
-      <div class="modal-body" id="modalBody"></div>
-      <div class="modal-foot">
-        <button class="btn btn-outline" id="modalCloseBtn">Fechar</button>
-      </div>
+      </header>
+
+      <main>
+        <p id="citizenLoading" class="citizen-loading" role="status">Carregando seu acompanhamento…</p>
+        <div id="citizenApp" v-cloak="">
+          <div class="citizen-heading">
+            <div>
+              <p class="workspace-eyebrow">MEU ACOMPANHAMENTO / MATO GROSSO</p>
+              <p class="citizen-greeting">Olá<span v-if="firstName">, {{ firstName }}</span>.</p>
+              <h1>Minhas denúncias<span class="heading-period">.</span></h1>
+              <p class="citizen-subtitle">
+                Seu relato inicia o atendimento. Acompanhe aqui os próximos passos.
+              </p>
+            </div>
+            <a class="btn btn-primary citizen-new-report" href="denuncia.html"
+              ><app-icon name="plus"></app-icon>Novo relato</a
+            >
+          </div>
+          <div class="citizen-shell">
+            <aside class="participation-summary">
+              <span class="workspace-eyebrow">SUA PARTICIPAÇÃO</span>
+              <div class="participation-count">
+                <strong>{{ String(reports.length).padStart(2,'0') }}</strong
+                ><span>relatos<br />vinculados à conta</span>
+              </div>
+              <div class="participation-details">
+                <p><span>Em acompanhamento</span><b>{{ summary.active }}</b></p>
+                <p><span>Encerrados</span><b>{{ summary.closed }}</b></p>
+              </div>
+              <div v-if="latest" class="latest-event">
+                <span class="workspace-eyebrow">ÚLTIMA MOVIMENTAÇÃO</span
+                ><strong>{{ status(latest).label }}</strong>
+                <time
+                  >{{ date(latest.historico?.length ?
+                  Math.max(...latest.historico.map(h=&gt;Number(h.data)||0),Number(latest.criadaEm)||0) :
+                  latest.criadaEm,true) }}</time
+                >
+                <button type="button" @click="openDetails(latest)">
+                  Abrir ocorrência <app-icon name="arrow"></app-icon>
+                </button>
+              </div>
+              <div class="participation-details">
+                <p>
+                  <label for="citizenEmailNotice">Avisos por e-mail</label>
+                  <input id="citizenEmailNotice" type="checkbox" :checked="emailEnabled"
+                    :disabled="savingEmail" @change="saveEmailPreference" aria-describedby="citizenEmailHelp" />
+                </p>
+                <small id="citizenEmailHelp">Receba a confirmação e os avisos quando a equipe atualizar a denúncia.</small>
+                <small aria-live="polite">{{ emailFeedback }}</small>
+                <button type="button" data-open-claim class="text-action" hidden>Vincular denúncia deste navegador</button>
+              </div>
+            </aside>
+            <section class="citizen-stream" aria-label="Suas denúncias">
+              <div class="stream-toolbar">
+                <label class="citizen-search"
+                  ><app-icon name="search"></app-icon
+                  ><span class="sr-only">Buscar em minhas denúncias</span
+                  ><input
+                    v-model="query"
+                    type="search"
+                    placeholder="Buscar por local ou descrição…"
+                /></label>
+                <button
+                  class="citizen-refresh"
+                  type="button"
+                  @click="reload(true)"
+                  :disabled="loading"
+                  :data-atualizacao="estadoAtualizacao"
+                  aria-label="Atualizar denúncias"
+                >
+                  <span class="icone-atualizacao" aria-hidden="true"><app-icon name="refresh"></app-icon></span>
+                </button>
+              </div>
+              <div
+                class="citizen-filter-tabs"
+                id="filterTabs"
+                role="group"
+                aria-label="Filtrar por situação"
+              >
+                <button
+                  v-for="tab in tabs"
+                  :key="tab.id"
+                  type="button"
+                  :aria-pressed="filter===tab.id"
+                  :class="{active:filter===tab.id}"
+                  @click="filter=tab.id"
+                >
+                  {{ tab.label }}<span>{{ tab.count }}</span>
+                </button>
+              </div>
+              <div class="stream-settings">
+                <label
+                  ><span class="sr-only">Tipo de ocorrência</span
+                  ><select v-model="type">
+                    <option value="">Todos os tipos</option>
+                    <option value="queimada">Queimada</option>
+                    <option value="fumaca">Fumaça densa</option>
+                    <option value="fogo-controlado">Fogo controlado</option>
+                  </select></label
+                ><label
+                  ><span class="sr-only">Ordenação das denúncias</span
+                  ><select v-model="sort">
+                    <option value="recent">Mais recentes</option>
+                    <option value="activity">Última movimentação</option>
+                  </select></label
+                ><span class="stream-result" role="status">{{ filtered.length }} relato(s)</span>
+                <div class="stream-view" role="group" aria-label="Forma de visualização">
+                  <button
+                    type="button"
+                    @click="layout='list'"
+                    :aria-pressed="layout==='list'"
+                    aria-label="Visualização em lista"
+                  >
+                    <app-icon name="list"></app-icon>
+                  </button>
+                  <button
+                    type="button"
+                    @click="layout='timeline'"
+                    :aria-pressed="layout==='timeline'"
+                    aria-label="Visualização cronológica"
+                  >
+                    <app-icon name="timeline"></app-icon>
+                  </button>
+                </div>
+              </div>
+              <p class="citizen-notice" role="status" aria-live="polite">{{ notice }}</p>
+              <div
+                id="reportList"
+                class="citizen-report-list"
+                :class="{'is-chronology':layout==='timeline'}"
+              >
+                <report-line
+                  v-for="report in filtered"
+                  :key="report.protocolo"
+                  :report="report"
+                  :layout="layout"
+                  @open="openDetails"
+                ></report-line>
+              </div>
+              <div v-if="loaded && !filtered.length" id="emptyState" class="citizen-empty">
+                <span class="empty-line-symbol" aria-hidden="true">—</span>
+                <h2>
+                  {{ reports.length ? 'Nenhum relato neste recorte.' : 'Seu primeiro relato começa aqui.'
+                  }}
+                </h2>
+                <p v-if="reports.length">Tente outro termo ou ajuste os filtros para encontrar sua ocorrência.</p>
+                <p v-else>Se presenciar fogo ou fumaça, informe o local e envie seu relato.</p>
+                <button v-if="reports.length" type="button" @click="clearFilters" class="text-action">
+                  Limpar filtros →</button
+                ><a v-else="" href="denuncia.html" class="btn btn-primary">Registrar um relato</a>
+              </div>
+            </section>
+          </div>
+          <dialog
+            ref="dialog"
+            id="modalOverlay"
+            class="citizen-detail"
+            aria-labelledby="citizenDetailTitle"
+            @close="closeDetails"
+            @cancel="closeDetails"
+          >
+            <template v-if="selected">
+              <div class="citizen-detail-header">
+                <div>
+                  <span class="workspace-eyebrow">ACOMPANHAMENTO DA OCORRÊNCIA</span>
+                  <h2 id="citizenDetailTitle">{{ selected.endereco?.municipio || 'Seu relato' }}</h2>
+                </div>
+                <button
+                  type="button"
+                  class="detail-close"
+                  @click="closeDetails"
+                  aria-label="Fechar detalhes"
+                >
+                  <app-icon name="close"></app-icon>
+                </button>
+              </div>
+              <div class="citizen-detail-body">
+                <div class="detail-status">
+                  <span class="report-status-text"
+                    ><i aria-hidden="true"></i>{{ detailStatus.label }}</span
+                  >
+                  <time>{{ date(selected.criadaEm,true) }}</time>
+                </div>
+                <journey :report="selected"></journey>
+                <section class="detail-section">
+                  <h3>Seu relato</h3>
+                  <p class="detail-description">
+                    {{ selected.descricao || 'Sem complemento escrito.' }}
+                  </p>
+                  <div ref="mediaHost" class="citizen-attachments"></div>
+                </section>
+                <section class="detail-section">
+                  <h3>Local e informações</h3>
+                  <p>{{ place(selected) || 'Localização por coordenadas' }}</p>
+                  <p v-if="selected.endereco?.pontoReferencia">
+                    Referência: {{ selected.endereco.pontoReferencia }}
+                  </p>
+                  <dl class="detail-properties">
+                    <div>
+                      <dt>Tipo</dt>
+                      <dd>
+                        {{ typeLabel(selected) }}</dd>
+                    </div>
+                    <div>
+                      <dt>Tamanho do fogo</dt>
+                      <dd>{{ severity(selected) }}</dd>
+                    </div>
+                    <div>
+                      <dt>Risco informado</dt>
+                      <dd>
+                        {{ selected.riscoAVida===true?'Sim':selected.riscoAVida===false?'Não':'Não sei'
+                        }}
+                      </dd>
+                    </div>
+                  </dl>
+                  <a
+                    v-if="mapLink(selected)"
+                    :href="mapLink(selected)"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="detail-map-link"
+                    >Ver local no mapa <app-icon name="arrow"></app-icon
+                  ></a>
+                </section>
+                <section class="detail-section">
+                  <h3>Atualizações do atendimento</h3>
+                  <ol class="citizen-history">
+                    <li v-for="(event,index) in history" :key="index">
+                      <time>{{ date(event.data,true) }}</time
+                      ><strong>{{ status({status:event.status}).label }}</strong>
+                      <p v-if="event.nota">{{ event.nota }}</p>
+                    </li>
+                  </ol>
+                </section>
+              </div>
+              <div class="citizen-detail-footer">
+                <span>Em perigo imediato, ligue <a href="tel:193">193</a>.</span>
+                <button type="button" class="btn btn-outline" @click="closeDetails">Fechar</button>
+              </div></template
+            >
+          </dialog>
+        </div>
+      </main>
+
+      <footer>
+        <div class="footer-bottom">Emergência: <strong>ligue 193 (Corpo de Bombeiros)</strong></div>
+      </footer>
     </div>
-  </div>
+    <div class="toast" id="toast"></div>
 
-  <div class="toast" id="toast"></div>
-
-  <script src="minhas-denuncias.js"></script>
-  <script src="acessibilidade.js"></script>
-</body>
+    <script src="bibliotecas/vue/vue.global.prod.js"></script>
+    <script src="minhas-denuncias.js"></script>
+    <script src="js/vinculo-servidor.js"></script>
+    <script src="js/acessibilidade.js"></script>
+  </body>
 </html>

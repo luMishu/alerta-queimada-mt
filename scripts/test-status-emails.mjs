@@ -27,6 +27,8 @@ status=429;await handler(request(key));assert.equal(finished.at(-1).p_repetir,tr
 networkError=true;await handler(request(key));assert.equal(finished.at(-1).p_erro,'falha_rede_ou_timeout');
 const template=emailPayload({...job,protocolo:'<script>BAD</script>',observacao:'Linha 1\nLinha <b>2</b> & "aspas"'},'Teste <onboarding@resend.dev>','https://example.test');
 assert.equal(template.html.includes('<script>'),false);assert.match(template.html,/https:\/\/example.test\/minhas-denuncias.html/);
+assert.doesNotMatch(template.html,/Fire[ -]?Force/i);
+assert.match(template.html,/ALERTA QUEIMADA \/ MATO GROSSO/);
 // A observação é escapada (sem HTML da equipe), mantém quebras de linha e aparece só no aviso de status.
 assert.match(template.html,/OBSERVAÇÃO DA EQUIPE/);assert.equal(template.html.includes('<b>2</b>'),false);assert.match(template.html,/Linha 1<br>Linha &lt;b&gt;2&lt;\/b&gt; &amp; &quot;aspas&quot;/);
 const longNote=emailPayload({...job,observacao:'x'.repeat(5000)},'Teste');assert.equal((longNote.text.match(/x+/)||[''])[0].length,1000);

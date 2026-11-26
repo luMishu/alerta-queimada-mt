@@ -1,219 +1,201 @@
-<!DOCTYPE html>
-<html lang="pt-BR" data-theme="light">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#e8622c" />
-  <title>Termos e Privacidade — Alerta Queimada MT</title>
+<!DOCTYPE html><html lang="pt-BR" data-theme="light"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#e8622c">
+    <title>Termos e Privacidade — Alerta Queimada MT</title>
 
-  <script src="https://unpkg.com/lucide@1.64.0/dist/umd/lucide.min.js"></script>
-  <script src="account-utils.js"></script>
-  <script src="theme.js"></script>
-  <script>
-    (function(){
-      const saved = localStorage.getItem("theme");
-      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-      document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
-    })();
-  </script>
+    <script src="bibliotecas/icones/lucide.min.js"></script>
+    <script src="account-utils.js"></script>
+    <script src="theme.js"></script>
+    <script>
+      (function () {
+        const saved = localStorage.getItem("theme");
+        const prefersDark =
+          window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute(
+          "data-theme",
+          saved || (prefersDark ? "dark" : "light"),
+        );
+      })();
+    </script>
 
-  <link rel="stylesheet" href="base.css" />
-  <style>
-    main{width:min(800px,92%);margin:0 auto;padding:clamp(28px,4vw,52px) 0 clamp(40px,5vw,60px)}
-
-    .doc-card{
-      background:var(--card-bg);border:1px solid var(--border);
-      border-radius:16px;padding:clamp(24px,3.4vw,44px);
-      box-shadow:var(--shadow-lg);
-    }
-    .doc-card h1{
-      font-size:clamp(24px,3vw,32px);font-weight:800;
-      margin:0 0 8px;letter-spacing:-.5px;line-height:1.2;
-    }
-    .doc-card .sub{color:var(--muted);font-size:14px;margin:0 0 28px}
-
-    .doc-card h2{
-      font-size:clamp(17px,1.6vw,20px);font-weight:800;
-      margin:32px 0 12px;padding-top:20px;
-      border-top:1px solid var(--border-soft);
-      scroll-margin-top:80px;
-    }
-    .doc-card h2:first-of-type{border-top:0;padding-top:0;margin-top:0}
-
-    .doc-card p, .doc-card li{
-      color:var(--muted);line-height:1.75;font-size:14.5px;
-    }
-    .doc-card p{margin:0 0 12px}
-    .doc-card ul{padding-left:22px;margin:12px 0}
-    .doc-card li{margin-bottom:8px}
-    .doc-card strong{color:var(--text);font-weight:700}
-    .doc-card a{color:var(--orange);font-weight:700;text-decoration:none}
-    .doc-card a:hover{text-decoration:underline}
-
-    .back{
-      display:inline-flex;align-items:center;gap:6px;
-      color:var(--muted);text-decoration:none;
-      font-size:13.5px;font-weight:600;margin-bottom:16px;
-    }
-    .back:hover{color:var(--orange)}
-    .back i{width:14px;height:14px}
-
-    .doc-toc{
-      background:var(--card-soft);border:1px solid var(--border-soft);
-      border-radius:12px;padding:16px 20px;margin-bottom:28px;
-    }
-    .doc-toc h3{
-      font-size:13px;font-weight:800;text-transform:uppercase;
-      letter-spacing:.5px;color:var(--muted);margin:0 0 10px;
-    }
-    .doc-toc ol{
-      margin:0;padding-left:20px;
-      columns:2;column-gap:24px;
-    }
-    .doc-toc li{margin:4px 0;font-size:13.5px;color:var(--muted)}
-    .doc-toc a{color:var(--text);text-decoration:none;font-weight:600}
-    .doc-toc a:hover{color:var(--orange)}
-
-    @media (max-width:560px){
-      .doc-toc ol{columns:1}
-    }
-  </style>
-  <link rel="stylesheet" href="acessibilidade.css" />
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/termos.css">
+    <link rel="stylesheet" href="css/comum.css">
+  <link rel="stylesheet" href="css/acessibilidade.css">
+    <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="imagens/icone-180.png">
+  <link rel="stylesheet" href="css/pwa.css">
+  <script defer src="js/pwa.js"></script>
 </head>
-<body>
-  <div class="page">
+  <body>
+    <div class="page">
+      <header>
+        <a href="index.html" class="brand">
+          <span class="brand-mark"><i data-lucide="flame"></i></span>
+          <span class="brand-title">
+            Alerta
+            <span>Queimada</span>
+          </span>
+        </a>
+        <nav id="mainNav">
+          <a href="index.html">Início</a>
+          <a href="acompanhar.html">Acompanhar</a>
+          <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+            <i data-lucide="moon"></i>
+          </button>
+        </nav>
+      </header>
 
-    <header>
-      <a href="index.html" class="brand">
-        <span class="brand-mark"><i data-lucide="flame"></i></span>
-        <span class="brand-title">Alerta<span>Queimada</span></span>
-      </a>
-      <nav id="mainNav">
-        <a href="index.html">Início</a>
-        <a href="consulta.html">Acompanhar</a>
-        <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
-          <i data-lucide="moon"></i>
-        </button>
-      </nav>
-    </header>
+      <main>
+        <a href="entrar.html" class="back">
+          <i data-lucide="arrow-left"></i>
+          Voltar
+        </a>
 
-    <main>
-      <a href="login.html" class="back">
-        <i data-lucide="arrow-left"></i> Voltar
-      </a>
+        <div class="doc-card">
+          <h1>Termos de Uso e Política de Privacidade</h1>
+          <p class="sub">Última atualização: Janeiro de 2026</p>
 
-      <div class="doc-card">
-        <h1>Termos de Uso e Política de Privacidade</h1>
-        <p class="sub">Última atualização: Janeiro de 2026</p>
+          <div class="doc-toc">
+            <h3>Índice</h3>
+            <ol>
+              <li><a href="#s1">Aceitação dos Termos</a></li>
+              <li><a href="#s2">Finalidade da Plataforma</a></li>
+              <li><a href="#s3">Dados Coletados</a></li>
+              <li><a href="#s4">Uso dos Dados (LGPD)</a></li>
+              <li><a href="#s5">Seus Direitos</a></li>
+              <li><a href="#s6">Segurança</a></li>
+              <li><a href="#s7">Responsabilidades do Usuário</a></li>
+              <li><a href="#s8">Contato</a></li>
+              <li><a href="#s9">Emergências</a></li>
+            </ol>
+          </div>
 
-        <div class="doc-toc">
-          <h3>Índice</h3>
-          <ol>
-            <li><a href="#s1">Aceitação dos Termos</a></li>
-            <li><a href="#s2">Finalidade da Plataforma</a></li>
-            <li><a href="#s3">Dados Coletados</a></li>
-            <li><a href="#s4">Uso dos Dados (LGPD)</a></li>
-            <li><a href="#s5">Seus Direitos</a></li>
-            <li><a href="#s6">Segurança</a></li>
-            <li><a href="#s7">Responsabilidades do Usuário</a></li>
-            <li><a href="#s8">Contato</a></li>
-            <li><a href="#s9">Emergências</a></li>
-          </ol>
+          <h2 id="s1">1. Aceitação dos Termos</h2>
+          <p>
+            Ao criar uma conta no
+            <strong>Alerta Queimada MT</strong>
+            , você declara ter lido, compreendido e aceito integralmente estes Termos de Uso e a
+            Política de Privacidade. Caso não concorde, não prossiga com o cadastro.
+          </p>
+
+          <h2 id="s2">2. Finalidade da Plataforma</h2>
+          <p>
+            O Alerta Queimada MT é uma ferramenta cidadã para
+            <strong>registro e acompanhamento de denúncias de queimadas</strong>
+            no estado de Mato Grosso. As informações são encaminhadas ao Corpo de Bombeiros e órgãos
+            ambientais competentes.
+          </p>
+          <ul>
+            <li>
+              Denúncias podem ser feitas de forma
+              <strong>anônima</strong>
+              ou vinculadas à sua conta.
+            </li>
+            <li>O acompanhamento detalhado requer cadastro.</li>
+            <li>Denúncias falsas podem gerar responsabilização civil e criminal.</li>
+          </ul>
+
+          <h2 id="s3">3. Dados Coletados</h2>
+          <p>Coletamos os seguintes dados pessoais:</p>
+          <ul>
+            <li>
+              <strong>Identificação:</strong>
+              nome completo, CPF, data de nascimento.
+            </li>
+            <li>
+              <strong>Contato:</strong>
+              e-mail, telefone celular.
+            </li>
+            <li>
+              <strong>Localização:</strong>
+              endereço residencial (opcional) e coordenadas de denúncias.
+            </li>
+            <li>
+              <strong>Denúncias:</strong>
+              descrição, fotos, vídeos e local das ocorrências.
+            </li>
+          </ul>
+
+          <h2 id="s4">4. Uso dos Dados (LGPD)</h2>
+          <p>
+            Em conformidade com a
+            <strong>Lei Geral de Proteção de Dados (Lei nº 13.709/2018)</strong>
+            , seus dados são utilizados exclusivamente para:
+          </p>
+          <ul>
+            <li>Identificar você e permitir o acesso à sua conta.</li>
+            <li>Dar retorno sobre o andamento das suas denúncias.</li>
+            <li>Encaminhar informações aos órgãos competentes.</li>
+            <li>Gerar estatísticas anônimas sobre queimadas no estado.</li>
+          </ul>
+          <p>
+            <strong>Seus dados nunca são vendidos ou compartilhados com terceiros</strong>
+            para fins comerciais. O CPF e dados sensíveis
+            <strong>não aparecem publicamente</strong>
+            .
+          </p>
+
+          <h2 id="s5">5. Seus Direitos</h2>
+          <p>Você pode, a qualquer momento:</p>
+          <ul>
+            <li>
+              Acessar e corrigir seus dados no menu
+              <strong>Meu Perfil</strong>
+              .
+            </li>
+            <li>Solicitar a exclusão da sua conta e dos dados associados.</li>
+            <li>Revogar consentimentos de notificações.</li>
+            <li>Exportar suas denúncias.</li>
+          </ul>
+
+          <h2 id="s6">6. Segurança</h2>
+          <p>
+            Adotamos medidas técnicas para proteger seus dados, incluindo criptografia de senhas e
+            controle de acesso. No entanto, nenhum sistema é 100% seguro — mantenha sua senha em
+            sigilo e não compartilhe sua conta.
+          </p>
+
+          <h2 id="s7">7. Responsabilidades do Usuário</h2>
+          <ul>
+            <li>
+              Fornecer informações
+              <strong>verdadeiras e precisas</strong>
+              .
+            </li>
+            <li>Não registrar denúncias falsas ou maliciosas.</li>
+            <li>Manter seus dados cadastrais atualizados.</li>
+            <li>Não usar a plataforma para fins ilícitos.</li>
+          </ul>
+
+          <h2 id="s8">8. Contato</h2>
+          <p>
+            Dúvidas sobre estes termos ou sobre o tratamento dos seus dados? Entre em contato pelo
+            e-mail
+            <a href="mailto:privacidade@alertaqueimada.mt.gov.br">
+              privacidade@alertaqueimada.mt.gov.br
+            </a>
+            .
+          </p>
+
+          <h2 id="s9">9. Emergências</h2>
+          <p>
+            <strong>Em caso de risco imediato, ligue 193 (Corpo de Bombeiros)</strong>
+            antes de registrar a denúncia pela plataforma.
+          </p>
         </div>
+      </main>
 
-        <h2 id="s1">1. Aceitação dos Termos</h2>
-        <p>
-          Ao criar uma conta no <strong>Alerta Queimada MT</strong>, você declara ter lido,
-          compreendido e aceito integralmente estes Termos de Uso e a Política de Privacidade.
-          Caso não concorde, não prossiga com o cadastro.
-        </p>
+      <footer>
+        <div class="footer-bottom">
+          Emergência:
+          <strong>ligue 193 (Corpo de Bombeiros)</strong>
+        </div>
+      </footer>
+    </div>
 
-        <h2 id="s2">2. Finalidade da Plataforma</h2>
-        <p>
-          O Alerta Queimada MT é uma ferramenta cidadã para <strong>registro e acompanhamento
-          de denúncias de queimadas</strong> no estado de Mato Grosso. As informações são
-          encaminhadas ao Corpo de Bombeiros e órgãos ambientais competentes.
-        </p>
-        <ul>
-          <li>Denúncias podem ser feitas de forma <strong>anônima</strong> ou vinculadas à sua conta.</li>
-          <li>O acompanhamento detalhado requer cadastro.</li>
-          <li>Denúncias falsas podem gerar responsabilização civil e criminal.</li>
-        </ul>
-
-        <h2 id="s3">3. Dados Coletados</h2>
-        <p>Coletamos os seguintes dados pessoais:</p>
-        <ul>
-          <li><strong>Identificação:</strong> nome completo, CPF, data de nascimento.</li>
-          <li><strong>Contato:</strong> e-mail, telefone celular.</li>
-          <li><strong>Localização:</strong> endereço residencial (opcional) e coordenadas de denúncias.</li>
-          <li><strong>Denúncias:</strong> descrição, fotos, vídeos e local das ocorrências.</li>
-        </ul>
-
-        <h2 id="s4">4. Uso dos Dados (LGPD)</h2>
-        <p>
-          Em conformidade com a <strong>Lei Geral de Proteção de Dados (Lei nº 13.709/2018)</strong>,
-          seus dados são utilizados exclusivamente para:
-        </p>
-        <ul>
-          <li>Identificar você e permitir o acesso à sua conta.</li>
-          <li>Dar retorno sobre o andamento das suas denúncias.</li>
-          <li>Encaminhar informações aos órgãos competentes.</li>
-          <li>Gerar estatísticas anônimas sobre queimadas no estado.</li>
-        </ul>
-        <p>
-          <strong>Seus dados nunca são vendidos ou compartilhados com terceiros</strong> para
-          fins comerciais. O CPF e dados sensíveis <strong>não aparecem publicamente</strong>.
-        </p>
-
-        <h2 id="s5">5. Seus Direitos</h2>
-        <p>Você pode, a qualquer momento:</p>
-        <ul>
-          <li>Acessar e corrigir seus dados no menu <strong>Meu Perfil</strong>.</li>
-          <li>Solicitar a exclusão da sua conta e dos dados associados.</li>
-          <li>Revogar consentimentos de notificações.</li>
-          <li>Exportar suas denúncias.</li>
-        </ul>
-
-        <h2 id="s6">6. Segurança</h2>
-        <p>
-          Adotamos medidas técnicas para proteger seus dados, incluindo criptografia de senhas
-          e controle de acesso. No entanto, nenhum sistema é 100% seguro — mantenha sua senha
-          em sigilo e não compartilhe sua conta.
-        </p>
-
-        <h2 id="s7">7. Responsabilidades do Usuário</h2>
-        <ul>
-          <li>Fornecer informações <strong>verdadeiras e precisas</strong>.</li>
-          <li>Não registrar denúncias falsas ou maliciosas.</li>
-          <li>Manter seus dados cadastrais atualizados.</li>
-          <li>Não usar a plataforma para fins ilícitos.</li>
-        </ul>
-
-        <h2 id="s8">8. Contato</h2>
-        <p>
-          Dúvidas sobre estes termos ou sobre o tratamento dos seus dados?
-          Entre em contato pelo e-mail
-          <a href="mailto:privacidade@alertaqueimada.mt.gov.br">privacidade@alertaqueimada.mt.gov.br</a>.
-        </p>
-
-        <h2 id="s9">9. Emergências</h2>
-        <p>
-          <strong>Em caso de risco imediato, ligue 193 (Corpo de Bombeiros)</strong> antes
-          de registrar a denúncia pela plataforma.
-        </p>
-      </div>
-    </main>
-
-    <footer>
-      <div class="footer-bottom">
-        Emergência: <strong>ligue 193 (Corpo de Bombeiros)</strong>
-      </div>
-    </footer>
-  </div>
-
-  <script>
-    lucide.createIcons();
-  </script>
-  <script src="acessibilidade.js"></script>
-</body>
+    <script>lucide.createIcons();</script>
+    <script src="js/acessibilidade.js"></script>
+  </body>
 </html>

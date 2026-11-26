@@ -4,6 +4,7 @@ window.AQHeatmapLayer = function(options = {}) {
     constructor() {
       super();
       this.points = [];
+      this.redraw = () => this.draw();
       this.radius = options.radius || 34;
       this.opacity = options.opacity ?? 0.85;
       this.setMap(options.map || null);
@@ -12,11 +13,19 @@ window.AQHeatmapLayer = function(options = {}) {
       this.canvas = document.createElement('canvas');
       Object.assign(this.canvas.style, {position:'absolute', pointerEvents:'none', opacity:String(this.opacity)});
       this.getPanes().overlayLayer.appendChild(this.canvas);
+      document.addEventListener('fullscreenchange', this.redraw);
+      if (window.ResizeObserver) {
+        this.resizeObserver = new ResizeObserver(this.redraw);
+        this.resizeObserver.observe(this.getMap().getDiv());
+      }
     }
     onRemove() {
+      this.resizeObserver?.disconnect();
+      document.removeEventListener('fullscreenchange', this.redraw);
       this.canvas?.remove();
       this.canvas = null;
     }
+    setTheme() { this.draw(); }
     setData(points) {
       this.points = points || [];
       this.draw();
@@ -37,7 +46,10 @@ window.AQHeatmapLayer = function(options = {}) {
       this.canvas.height = Math.ceil(height);
       const ctx = this.canvas.getContext('2d');
       if (!ctx) return;
-      const radius = this.radius;
+      const zoom = map.getZoom();
+      const radius = Number.isFinite(zoom)
+        ? Math.max(8, Math.min(this.radius, this.radius * 2 ** ((zoom - 10) / 5)))
+        : this.radius;
       const maxWeight = Math.max(1, ...this.points.map(p => Number(p.weight) || 1));
       for (const point of this.points) {
         const pixel = projection.fromLatLngToDivPixel(point.location);
@@ -64,4 +76,31 @@ window.AQHeatmapLayer = function(options = {}) {
     }
   }
   return new HeatmapOverlay();
+};
+
+window.AQHeatmapLayer.bindTheme = function(map, overlay) {
+  const darkStyles = [
+    { elementType: 'geometry', stylers: [{ color: '#202832' }] },
+    { elementType: 'labels.text.stroke', stylers: [{ color: '#202832' }] },
+    { elementType: 'labels.text.fill', stylers: [{ color: '#c5d0dc' }] },
+    { featureType: 'administrative', elementType: 'geometry', stylers: [{ color: '#465362' }] },
+    { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#394654' }] },
+    { featureType: 'road', elementType: 'geometry.stroke', stylers: [{ color: '#26313c' }] },
+    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#111b27' }] },
+    { featureType: 'poi', elementType: 'geometry', stylers: [{ color: '#293642' }] },
+  ];
+  const lightStyles = [
+    { elementType: 'geometry', stylers: [{ color: '#f4e3d2' }] },
+    { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#ece0c6' }] },
+    { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#fff3e4' }] },
+    { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#b9d2d8' }] },
+  ];
+  const root = document.documentElement;
+  const apply = () => {
+    const theme = root.dataset.theme === 'dark' ? 'dark' : 'light';
+    map.setOptions({ styles: theme === 'dark' ? darkStyles : lightStyles });
+    overlay.setTheme(theme);
+  };
+  new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  apply();
 };

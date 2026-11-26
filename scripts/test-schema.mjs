@@ -27,13 +27,20 @@ const other = '22222222-2222-4222-8222-222222222222';
 await db.query(`insert into auth.users(id,email,raw_user_meta_data) values ($1,'one@example.invalid',$2),($3,'two@example.invalid',$4)`, [id, JSON.stringify({nome:'Conta Teste', cpf:'52998224725', nascimento:'2000-01-02', cidade:'Cuiabá',uf:'MT',papel:'administrador'}),other,JSON.stringify({nome:'Outra Conta'})]);
 const profile = (await db.query('select * from public.perfis where id=$1',[id])).rows[0];
 assert.equal(profile.papel, 'cidadao'); assert.equal(profile.cidade, 'Cuiabá'); assert.equal(profile.telefone_validado,false);
-// Conta criada pelo Google (sem dados do formulário): perfil de cidadão com o nome do Google.
-const googleId='33333333-3333-4333-8333-333333333333';
-await db.query(`insert into auth.users(id,email,raw_user_meta_data,raw_app_meta_data) values ($1,'maria@example.invalid',$2,$3)`,[googleId,JSON.stringify({full_name:'Maria Google',avatar_url:'https://example.invalid/a.png'}),JSON.stringify({provider:'google'})]);
-const googleProfile=(await db.query('select nome,papel,cpf,nascimento,notif_email from public.perfis where id=$1',[googleId])).rows[0];
-assert.equal(googleProfile.nome,'Maria Google');assert.equal(googleProfile.papel,'cidadao');assert.equal(googleProfile.cpf,null);assert.equal(googleProfile.nascimento,null);
-await db.query('delete from public.perfis where id=$1',[googleId]);await db.query('delete from auth.users where id=$1',[googleId]);
 console.log('PASS: trigger cria perfil cidadão e ignora tentativa de escolher papel privilegiado.');
+await assert.rejects(db.query(
+  'insert into auth.users(id,email,raw_user_meta_data) values(gen_random_uuid(),$1,$2)',
+  ['cpf-repetido@example.invalid',JSON.stringify({cpf:'529.982.247-25'})]
+), /perfis_cpf_key/);
+await db.query('update public.perfis set telefone=$1 where id=$2',['(65) 90000-0000',id]);
+await assert.rejects(db.query(
+  'insert into auth.users(id,email,raw_user_meta_data) values(gen_random_uuid(),$1,$2)',
+  ['telefone-repetido@example.invalid',JSON.stringify({telefone:'+55 65 90000-0000'})]
+), /perfis_telefone_unico/);
+await assert.rejects(db.query('update public.perfis set telefone=$1 where id=$2',['65900000000',other]), /perfis_telefone_unico/);
+await db.query('update public.perfis set telefone=$1 where id=$2',['',id]);
+console.log('PASS: CPF e telefone repetidos bloqueados no banco, inclusive com máscara ou DDI.');
+
 await db.query(`select set_config('request.jwt.claim.sub',$1,false)`,[id]);
 const sid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 await db.query('insert into auth.sessions(id,user_id) values ($1,$2)',[sid,id]);
@@ -83,9 +90,7 @@ assert.match(saved.protocolo,/^QMD-\d{4}-[A-F0-9]{32}$/);
 assert.deepEqual((await save()).rows[0].r,saved);
 assert.equal((await db.query('select count(*)::int as n from public.denuncias')).rows[0].n,1);
 await assert.rejects(save('55555555-5555-4555-8555-555555555555',other,sid),/Sessão inválida/);
-const publicReport=(await db.query('select public.consultar_denuncia_publica($1) as r',[saved.protocolo])).rows[0].r;
-assert.equal(publicReport.municipio,'Cuiabá');assert.equal(publicReport.historico.length,1);
-for(const secret of ['descricao','contato','endereco','latitude','longitude','denunciante_id','detalhes','observacao']) assert.equal(JSON.stringify(publicReport).includes(secret),false);
+await assert.rejects(db.query('select public.consultar_denuncia_publica($1)',[saved.protocolo]),/permission denied/);
 assert.equal((await db.query("select public.consumir_limite_denuncias('teste',1,60) as ok")).rows[0].ok,true);
 assert.equal((await db.query("select public.consumir_limite_denuncias('teste',1,60) as ok")).rows[0].ok,false);
 await db.exec('reset role');
@@ -163,21 +168,25 @@ await act(aid,asid,'administrador');
 await db.query("select public.atualizar_status_ocorrencia($1,'encaminhada','Teste sem avisos.',5)",[reportId]);
 await db.exec('reset role');assert.equal((await db.query('select count(*)::int as n from private.avisos_status_email')).rows[0].n,0);
 await db.query('update public.perfis set notif_email=true where id=$1',[id]);
-await act(aid,asid,'administrador');
+await db.query("update public.perfis set ativo=true where id=$1",[oid]);
+await db.query('insert into auth.sessions(id,user_id) values($1,$2) on conflict(id) do nothing',[osid,oid]);
+await act(oid,osid,'operador');
 await db.query("select public.atualizar_status_ocorrencia($1,'resolvida','Teste de aviso autorizado.',6)",[reportId]);
 await db.query("select public.atualizar_status_ocorrencia($1,'resolvida','Nota sem mudança de status.',7)",[reportId]);
-await db.exec('reset role');assert.equal((await db.query('select count(*)::int as n from private.avisos_status_email')).rows[0].n,1);
+await db.exec('reset role');assert.equal((await db.query('select count(*)::int as n from private.avisos_status_email')).rows[0].n,2);
 await db.exec('set role service_role');
 await assert.rejects(db.query("select public.reservar_avisos_email('chave-incorreta',5)"),/Executor não autorizado/);
 const workerKey='test-worker-key-012345678901234567890123456789';
 const reserve=async()=>(await db.query('select public.reservar_avisos_email($1,5) as jobs',[workerKey])).rows[0].jobs;
-const jobs=await reserve();assert.equal(jobs.length,1);assert.equal(jobs[0].destinatario,'notificacao@example.test');
+const jobs=await reserve();assert.equal(jobs.length,2);assert.equal(jobs[0].destinatario,'notificacao@example.test');
 // A observação registrada junto com a mudança segue no aviso de status.
-assert.equal(jobs[0].tipo,'status');assert.equal(jobs[0].observacao,'Teste de aviso autorizado.');
+assert.ok(jobs.every(job=>job.tipo==='status' && job.status==='resolvida'));
+assert.deepEqual(jobs.map(job=>job.observacao).sort(),['Nota sem mudança de status.','Teste de aviso autorizado.']);
 assert.equal((await reserve()).length,0);
 const finish=async(job,provider,error,retry=true)=>(await db.query('select public.finalizar_aviso_email($1,$2,$3,$4,$5,$6) as ok',[workerKey,job.id,job.reserva_token,provider,error,retry])).rows[0].ok;
 assert.equal(await finish({...jobs[0],reserva_token:'99999999-9999-4999-8999-999999999999'},'provider-id',null),false);
-assert.equal(await finish(jobs[0],'provider-id',null),true);assert.equal(await finish(jobs[0],'provider-id',null),false);
+assert.equal(await finish(jobs[0],'provider-id',null),true);
+assert.equal(await finish(jobs[1],'provider-note',null),true);assert.equal(await finish(jobs[0],'provider-id',null),false);
 await db.exec('reset role');
 await act(aid,asid,'administrador');
 await db.query("select public.atualizar_status_ocorrencia($1,'em_analise','Reabertura autorizada no teste.',8)",[reportId]);
@@ -193,11 +202,11 @@ await db.exec('set role service_role');const secondTry=(await reserve())[0];asse
 assert.equal(await finish(secondTry,null,'resend_http_403',false),true);
 await db.exec('reset role');
 assert.equal((await db.query("select estado from private.avisos_status_email where id=$1",[firstTry.id])).rows[0].estado,'falhou');
-await act(aid,asid,'administrador');assert.equal((await db.query('select public.listar_avisos_email($1) as r',[reportId])).rows[0].r.length,3);
+await act(aid,asid,'administrador');assert.equal((await db.query('select public.listar_avisos_email($1) as r',[reportId])).rows[0].r.length,4);
 await act(id,sid,'cidadao');await assert.rejects(db.query('select public.listar_avisos_email($1)',[reportId]),/Acesso restrito/);
 await assert.rejects(db.query('select public.reservar_avisos_email($1,5)',[workerKey]),/permission denied/);
 await db.exec('reset role');
-console.log('PASS: avisos respeitam preferência antes da reserva, só nas mudanças, com reserva exclusiva, cancelamento, backoff e confirmação idempotente.');
+console.log('PASS: avisos do bombeiro incluem mudanças e observações; respeitam preferência, com reserva exclusiva, cancelamento, backoff e confirmação idempotente.');
 
 // Protocolo inicial: mesma elegibilidade e destino confiável, sem duplicar.
 await db.exec('delete from private.avisos_status_email');
@@ -233,101 +242,68 @@ assert.equal(await finish(plainJobs[0],'provider-plain-id',null),true);
 await db.exec('reset role');
 console.log('PASS: aviso de status leva a observação quando existe e sai sem o campo quando não existe.');
 
-// Telegram: vínculo opcional do titular, fila própria e desvínculo.
-const tgSid='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
-await db.exec('reset role');await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[tgSid,id]);
-await db.exec('delete from private.avisos_telegram');
-const tgHash=value=>`encode(sha256(convert_to(upper('${value}'),'UTF8')),'hex')`;
-const bump=async(status,note)=>{const v=(await db.query('select versao from public.denuncias where id=$1',[reportId])).rows[0].versao;await act(aid,asid,'administrador');await db.query('select public.atualizar_status_ocorrencia($1,$2,$3,$4)',[reportId,status,note,v]);await db.exec('reset role');};
-const tgCount=async where=>(await db.query(`select count(*)::int n from private.avisos_telegram ${where||''}`)).rows[0].n;
-await db.exec('set role anon');await assert.rejects(db.query('select public.gerar_vinculo_telegram()'),/permission denied/);
-await act(other,otherSid,'operador');await assert.rejects(db.query('select public.gerar_vinculo_telegram()'),/Entre novamente/);
-await act(id,tgSid,'cidadao');
-const tgToken=(await db.query('select public.gerar_vinculo_telegram() as t')).rows[0].t;assert.match(tgToken,/^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$/);
-// Gerar de novo troca o código da conta (só um ativo); o anterior deixa de valer.
-const codes=new Set();for(let i=0;i<20;i++)codes.add((await db.query('select public.gerar_vinculo_telegram() as t')).rows[0].t);assert.ok(codes.size>=19);
-const tgCode=(await db.query('select public.gerar_vinculo_telegram() as t')).rows[0].t;
-assert.deepEqual((await db.query('select public.status_telegram() as s')).rows[0].s,{vinculado:false,avisos:false});
-await assert.rejects(db.query('select public.confirmar_vinculo_telegram($1,1)',[tgToken]),/permission denied/);
-await assert.rejects(db.query('select public.reservar_avisos_telegram($1,5)',[workerKey]),/permission denied/);
-await assert.rejects(db.query('select * from private.vinculos_telegram'),/permission denied/);
-await db.exec('reset role');
-assert.equal((await db.query('select count(*)::int n from private.tokens_vinculo_telegram where token_hash=$1',[tgToken])).rows[0].n,0);
-await db.query(`insert into private.tokens_vinculo_telegram(token_hash,usuario_id,expira_em) values(${tgHash('expirado')},$1,now()-interval '1 minute')`,[other]);
+// O vínculo exige o segredo e a sessão atual. A projeção operacional continua sem identidade.
+const anonymousId='abababab-abab-4bab-8bab-abababababab';
+const anonymousKey='cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd';
+const claimSecret='a'.repeat(64);
+const mediaPath=anonymousId+'/record.webm';
+await db.query("update public.perfis set ativo=true where id=$1",[oid]);
+await db.query("insert into auth.sessions(id,user_id) values($1,$2) on conflict(id) do nothing",[osid,oid]);
+const anonymousArgs=[anonymousId,anonymousKey,JSON.stringify({...payload,descricao:'',endereco:{...payload.endereco,municipioIbge:'5103403'}}),JSON.stringify([{path:mediaPath,kind:'audio',type:'audio/webm',size:100}]),claimSecret];
 await db.exec('set role service_role');
-const confirm=async(token,chat)=>(await db.query('select public.confirmar_vinculo_telegram($1,$2) as n',[token,chat])).rows[0].n;
-assert.equal(await confirm('invalido',1),null);assert.equal(await confirm('expirado',1),null);
-assert.equal(await confirm(tgToken,987654321),null);
-// Colado à mão: aceita minúsculas, espaço no lugar do hífen ou sem separador; uso único.
-assert.equal(await confirm(' '+tgCode.toLowerCase().replace('-',' ')+' ',987654321),'Nome');assert.equal(await confirm(tgCode,987654321),null);assert.equal(await confirm('',987654321),null);
+const anonymous=(await db.query("select public.registrar_denuncia_com_comprovante($1,$2,null,null,$3,$4,encode(sha256(convert_to($5,'UTF8')),'hex')) as r",anonymousArgs)).rows[0].r;
+assert.equal((await db.query("select public.verificar_sessao_denuncia($1,$2) ok",[oid,osid])).rows[0].ok,false);
 await db.exec('reset role');
-assert.equal((await db.query('select notif_telegram from public.perfis where id=$1',[id])).rows[0].notif_telegram,true);
-await act(id,tgSid,'cidadao');assert.deepEqual((await db.query('select public.status_telegram() as s')).rows[0].s,{vinculado:true,avisos:true});await db.exec('reset role');
-// O canal é escolhido por denúncia: sem canal (denúncia antiga) segue só no e-mail.
-const emailCount=async()=>(await db.query('select count(*)::int n from private.avisos_status_email')).rows[0].n;
-const setCanal=async canal=>db.query("update public.denuncias set detalhes=detalhes||jsonb_build_object('canal',$2::text) where id=$1",[reportId,canal]);
-let emails=await emailCount();await bump('em_analise','Sem canal definido.');assert.equal(await tgCount(),0);assert.equal(await emailCount(),emails+1);
-await setCanal('telegram');emails=await emailCount();
-await bump('encaminhada','Observação via Telegram.');assert.equal(await tgCount(),1);assert.equal(await emailCount(),emails);
-await setCanal('email');await bump('em_analise','Canal trocado para e-mail.');assert.equal(await tgCount(),1);assert.equal(await emailCount(),emails+1);
-// Se o canal muda depois do enfileiramento, o e-mail pendente é cancelado na reserva.
-await setCanal('telegram');await db.exec('set role service_role');assert.equal((await reserve()).length,0);await db.exec('reset role');
-assert.equal((await db.query("select estado from private.avisos_status_email order by criado_em desc limit 1")).rows[0].estado,'cancelado');
+await db.query('insert into storage.objects(bucket_id,name) values($1,$2)',['denuncias',mediaPath]);
+assert.equal((await db.query("select detalhes#>>'{endereco,municipioIbge}' as code from public.denuncias where id=$1",[anonymousId])).rows[0].code,'5103403');
+await assert.rejects(db.query("update public.perfis set cidade='Cuiabá',uf='SP' where id=$1",[other]),/Município e UF inválidos/);
+await act(oid,osid,'operador');
+await assert.rejects(db.query('select public.vincular_denuncia_anonima($1,$2,$3)',[anonymous.protocolo,claimSecret,oid]),/Acesso restrito/);
+await db.exec('reset role');
+await db.query("update public.perfis set papel='cidadao',ativo=true where id=$1",[other]);
+await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[otherSid,other]);
+await act(other,otherSid,'cidadao');
+const claim=(secret,account=other)=>db.query('select public.vincular_envio_anonimo($1,$2) ok',[secret,account]).then(r=>r.rows[0].ok);
+assert.equal(await claim('f'.repeat(64)),false);
+assert.equal((await db.query('select name from storage.objects where name=$1',[mediaPath])).rows.length,0);
+assert.equal(await claim(claimSecret),true);
+assert.equal(await claim(claimSecret),true);
+assert.equal((await db.query('select name from storage.objects where name=$1',[mediaPath])).rows.length,1);
+await act(id,sid,'cidadao');
+await assert.rejects(claim(claimSecret),/Acesso restrito/);
+assert.equal(await claim(claimSecret,id),false);
+await act(oid,osid,'operador');
+const assigned=(await db.query('select public.listar_ocorrencias() as r')).rows[0].r.find(r=>r.id===anonymousId);
+assert.equal(assigned.userEmail,null);
+assert.equal(assigned.detalhes.contato,undefined);
+assert.equal(assigned.historico_status[0].status_novo,'recebida');
+assert.equal(assigned.midias_denuncia[0].tipo_midia,'audio');
+await db.exec('reset role');
+const claimNotices=(await db.query(
+  "select usuario_id,tipo,status_novo from private.avisos_status_email where denuncia_id=$1",
+  [anonymousId]
+)).rows;
+assert.deepEqual(claimNotices,[{usuario_id:other,tipo:'protocolo',status_novo:'recebida'}]);
+await act(aid,asid,'administrador');
+assert.equal((await db.query('select public.listar_avisos_email($1) as r',[anonymousId])).rows[0].r[0].tipo,'protocolo');
+await db.exec('reset role');
+assert.equal((await db.query(
+  "select to_regprocedure('public.enfileirar_mensagem_denuncia(uuid,uuid,text)') is null as removida"
+)).rows[0].removida,true);
+// O envio antigo guarda a chave derivada sem receber o segredo.
+const legacySecret='b'.repeat(64);
+const legacyId='bbbbbbbb-2345-4bbb-8bbb-bbbbbbbbbbbb';
+const legacyHash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(legacySecret)))].map(b=>b.toString(16).padStart(2,'0')).join('');
+const legacyKey=[legacyHash.slice(0,8),legacyHash.slice(8,12),'4'+legacyHash.slice(13,16),'8'+legacyHash.slice(17,20),legacyHash.slice(20,32)].join('-');
 await db.exec('set role service_role');
-await assert.rejects(db.query("select public.reservar_avisos_telegram('chave-incorreta',5)"),/Executor não autorizado/);
-const reserveTg=async()=>(await db.query('select public.reservar_avisos_telegram($1,5) as j',[workerKey])).rows[0].j;
-const finishTg=async(job,provider,error,retry=true,unlink=false)=>(await db.query('select public.finalizar_aviso_telegram($1,$2,$3,$4,$5,$6,$7) as ok',[workerKey,job.id,job.reserva_token,provider,error,retry,unlink])).rows[0].ok;
-const tgJobs=await reserveTg();assert.equal(tgJobs.length,1);
-assert.equal(Number(tgJobs[0].chat_id),987654321);assert.equal(tgJobs[0].tipo,'status');assert.equal(tgJobs[0].status,'encaminhada');assert.equal(tgJobs[0].observacao,'Observação via Telegram.');
-assert.equal('destinatario' in tgJobs[0],false);assert.equal((await reserveTg()).length,0);
-assert.equal(await finishTg(tgJobs[0],'777',null),true);assert.equal(await finishTg(tgJobs[0],'777',null),false);
-assert.equal((await reserveTg()).length,0);
-// Chat recusado pelo Telegram: aviso cancelado e vínculo desfeito, sem novos avisos.
-await db.exec('reset role');await bump('resolvida','Concluída.');assert.equal(await tgCount(),2);
-await db.exec('set role service_role');const blocked=await reserveTg();assert.equal(blocked.length,1);
-assert.equal(await finishTg(blocked[0],null,'telegram_http_403',false,true),true);
+await db.query('select public.registrar_denuncia($1,$2,null,null,$3,$4)',[legacyId,legacyKey,JSON.stringify(payload),'[]']);
+await act(other,otherSid,'cidadao');
+assert.equal(await claim(legacyKey),false);
+assert.equal(await claim('e'.repeat(64)),false);
+assert.equal(await claim(legacySecret),true);
+await act(id,sid,'cidadao');
+assert.equal(await claim(legacySecret,id),false);
 await db.exec('reset role');
-assert.equal(await tgCount("where estado='cancelado'"),1);
-assert.equal((await db.query('select count(*)::int n from private.vinculos_telegram where usuario_id=$1',[id])).rows[0].n,0);
-assert.equal((await db.query('select notif_telegram from public.perfis where id=$1',[id])).rows[0].notif_telegram,false);
-await bump('em_analise','Reabertura sem vínculo.');assert.equal(await tgCount(),2);
-// Um chat pertence a uma conta só: conectar em outra conta desfaz o vínculo anterior desse chat.
-const relink=async(user,word,chat)=>{await db.exec('reset role');await db.query(`insert into private.tokens_vinculo_telegram(token_hash,usuario_id,expira_em) values(${tgHash(word)},$1,now()+interval '5 minutes') on conflict(usuario_id) do update set token_hash=excluded.token_hash,expira_em=excluded.expira_em`,[user]);await db.exec('set role service_role');const name=await confirm(word,chat);await db.exec('reset role');return name;};
-assert.equal(await relink(other,'segundo',987654321),'Outra');
-assert.equal(await relink(id,'terceiro',987654321),'Nome');
-assert.deepEqual((await db.query('select usuario_id from private.vinculos_telegram')).rows,[{usuario_id:id}]);
-assert.equal((await db.query('select notif_telegram from public.perfis where id=$1',[other])).rows[0].notif_telegram,false);
-// Denúncia enviada antes de conectar: ao tocar em Iniciar, o protocolo dela entra na fila.
-await db.query('select private.desvincular_usuario_telegram($1)',[id]);
-await db.exec('delete from private.avisos_telegram');await initialHistory();assert.equal(await tgCount(),0);
-assert.equal(await relink(id,'quinto',987654321),'Nome');assert.equal(await tgCount("where tipo='protocolo'"),1);
-await setCanal('email');await db.query('select private.desvincular_usuario_telegram($1)',[id]);await db.exec('delete from private.avisos_telegram');
-assert.equal(await relink(id,'sexto',987654321),'Nome');assert.equal(await tgCount(),0);await setCanal('telegram');
-// Protocolo inicial: uma única vez por denúncia, sem observação.
-await db.exec('delete from private.avisos_telegram');await initialHistory();await initialHistory();
-assert.equal(await tgCount("where tipo='protocolo'"),1);
-await db.exec('set role service_role');const first=await reserveTg();assert.equal(first[0].tipo,'protocolo');assert.equal(first[0].status,'recebida');assert.equal('observacao' in first[0],false);
-assert.equal(await finishTg(first[0],'778',null),true);
-// Falha transitória volta à fila com espera; /parar e o botão do site desconectam.
-await db.exec('reset role');await bump('encaminhada','Segunda tentativa.');
-await db.exec('set role service_role');const retry=await reserveTg();assert.equal(await finishTg(retry[0],null,'telegram_http_502',true),true);
-assert.equal((await reserveTg()).length,0);
-await db.exec('reset role');assert.equal(await tgCount("where estado='pendente'"),1);
-await db.exec('set role service_role');
-assert.equal((await db.query('select public.desvincular_telegram_chat(987654321) as ok')).rows[0].ok,true);
-assert.equal((await db.query('select public.desvincular_telegram_chat(987654321) as ok')).rows[0].ok,false);
-await db.exec('reset role');assert.equal(await relink(id,'quarto',987654321),'Nome');
-// Saudação do bot: nome de quem está conectado ao chat; chat sem vínculo devolve null.
-await db.exec('set role service_role');
-assert.equal((await db.query('select public.nome_vinculo_telegram(987654321) as n')).rows[0].n,'Nome');
-assert.equal((await db.query('select public.nome_vinculo_telegram(111) as n')).rows[0].n,null);
-await db.exec('reset role');
-await act(id,tgSid,'cidadao');await db.query('select public.desvincular_telegram()');
-assert.deepEqual((await db.query('select public.status_telegram() as s')).rows[0].s,{vinculado:false,avisos:false});
-await db.exec('reset role');
-for(const fn of ['gerar_vinculo_telegram()','status_telegram()','desvincular_telegram()'])assert.equal((await db.query(`select has_function_privilege('anon','public.${fn}','execute') as ok`)).rows[0].ok,false);
-for(const fn of ['confirmar_vinculo_telegram(text,bigint)','desvincular_telegram_chat(bigint)','reservar_avisos_telegram(text,integer)','nome_vinculo_telegram(bigint)'])assert.equal((await db.query(`select has_function_privilege('authenticated','public.${fn}','execute') as ok`)).rows[0].ok,false);
-console.log('PASS: Telegram só conecta com código de uso único, avisa só pelo canal escolhido na denúncia, manda o protocolo ao conectar depois do envio, reserva e finaliza sem duplicar, desfaz o vínculo quando o chat é recusado e mantém o chat em uma conta só.');
-
-
+console.log('PASS: vínculo com a função de envio anterior exige o segredo, inclusive após login.');
+console.log('PASS: vínculo, isolamento de áudio e validação de município no banco.');
 await db.close();

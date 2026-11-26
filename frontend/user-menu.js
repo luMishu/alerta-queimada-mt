@@ -106,38 +106,40 @@
     transition:opacity .16s ease, transform .16s ease;
   }
   .aq-um-wrap.open .aq-menu{opacity:1;transform:none;pointer-events:auto}
-  .aq-menu-head{display:flex;gap:10px;align-items:center;padding:12px 10px 12px 10px}
+  .aq-menu-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;padding:12px 10px}
   .aq-menu-head .aq-av{width:42px;height:42px;font-size:15px}
   .aq-mh-txt{min-width:0}
-  .aq-mh-name{font-weight:800;font-size:14px;line-height:1.25;color:var(--text,#222);
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .aq-mh-mail{font-size:12px;color:var(--muted,#888);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .aq-mh-name{font-weight:800;font-size:14px;line-height:1.35;color:var(--text,#222);overflow-wrap:anywhere}
+  .aq-mh-mail{font-size:12px;line-height:1.4;margin-top:3px;color:var(--muted,#888);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .aq-role{
     display:inline-block;margin-top:5px;font-size:10.5px;font-weight:800;
-    letter-spacing:.4px;text-transform:uppercase;padding:3px 8px;border-radius:999px;
+    letter-spacing:.4px;text-transform:uppercase;padding:3px 6px;border-radius:999px;max-width:100%;overflow-wrap:anywhere;line-height:1.35;
   }
   .aq-sep{height:1px;background:var(--border-soft,#eee);margin:4px 6px}
   .aq-item{
-    width:100%;display:flex;align-items:center;gap:10px;
-    background:transparent;border:0;border-radius:9px;
+    width:100%;min-height:44px;display:flex;align-items:center;gap:8px;
+    background:transparent;border:0;border-radius:9px;line-height:1.45;white-space:normal;
     padding:10px;font:inherit;font-size:13.5px;font-weight:600;
     color:var(--text,#222);text-decoration:none;cursor:pointer;text-align:left;
     transition:background .13s, color .13s;
   }
   .aq-item:hover{background:var(--card-soft,#f5f5f5);color:var(--orange,#e8622c)}
+  .aq-item-label{min-width:0;overflow-wrap:anywhere}
   .aq-item svg{width:16px;height:16px;flex:none;color:var(--muted,#888)}
   .aq-item:hover svg{color:inherit}
   .aq-item.danger{color:var(--danger,#dc2626)}
   .aq-item.danger:hover{background:var(--danger-soft,#fee2e2)}
   .aq-item.danger svg{color:var(--danger,#dc2626)}
-  .aq-item .aq-tail{margin-left:auto;font-size:11.5px;color:var(--muted,#888);font-weight:700}
+  .aq-item .aq-tail{margin-left:auto;flex:none;font-size:11.5px;color:var(--muted,#888);font-weight:700}
 
   /* ---------- Modal ---------- */
   .aq-overlay{
     position:fixed;inset:0;background:rgba(15,10,5,.55);backdrop-filter:blur(3px);
     display:none;align-items:center;justify-content:center;padding:16px;z-index:200;
   }
-  .aq-overlay.open{display:flex}
+  .aq-overlay[open]{display:flex}
+  .aq-overlay{width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;color:inherit}
+  .aq-overlay::backdrop{background:transparent}
   .aq-modal{
     background:var(--card-bg,#fff);border:1px solid var(--border,#e5e5e5);
     border-radius:18px;width:100%;max-width:680px;max-height:92vh;
@@ -216,7 +218,9 @@
   .aq-switch{display:flex;align-items:flex-start;gap:12px;padding:13px;border:1px solid var(--border-soft,#eee);
     border-radius:12px;margin-bottom:10px;cursor:pointer}
   .aq-switch:hover{border-color:var(--orange,#e8622c)}
-  .aq-switch input{display:none}
+  .aq-switch{position:relative}
+  .aq-switch input{position:absolute;width:1px;height:1px;opacity:0}
+  .aq-switch input:focus-visible + .aq-track{outline:3px solid var(--text,#222);outline-offset:4px}
   .aq-track{width:40px;height:23px;border-radius:99px;background:var(--border,#ddd);flex:none;position:relative;transition:background .2s;margin-top:2px}
   .aq-track::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
   .aq-switch input:checked + .aq-track{background:var(--orange,#e8622c)}
@@ -279,7 +283,7 @@
   }
 
   function persist(role, data) {
-    // A foto continua sendo uma preferência local do protótipo. CPF, data de
+    // A foto fica neste navegador. CPF, data de
     // nascimento e endereço não são duplicados nas listas locais de usuários.
     if (AQ.auth.current) AQ.auth.current.avatarDataUrl = data.avatarDataUrl || '';
     AQ.auth.saveAvatar(data.id, data.avatarDataUrl || '');
@@ -290,11 +294,15 @@
 
   let toastEl = null;
   function toast(msg) {
-    if (typeof window.showToast === "function" && window.showToast !== toast) {
+    if (!modal?.open && typeof window.showToast === "function" && window.showToast !== toast) {
       try { window.showToast(msg); return; } catch (e) { /* segue */ }
     }
+    if (modal?.open) {
+      modal.querySelector("#aqAvisoPerfil").textContent = msg;
+      return;
+    }
     if (!toastEl) {
-      toastEl = el('<div class="aq-toast"></div>');
+      toastEl = el('<div class="aq-toast" role="status"></div>');
       document.body.appendChild(toastEl);
     }
     toastEl.textContent = msg;
@@ -307,12 +315,11 @@
     return document.documentElement.getAttribute("data-theme") || "light";
   }
   function setTheme(theme) {
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("theme", theme);
+    window.AQTheme.apply(theme, false);
   }
 
   /* ====================== MODAL DE PERFIL ====================== */
-  let modal = null, session = null;
+  let modal = null, session = null, focoAnterior = null, rolagemAnterior = "";
 
   function ufOptions(sel) {
     return AQ.UFS.map(function (uf) {
@@ -323,11 +330,10 @@
   function buildModal() {
     const u = session.data;
     const end = u.endereco || {};
-    const isInterno = session.role !== "user";
 
     const html = `
-    <div class="aq-overlay" id="aqProfileOverlay">
-      <div class="aq-modal" role="dialog" aria-modal="true" aria-labelledby="aqModalTitle">
+    <dialog class="aq-overlay" id="aqProfileOverlay" aria-labelledby="aqModalTitle">
+      <div class="aq-modal">
         <div class="aq-modal-head">
           <span class="aq-av" id="aqModalAv"></span>
           <div>
@@ -337,7 +343,7 @@
           <button class="aq-x" id="aqModalClose" aria-label="Fechar">${I.close}</button>
         </div>
 
-        <div class="aq-tabs" role="tablist">
+        <div class="aq-tabs" role="tablist" aria-label="Seções do perfil">
           <button class="aq-tab active" data-pane="dados">${I.user} Dados pessoais</button>
           <button class="aq-tab" data-pane="foto">${I.camera} Foto</button>
           <button class="aq-tab" data-pane="endereco">${I.mapPin} Endereço</button>
@@ -361,23 +367,19 @@
                 <p class="aq-msg">Informe nome e sobrenome.</p>
               </div>
               <div class="aq-f full" id="f_email">
-                <label for="p_email">E-mail *</label>
-                <input id="p_email" type="email" value="${esc(u.email || "")}" ${isInterno ? "disabled" : ""} />
-                <p class="aq-msg">E-mail inválido ou já usado por outra conta.</p>
-                ${isInterno ? '<p class="aq-hint">Contas institucionais só podem ter o e-mail alterado por um administrador.</p>' : ""}
+                <label for="p_email">E-mail</label>
+                <input id="p_email" type="email" value="${esc(u.email || "")}" readonly />
               </div>
               <div class="aq-f" id="f_cpf">
-                <label for="p_cpf">CPF *</label>
-                <input id="p_cpf" type="text" inputmode="numeric" value="${esc(u.cpf || "")}" placeholder="000.000.000-00" />
-                <p class="aq-msg">CPF inválido ou já cadastrado.</p>
+                <label for="p_cpf">CPF</label>
+                <input id="p_cpf" type="text" inputmode="numeric" value="${esc(u.cpf || "")}" readonly />
               </div>
               <div class="aq-f" id="f_nasc">
-                <label for="p_nasc">Data de nascimento *</label>
-                <input id="p_nasc" type="text" inputmode="numeric" value="${esc(u.nascimento || "")}" placeholder="dd/mm/aaaa" />
-                <p class="aq-msg">Data inválida (mínimo ${AQ.MIN_AGE} anos).</p>
+                <label for="p_nasc">Data de nascimento</label>
+                <input id="p_nasc" type="text" inputmode="numeric" value="${esc(u.nascimento || "")}" readonly />
               </div>
               <div class="aq-f" id="f_tel">
-                <label for="p_tel">Celular / WhatsApp *</label>
+                <label for="p_tel">Celular <span class="opt">(opcional)</span></label>
                 <input id="p_tel" type="text" inputmode="numeric" value="${esc(u.telefone || "")}" placeholder="(65) 90000-0000" />
                 <p class="aq-msg">Informe um número com DDD.</p>
               </div>
@@ -419,8 +421,7 @@
           <div class="aq-pane" data-pane="endereco">
             <div class="aq-note">
               ${I.mapPin}
-              <span>O endereço ajuda a equipe a priorizar ocorrências próximas de você e é
-              preenchido automaticamente em novas denúncias.</span>
+              <span>CEP, município e estado cadastrados na sua conta.</span>
             </div>
             <div class="aq-grid">
               <div class="aq-f" id="f_cep">
@@ -433,25 +434,9 @@
                 <input id="p_cidade" type="text" value="${esc(end.cidade || "")}" placeholder="Tangará da Serra" />
                 <p class="aq-msg">Informe a cidade.</p>
               </div>
-              <div class="aq-f full" id="f_log">
-                <label for="p_log">Logradouro</label>
-                <input id="p_log" type="text" value="${esc(end.logradouro || "")}" placeholder="Rua, avenida, estrada…" />
-              </div>
-              <div class="aq-f" id="f_num">
-                <label for="p_num">Número</label>
-                <input id="p_num" type="text" value="${esc(end.numero || "")}" placeholder="123 / s/n" />
-              </div>
-              <div class="aq-f" id="f_bairro">
-                <label for="p_bairro">Bairro</label>
-                <input id="p_bairro" type="text" value="${esc(end.bairro || "")}" placeholder="Centro" />
-              </div>
               <div class="aq-f" id="f_uf">
                 <label for="p_uf">Estado</label>
                 <select id="p_uf">${ufOptions(end.uf || "MT")}</select>
-              </div>
-              <div class="aq-f" id="f_comp">
-                <label for="p_comp">Complemento <span class="opt">(opcional)</span></label>
-                <input id="p_comp" type="text" value="${esc(end.complemento || "")}" placeholder="Apto, bloco, ponto de referência" />
               </div>
             </div>
           </div>
@@ -500,17 +485,15 @@
               <span class="aq-track"></span>
               <span class="aq-sw-txt">
                 <strong>Avisos por e-mail</strong>
-                <span>Receber atualizações quando o status de uma denúncia mudar.</span>
+                <span>Receber atualizações das denúncias que usam o e-mail como canal de avisos. Salve para aplicar.</span>
               </span>
             </label>
-            <label class="aq-switch">
-              <input type="checkbox" id="p_anonimo" ${u.anonimoPadrao ? "checked" : ""} />
-              <span class="aq-track"></span>
-              <span class="aq-sw-txt">
-                <strong>Denunciar anonimamente por padrão</strong>
-                <span>Suas denúncias não ficam vinculadas ao seu nome, a menos que você mude na hora.</span>
-              </span>
-            </label>
+            ${session.role === "user" && AQ.auth.telegramAvailable?.() ? `
+              <p>Para receber avisos pelo Telegram, selecione esse canal ao enviar a denúncia.
+                Para parar os avisos, envie <code>/parar</code> na conversa com o bot.</p>
+              <p id="aqTelegramEstado" role="status"></p>
+              <a href="https://t.me/${esc(window.FIRE_FORCE_SUPABASE.telegramBot)}" target="_blank" rel="noopener noreferrer">Abrir o bot do Telegram</a>
+            ` : ""}
             <label class="aq-switch">
               <input type="checkbox" id="p_temaDark" ${currentTheme() === "dark" ? "checked" : ""} />
               <span class="aq-track"></span>
@@ -523,12 +506,13 @@
 
         </div>
 
+        <p id="aqAvisoPerfil" role="status" class="aq-hint"></p>
         <div class="aq-foot">
           <button class="aq-b" id="aqCancel">Cancelar</button>
           <button class="aq-b primary" id="aqSave">Salvar alterações</button>
         </div>
       </div>
-    </div>`;
+    </dialog>`;
 
     const overlay = el(html);
     document.body.appendChild(overlay);
@@ -543,19 +527,49 @@
   function wireModal(overlay) {
     const q = function (sel) { return overlay.querySelector(sel); };
 
-    /* Abas */
-    overlay.querySelectorAll(".aq-tab").forEach(function (tab) {
-      tab.addEventListener("click", function () {
-        overlay.querySelectorAll(".aq-tab").forEach(function (t) { t.classList.remove("active"); });
-        overlay.querySelectorAll(".aq-pane").forEach(function (p) { p.classList.remove("active"); });
-        tab.classList.add("active");
-        overlay.querySelector('.aq-pane[data-pane="' + tab.dataset.pane + '"]').classList.add("active");
+    AQ.prefillCidades?.(q("#p_uf"), q("#p_cidade"));
+
+    const abas = [...overlay.querySelectorAll(".aq-tab")];
+    for (const aba of abas) {
+      const nome = aba.dataset.pane;
+      const painel = q(`.aq-pane[data-pane="${nome}"]`);
+      aba.id = "perfil-aba-" + nome;
+      painel.id = "perfil-painel-" + nome;
+      aba.setAttribute("role", "tab");
+      aba.setAttribute("aria-controls", painel.id);
+      aba.setAttribute("aria-selected", String(aba.classList.contains("active")));
+      painel.hidden = !aba.classList.contains("active");
+      painel.setAttribute("role", "tabpanel");
+      painel.setAttribute("aria-labelledby", aba.id);
+      aba.addEventListener("keydown", (evento) => {
+        const indice = abas.indexOf(aba);
+        const destinos = { ArrowLeft: indice - 1, ArrowRight: indice + 1, Home: 0, End: abas.length - 1 };
+        if (!Object.hasOwn(destinos, evento.key)) return;
+        evento.preventDefault();
+        const seguinte = abas[(destinos[evento.key] + abas.length) % abas.length];
+        seguinte.click();
+        seguinte.focus();
       });
-    });
+      aba.onclick = () => {
+        for (const item of abas) {
+          const ativa = item === aba;
+          item.classList.toggle("active", ativa);
+          item.setAttribute("aria-selected", String(ativa));
+          const secao = q("#" + item.getAttribute("aria-controls"));
+          secao.classList.toggle("active", ativa);
+          secao.hidden = !ativa;
+        }
+        const estado = q("#aqTelegramEstado");
+        if (nome === "prefs" && estado) {
+          estado.textContent = "Consultando conexão com o Telegram…";
+          AQ.auth.telegramStatus().then(({ vinculado }) => {
+            estado.textContent = vinculado ? "Telegram conectado." : "Telegram ainda sem conexão.";
+          }).catch(() => { estado.textContent = "Não foi possível consultar a conexão com o Telegram."; });
+        }
+      };
+    }
 
     /* Máscaras */
-    AQ.bindMask(q("#p_cpf"), AQ.maskCPF);
-    AQ.bindMask(q("#p_nasc"), AQ.maskDate);
     AQ.bindMask(q("#p_tel"), AQ.maskPhone);
     AQ.bindMask(q("#p_cep"), AQ.maskCEP);
 
@@ -564,6 +578,7 @@
       inp.addEventListener("input", function () {
         const f = inp.closest(".aq-f");
         if (f) f.classList.remove("err");
+        inp.removeAttribute("aria-invalid");
       });
     });
 
@@ -574,6 +589,7 @@
         const isPass = inp.type === "password";
         inp.type = isPass ? "text" : "password";
         btn.innerHTML = isPass ? I.eyeOff : I.eye;
+        btn.setAttribute("aria-label", isPass ? "Ocultar senha" : "Mostrar senha");
       });
     });
 
@@ -663,7 +679,6 @@
     /* Salvar dados/endereço/preferências */
     q("#aqSave").addEventListener("click", function () { salvarDados(overlay); });
 
-    ['#p_email','#p_cpf','#p_nasc','#p_log','#p_num','#p_comp','#p_bairro','#p_anonimo'].forEach(sel => { const input = q(sel); if (input) { input.disabled = true; input.title = 'Alteração indisponível neste momento.'; } });
     /* Alterar senha */
     q("#aqSavePass").addEventListener("click", function () { salvarSenha(overlay); });
 
@@ -675,6 +690,13 @@
     const f = overlay.querySelector("#" + id);
     if (!f) return;
     f.classList.toggle("err", !!erro);
+    const campo = f.querySelector("input, select");
+    const aviso = f.querySelector(".aq-msg");
+    if (campo && aviso) {
+      aviso.id ||= id + "_aviso";
+      campo.setAttribute("aria-describedby", aviso.id);
+      campo.setAttribute("aria-invalid", String(!!erro));
+    }
     if (msg) {
       const p = f.querySelector(".aq-msg");
       if (p) p.textContent = msg;
@@ -687,27 +709,10 @@
     let ok = true;
 
     const nome = q("#p_nome");
-    const email = overlay.querySelector("#p_email").disabled ? (u.email || "") : q("#p_email");
-    const cpf = q("#p_cpf");
-    const nasc = q("#p_nasc");
     const tel = q("#p_tel");
 
     if (nome.split(/\s+/).filter(Boolean).length < 2) { mark(overlay, "f_nome", true); ok = false; }
     else mark(overlay, "f_nome", false);
-
-    if (!overlay.querySelector("#p_email").disabled) {
-      if (!AQ.isValidEmail(email)) { mark(overlay, "f_email", true, "E-mail inválido."); ok = false; }
-      else if (AQ.emailEmUso(email, u.id)) { mark(overlay, "f_email", true, "Este e-mail já está em uso."); ok = false; }
-      else mark(overlay, "f_email", false);
-    }
-
-    if (cpf && !AQ.isValidCPF(cpf)) { mark(overlay, "f_cpf", true, "CPF inválido."); ok = false; }
-    else if (AQ.cpfEmUso(cpf, u.id)) { mark(overlay, "f_cpf", true, "Este CPF já está cadastrado."); ok = false; }
-    else mark(overlay, "f_cpf", false);
-
-    const nb = AQ.parseBirthDate(nasc);
-    if (nasc && (!nb.ok || nb.idade < AQ.MIN_AGE)) { mark(overlay, "f_nasc", true); ok = false; }
-    else mark(overlay, "f_nasc", false);
 
     if (tel && !AQ.isValidPhone(tel)) { mark(overlay, "f_tel", true); ok = false; }
     else mark(overlay, "f_tel", false);
@@ -729,32 +734,26 @@
 
     const novo = Object.assign({}, u, {
       nome: nome,
-      email: email,
-      cpf: cpf,
-      nascimento: nasc,
-      idade: nb.idade,
       telefone: tel,
       genero: overlay.querySelector("#p_gen").value,
       endereco: {
         cep: cep,
-        logradouro: q("#p_log"),
-        numero: q("#p_num"),
-        complemento: q("#p_comp"),
-        bairro: q("#p_bairro"),
         cidade: q("#p_cidade"),
         uf: overlay.querySelector("#p_uf").value
       },
       notifEmail: overlay.querySelector("#p_notifEmail").checked,
-      anonimoPadrao: overlay.querySelector("#p_anonimo").checked,
       atualizadoEm: Date.now()
     });
 
+    const salvar = overlay.querySelector("#aqSave");
+    if (salvar.disabled) return;
+    salvar.disabled = true;
     try { session.data = await AQ.auth.updateProfile(novo); }
     catch (error) { toast(AQ.auth.message(error)); return; }
-    AQ.log(novo.email, "Atualizou perfil", "Dados cadastrais alterados pelo próprio usuário");
+    finally { salvar.disabled = false; }
     renderButton();
-    toast("Perfil atualizado com sucesso!");
     closeModal();
+    toast("Perfil atualizado com sucesso!");
   }
 
   async function salvarSenha(overlay) {
@@ -783,7 +782,18 @@
 
   function openModal(pane) {
     if (!session) return;
-    if (!modal) modal = buildModal();
+    if (!modal) {
+      modal = buildModal();
+      modal.addEventListener("close", () => {
+        document.body.style.overflow = rolagemAnterior;
+        (focoAnterior?.isConnected && !focoAnterior.closest("[hidden]")
+          ? focoAnterior : wrap?.querySelector("#aqAvatarBtn"))?.focus();
+      });
+    }
+    if (modal.open) return;
+    focoAnterior = document.activeElement;
+    rolagemAnterior = document.body.style.overflow;
+    modal.querySelector("#aqAvisoPerfil").textContent = "";
     atualizarAvatarModal();
     modal.querySelector("#aqModalSub").textContent =
       ROLE_INFO[session.role].label + " • " + (session.data.email || "");
@@ -791,21 +801,20 @@
       const tab = modal.querySelector('.aq-tab[data-pane="' + pane + '"]');
       if (tab) tab.click();
     }
-    modal.classList.add("open");
+    modal.showModal();
+    modal.querySelector("#aqModalClose").focus();
     document.body.style.overflow = "hidden";
   }
 
   function closeModal() {
-    if (!modal) return;
-    modal.classList.remove("open");
-    document.body.style.overflow = "";
+    if (modal?.open) modal.close();
   }
 
   /* ====================== LOGOUT ====================== */
   async function logout() {
     try { await AQ.auth.logout(); } catch (error) { toast(AQ.auth.message(error)); return; }
     toast("Sessão encerrada.");
-    setTimeout(function () { window.location.href = "login.html"; }, 700);
+    setTimeout(function () { window.location.href = "entrar.html"; }, 700);
   }
 
   /* ====================== BOTÃO + DROPDOWN ====================== */
@@ -813,13 +822,30 @@
 
   function menuLinks() {
     if (session.role === "admin") {
-      return `<a class="aq-item" href="painel-admin.html">${I.gauge} Painel administrativo</a>`;
+      return `<a class="aq-item" href="painel-admin.html">${I.gauge} <span class="aq-item-label">Painel administrativo</span></a>`;
     }
     if (session.role === "operador") {
-      return `<a class="aq-item" href="painel-bombeiro.html">${I.gauge} Painel operacional</a>`;
+      return `<a class="aq-item" href="painel-bombeiro.html">${I.gauge} <span class="aq-item-label">Painel operacional</span></a>`;
     }
-    return `<a class="aq-item" href="minhas-denuncias.html">${I.list} Minhas denúncias</a>
-            <a class="aq-item" href="denuncia.html">${I.plus} Nova denúncia</a>`;
+    return `<a class="aq-item" href="minhas-denuncias.html">${I.list} <span class="aq-item-label">Minhas denúncias</span></a>
+            <a class="aq-item" href="denuncia.html">${I.plus} <span class="aq-item-label">Nova denúncia</span></a>`;
+  }
+
+  function posicionarMenuDaConta() {
+    if (!wrap?.classList.contains("open") || !document.body.classList.contains("admin-explorer") ||
+        !window.matchMedia("(min-width: 1025px)").matches) return;
+    const botao = wrap.querySelector("#aqAvatarBtn");
+    const menu = wrap.querySelector(".aq-menu");
+    const topo = Math.min(botao.getBoundingClientRect().top, window.innerHeight - menu.offsetHeight - 12);
+    menu.style.setProperty("--topo-menu-conta", Math.max(12, topo) + "px");
+  }
+
+  function setMenuOpen(open) {
+    if (!wrap) return;
+    wrap.classList.toggle("open", open);
+    if (open) posicionarMenuDaConta();
+    wrap.querySelector("#aqAvatarBtn")?.setAttribute("aria-expanded", String(open));
+    wrap.querySelector(".aq-menu").hidden = !open;
   }
 
   function renderButton() {
@@ -830,53 +856,54 @@
     const dark = currentTheme() === "dark";
 
     wrap.innerHTML = `
-      <button class="aq-avatar-btn" id="aqAvatarBtn" aria-haspopup="menu" aria-expanded="false" title="Sua conta">
+      <button class="aq-avatar-btn" id="aqAvatarBtn" aria-controls="aqMenuConta" aria-expanded="false" title="Sua conta">
         ${AQ.renderAvatar(u, 30, 11.5, info.cor)}
         <span class="aq-btn-name">${esc(primeiro)}</span>
         <span class="aq-chev">${I.chevron}</span>
       </button>
-      <div class="aq-menu" role="menu">
+      <div class="aq-menu" id="aqMenuConta" hidden>
         <div class="aq-menu-head">
           ${AQ.renderAvatar(u, 42, 15, info.cor)}
           <div class="aq-mh-txt">
             <div class="aq-mh-name">${esc(u.nome || "Conta")}</div>
-            <div class="aq-mh-mail">${esc(u.email || "")}</div>
+            <div class="aq-mh-mail" title="${esc(u.email || "")}">${esc(u.email || "")}</div>
             <span class="aq-role" style="background:var(--orange-soft,#fdece1);color:${info.cor}">${info.label}</span>
           </div>
         </div>
         <div class="aq-sep"></div>
         ${menuLinks()}
         <div class="aq-sep"></div>
-        <button class="aq-item" data-act="perfil">${I.user} Meu perfil</button>
-        <button class="aq-item" data-act="seguranca">${I.shield} Segurança e senha</button>
+        <button class="aq-item" data-act="perfil">${I.user} <span class="aq-item-label">Meu perfil</span></button>
+        <button class="aq-item" data-act="seguranca">${I.shield} <span class="aq-item-label">Segurança e senha</span></button>
         <button class="aq-item" data-act="tema">
-          ${dark ? I.sun : I.moon} Tema <span class="aq-tail">${dark ? "Escuro" : "Claro"}</span>
+          ${dark ? I.sun : I.moon} <span class="aq-item-label">Tema</span> <span class="aq-tail">${dark ? "Escuro" : "Claro"}</span>
         </button>
         <div class="aq-sep"></div>
-        <button class="aq-item danger" data-act="sair">${I.logout} Sair da conta</button>
+        <button class="aq-item danger" data-act="sair">${I.logout} <span class="aq-item-label">Sair da conta</span></button>
       </div>`;
 
     const btn = wrap.querySelector("#aqAvatarBtn");
     btn.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
-      const open = wrap.classList.toggle("open");
-      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      setMenuOpen(!wrap.classList.contains("open"));
     });
 
     wrap.querySelectorAll("[data-act]").forEach(function (item) {
       item.addEventListener("click", function (e) {
         e.preventDefault();
         const act = item.dataset.act;
-        if (act === "perfil") { wrap.classList.remove("open"); openModal("dados"); }
-        else if (act === "seguranca") { wrap.classList.remove("open"); openModal("seguranca"); }
+        if (act === "perfil") { setMenuOpen(false); openModal("dados"); }
+        else if (act === "seguranca") { setMenuOpen(false); openModal("seguranca"); }
         else if (act === "tema") {
           setTheme(currentTheme() === "dark" ? "light" : "dark");
           renderButton();
-          wrap.classList.add("open");
+          setMenuOpen(true);
+          wrap.querySelector('[data-act="tema"]').focus();
         }
         else if (act === "sair") {
-          wrap.classList.remove("open");
+          setMenuOpen(false);
+          wrap.querySelector("#aqAvatarBtn").focus();
           AQ.confirm({
             titulo: "Sair da conta",
             mensagem: "Você precisará entrar de novo para acompanhar suas denúncias.",
@@ -907,25 +934,6 @@
     return null;
   }
 
-  /* Atalho visível no menu do topo (e no menu do celular): quem está logado
-     não precisa abrir o avatar para achar as próprias denúncias ou o painel. */
-  function addNavShortcut() {
-    const nav = document.getElementById("mainNav");
-    if (!nav) return;
-    const link = session.role === "admin" ? { href: "painel-admin.html", text: "Painel" }
-      : session.role === "operador" ? { href: "painel-bombeiro.html", text: "Painel" }
-      : { href: "minhas-denuncias.html", text: "Minhas denúncias" };
-    // A página já mostra esse link no próprio menu (os itens do avatar não contam).
-    if ([...nav.querySelectorAll("a")].some(x => x.getAttribute("href") === link.href && !(wrap && wrap.contains(x)))) return;
-    const a = document.createElement("a");
-    a.href = link.href;
-    a.textContent = link.text;
-    a.className = "aq-nav-shortcut";
-    if (location.pathname.replace(/\.html$/, "").endsWith(link.href.replace(/\.html$/, ""))) a.classList.add("active");
-    const before = nav.querySelector(".theme-toggle") || nav.querySelector("#navUserSlot") || wrap;
-    if (before && before.parentNode === nav) nav.insertBefore(a, before); else nav.appendChild(a);
-  }
-
   async function mount() {
     try { await AQ.authReady; } catch (_) { return; }
     session = getSession();
@@ -948,16 +956,20 @@
     }
 
     renderButton();
-    addNavShortcut();
 
     /* Fecha ao clicar fora / ESC */
+    window.addEventListener("resize", posicionarMenuDaConta);
+    document.addEventListener("scroll", posicionarMenuDaConta, { capture: true, passive: true });
     document.addEventListener("click", function (e) {
-      if (wrap && !wrap.contains(e.target)) wrap.classList.remove("open");
+      if (wrap && !wrap.contains(e.target)) setMenuOpen(false);
     });
     document.addEventListener("keydown", function (e) {
       if (e.key !== "Escape") return;
-      if (modal && modal.classList.contains("open")) closeModal();
-      else if (wrap) wrap.classList.remove("open");
+      if (document.querySelector("dialog[open]")) return;
+      if (wrap?.classList.contains("open")) {
+        setMenuOpen(false);
+        wrap.querySelector("#aqAvatarBtn")?.focus();
+      }
     });
 
     /* Se outra aba alterar os dados do usuário, atualiza o botão */

@@ -5,7 +5,7 @@
   const roles = { 'minhas-denuncias.html': ['cidadao'], 'painel-admin.html': ['admin'], 'painel-bombeiro.html': ['bombeiro', 'admin'] };
   AQ.authReady = AQ.auth.refresh().then(profile => {
     if (roles[page] && (!profile || !roles[page].includes(profile.perfil))) {
-      location.replace('login.html?motivo=expirado');
+      location.replace('entrar.html?motivo=expirado');
       throw Error('Entre com uma conta autorizada para acessar esta página.');
     }
     return profile;
@@ -19,8 +19,8 @@
       checking = true;
       try {
         const profile = await AQ.auth.refresh();
-        if (!profile || !roles[page].includes(profile.perfil)) location.replace('login.html?motivo=expirado');
-      } catch (_) { location.replace('login.html?motivo=expirado'); }
+        if (!profile || !roles[page].includes(profile.perfil)) location.replace('entrar.html?motivo=expirado');
+      } catch (_) { location.replace('entrar.html?motivo=expirado'); }
       finally { checking = false; }
     };
     setInterval(check, 60000);

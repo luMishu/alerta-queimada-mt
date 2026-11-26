@@ -54,17 +54,6 @@ function fmtDate(ts){
          " " + d.toLocaleTimeString("pt-BR", { hour:"2-digit", minute:"2-digit" });
 }
 
-/* ============== STATS ============== */
-function renderStats(){
-  const t = reports.length;
-  const p = reports.filter(r => ["pendente","analise"].includes(r.status)).length;
-  const d = reports.filter(r => r.status === "concluida").length;
-  const u = (citizens.length || 0) + internalUsers.length;
-  document.getElementById("kTotal").textContent = t;
-  document.getElementById("kPending").textContent = p;
-  document.getElementById("kDone").textContent = d;
-  document.getElementById("kUsers").textContent = u;
-}
 
 /* ============== OCORRÊNCIAS ============== */
 let occStatusFilter = "";
@@ -78,6 +67,7 @@ function renderOcc(){
 
   if(arr.length === 0){
     body.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted);font-weight:600">Nenhuma ocorrência encontrada com esse filtro.</td></tr>`;
+    AQ.operations.rotularTabela(body);
     return;
   }
 
@@ -99,6 +89,7 @@ function renderOcc(){
         </td>
       </tr>`;
   }).join("");
+  AQ.operations.rotularTabela(body);
 
   body.querySelectorAll('[data-action="view-occ"]').forEach(btn => {
     btn.addEventListener("click", () => openOccDetails(btn.dataset.id));
@@ -122,7 +113,7 @@ function openOccDetails(protocol){
   occModalBody.innerHTML = `
     <div class="info-grid">
       <div class="info-item"><div class="label">Status</div><div class="value"><span class="badge ${st.cls}"><i data-lucide="${st.icon}"></i>${st.label}</span></div></div>
-      <div class="info-item"><div class="label">Gravidade</div><div class="value">${AQ.esc(SEV_LABEL[r.gravidade]) || "—"}</div></div>
+      <div class="info-item"><div class="label">Tamanho do fogo</div><div class="value">${AQ.esc(SEV_LABEL[r.gravidade]) || "—"}</div></div>
       <div class="info-item"><div class="label">Tipo</div><div class="value">${AQ.esc(TYPE_LABEL[r.tipo]) || "—"}</div></div>
       <div class="info-item"><div class="label">Registrada em</div><div class="value">${fmtDate(r.criadaEm)}</div></div>
       <div class="info-item" style="grid-column:1/-1">
@@ -156,7 +147,7 @@ function openOccDetails(protocol){
   `;
   AQ.operations.mountMedia(occModalBody,r,showToast);
   AQ.operations.mountEmails(occModalBody,r);
-  AQ.operations.mountStatus(occModalBody,r,async()=>{await reloadAdmin();closeOccModal();},showToast);
+  AQ.operations.mountStatus(occModalBody,r,async()=>{await atualizarPainel();closeOccModal();},showToast);
   occModalOverlay.classList.add("open" );
   document.body.style.overflow = "hidden";
   lucide.createIcons();
@@ -199,6 +190,7 @@ function renderUsers(){
 
   if(arr.length === 0){
     body.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted);font-weight:600">Nenhum usuário encontrado com esse filtro.</td></tr>`;
+    AQ.operations.rotularTabela(body);
     return;
   }
 
@@ -232,6 +224,7 @@ function renderUsers(){
         </td>
       </tr>`;
   }).join("");
+  AQ.operations.rotularTabela(body);
 
   body.querySelectorAll('[data-action="edit-user"]').forEach(btn => {
     btn.addEventListener("click", () => openUserEdit(btn.dataset.id));
@@ -259,7 +252,7 @@ function findUser(id){
 async function updateUser(id,updates){
   const current=findUser(id);if(!current)throw Error('Usuário não encontrado.');
   await AQ.operations.updateUser(id,{...current,...updates});
-  await reloadAdmin();
+  await atualizarPainel();
 }
 
 /* ============== MODAL EDITAR USUÁRIO ============== */
@@ -371,7 +364,6 @@ function confirmToggleUser(id){
         await updateUser(id, { ativo: false });
 
         showToast("Usuário desativado.");
-        renderStats();
         renderUsers();
       }
     });
@@ -386,7 +378,6 @@ function confirmToggleUser(id){
         await updateUser(id, { ativo: true });
 
         showToast("Usuário reativado.");
-        renderStats();
         renderUsers();
       }
     });
@@ -400,6 +391,7 @@ function renderLogs(){
 
   if(arr.length === 0){
     body.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:32px;color:var(--muted);font-weight:600">Nenhuma ação registrada ainda.</td></tr>`;
+    AQ.operations.rotularTabela(body);
     return;
   }
 
@@ -410,80 +402,11 @@ function renderLogs(){
       <td><span class="td-title">${AQ.esc(l.acao)}</span></td>
       <td><span class="td-sub">${AQ.esc(l.detalhe) || "—"}</span></td>
     </tr>`).join("");
+  AQ.operations.rotularTabela(body);
 }
 
 /* ============== CHARTS ============== */
-let statusChart, cityChart;
-function chartColors(){
-  const cs = getComputedStyle(document.documentElement);
-  return {
-    text: cs.getPropertyValue("--text").trim() || "#231c14",
-    muted: cs.getPropertyValue("--muted").trim() || "#847a6c",
-    border: cs.getPropertyValue("--border").trim() || "#eae2d3",
-    cardBg: cs.getPropertyValue("--card-bg").trim() || "#fff"
-  };
-}
 
-function renderCharts(){
-  if(!window.Chart)return;
-  const c = chartColors();
-
-  const counts = {};
-  reports.forEach(r => counts[r.status] = (counts[r.status] || 0) + 1);
-  const statusLabels = Object.keys(counts).map(k => STATUS_MAP[k]?.label || k);
-  const statusData = Object.values(counts);
-  const statusColors = Object.keys(counts).map(k => STATUS_MAP[k]?.color || "#999");
-
-  if(statusChart) statusChart.destroy();
-  statusChart = new Chart(document.getElementById("statusChart"), {
-    type: "doughnut",
-    data: {
-      labels: statusLabels,
-      datasets: [{ data: statusData, backgroundColor: statusColors, borderWidth: 0, spacing: 3 }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false, cutout: "62%",
-      plugins: {
-        legend: { position: "bottom", labels: { color: c.text, padding: 14, font: { size: 12, weight: "600" }, usePointStyle: true, pointStyle: "circle" } },
-        tooltip: { backgroundColor: c.cardBg, titleColor: c.text, bodyColor: c.muted, borderColor: c.border, borderWidth: 1, padding: 10 }
-      }
-    }
-  });
-
-  const byCity = {};
-  reports.forEach(r => {
-    const m = r.endereco?.municipio || "Não informado";
-    byCity[m] = (byCity[m] || 0) + 1;
-  });
-  const sorted = Object.entries(byCity).sort((a,b) => b[1] - a[1]).slice(0, 6);
-
-  if(cityChart) cityChart.destroy();
-  cityChart = new Chart(document.getElementById("cityChart"), {
-    type: "bar",
-    data: {
-      labels: sorted.map(x => x[0]),
-      datasets: [{
-        label: "Denúncias",
-        data: sorted.map(x => x[1]),
-        backgroundColor: "#e8622c",
-        borderRadius: 6,
-        barThickness: 26
-      }]
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { backgroundColor: c.cardBg, titleColor: c.text, bodyColor: c.muted, borderColor: c.border, borderWidth: 1, padding: 10 }
-      },
-      scales: {
-        x: { ticks: { color: c.muted, font: { size: 11, weight: "600" } }, grid: { display: false } },
-        y: { ticks: { color: c.muted, font: { size: 11 }, precision: 0 }, grid: { color: c.border }, beginAtZero: true }
-      }
-    }
-  });
-}
-function updateChartColors(){ if(statusChart || cityChart) renderCharts(); }
 
 /* ============== MAPA DE CALOR ============== */
 const MT_CENTER = { lat: -12.64, lng: -55.42 };
@@ -491,16 +414,6 @@ const MT_ZOOM = 6;
 
 
 const SEV_WEIGHT = { "pequeno":0.5, "medio":1, "grande":1.6, "muito-grande":2.2 };
-
-const fireGradient = [
-  "rgba(254, 240, 138, 0)",
-  "rgba(254, 240, 138, 1)",
-  "rgba(251, 191, 36, 1)",
-  "rgba(249, 115, 22, 1)",
-  "rgba(232, 98, 44, 1)",
-  "rgba(220, 38, 38, 1)",
-  "rgba(127, 29, 29, 1)"
-];
 
 let heatMap = null, heatMapLayer = null, markerCluster = [], currentMapView = "heat";
 
@@ -513,8 +426,9 @@ function initHeatMapAdmin(){
     gestureHandling:"cooperative"
   });
   heatMapLayer = new window.AQHeatmapLayer({
-    map: currentMapView === "heat" ? heatMap : null, radius:34, opacity:0.85, gradient: fireGradient
+    map: currentMapView === "heat" ? heatMap : null, radius: 34, opacity:0.85
   });
+  window.AQHeatmapLayer.bindTheme(heatMap, heatMapLayer);
   updateHeatMapAdmin();
 }
 
@@ -590,18 +504,6 @@ function waitForMapsAdmin(cb, tries = 0){
 }
 waitForMapsAdmin(() => initHeatMapAdmin());
 
-/* ============== EXPORT CSV ============== */
-/* Escapa uma célula de CSV: aspas duplicadas, campo entre aspas e
-   prefixo ' em valores que começam com = + - @ (evita fórmula sendo
-   executada ao abrir no Excel). */
-function csvCell(valor){
-  let v = (valor === null || valor === undefined) ? "" : String(valor);
-  if(/^[=+\-@\t\r]/.test(v)) v = "'" + v;
-  return '"' + v.replace(/"/g, '""') + '"';
-}
-
-/* A exportação é configurada na janela compartilhada de relatorios.js. */
-
 /* ============== ESC ============== */
 document.addEventListener("keydown", (e) => {
   if(e.key === "Escape"){
@@ -612,20 +514,79 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ============== INIT ============== */
-const refreshButton=document.createElement('button');refreshButton.className='btn btn-outline';refreshButton.type='button';refreshButton.textContent='Atualizar painel';
-document.getElementById('exportBtn').before(refreshButton);
-let loadingAdmin=false;
-async function reloadAdmin(){
-  if(loadingAdmin)return;loadingAdmin=true;refreshButton.disabled=true;
-  try{const [rows,users,audit]=await Promise.all([AQ.operations.list(),AQ.operations.users(),AQ.operations.logs()]);reports=rows;citizens=users.filter(u=>u.perfil==='cidadao');internalUsers=users.filter(u=>u.perfil!=='cidadao');logs=audit;renderStats();renderOcc();renderUsers();renderLogs();renderCharts();updateHeatMapAdmin();}
-  catch(error){showToast(error.message);}
-  finally{loadingAdmin=false;refreshButton.disabled=false;}
+const botaoAtualizar = document.getElementById('gestaoRefresh');
+const renderizarVisaoGeral = AQ.mountAdminOverview(() => atualizarPainel(true));
+let carregandoPainel=false;
+async function atualizarPainel(manual = false){
+  if(carregandoPainel)return;carregandoPainel=true;botaoAtualizar.disabled=true;
+  if (manual) AQ.feedbackAtualizacao(botaoAtualizar, 'carregando');
+  try {
+    const [occurrences, accounts, audit] = await Promise.allSettled([
+      AQ.operations.list(), AQ.operations.users(), AQ.operations.logs()
+    ]);
+    if (occurrences.status === 'fulfilled') reports = occurrences.value;
+    if (accounts.status === 'fulfilled') {
+      citizens = accounts.value.filter(user => user.perfil === 'cidadao');
+      internalUsers = accounts.value.filter(user => user.perfil !== 'cidadao');
+      renderizarVisaoGeral(accounts.value, audit.status === 'fulfilled' ? audit.value : logs);
+      document.getElementById('gestaoTerritoryError').textContent = '';
+      renderUsers();
+    } else {
+      document.getElementById('gestaoTerritoryError').textContent = 'Não foi possível carregar os municípios dos cadastros. Atualize os dados e tente novamente.';
+    }
+    if (audit.status === 'fulfilled') logs = audit.value;
+    renderOcc();renderLogs();updateHeatMapAdmin();
+    const falha = [occurrences, accounts, audit].find(resultado => resultado.status === 'rejected');
+    if (falha) showToast(falha.reason.message);
+    if (manual) AQ.feedbackAtualizacao(botaoAtualizar, falha ? 'falha' : 'pronto');
+  } catch (erro) {
+    if (manual) AQ.feedbackAtualizacao(botaoAtualizar, 'falha');
+    showToast(erro.message);
+  } finally {
+    carregandoPainel=false;botaoAtualizar.disabled=false;
+  }
 }
-refreshButton.onclick=reloadAdmin;
-await reloadAdmin();
-setInterval(()=>{if(!document.hidden)reloadAdmin();},60000);
-window.addEventListener("resize", () => {
-  if(statusChart) statusChart.resize();
-  if(cityChart) cityChart.resize();
+const tabs = [...document.querySelectorAll('[data-admin-tab]')];
+function selecionarAba(selected) {
+  for (const tab of tabs) {
+    const active = tab === selected;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = 0;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+  }
+  if (selected.dataset.adminTab === 'operacao') {
+    requestAnimationFrame(() => {
+      if (heatMap) google.maps.event.trigger(heatMap, 'resize');
+      updateHeatMapAdmin();
+    });
+  }
+}
+for (const [index, tab] of tabs.entries()) {
+  tab.onclick = () => selecionarAba(tab);
+  tab.onkeydown = event => {
+    const keys = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 };
+    if (!Object.hasOwn(keys, event.key)) return;
+    event.preventDefault();
+    const next = tabs[(keys[event.key] + tabs.length) % tabs.length];
+    selecionarAba(next);
+    next.focus();
+  };
+}
+function abrirSecao() {
+  const section = { '#ocorrencias': 'operacao', '#usuarios': 'usuarios', '#logs': 'auditoria', '#territorio': 'territorio', '#conteudo-territorio': 'territorio' }[location.hash];
+  const tab = tabs.find(item => item.dataset.adminTab === section);
+  if (tab) selecionarAba(tab);
+}
+document.querySelectorAll('#mainNav a[href^="#"]').forEach(link => {
+  link.addEventListener('click', () => {
+    const target = document.getElementById(link.hash.slice(1));
+    const tab = tabs.find(item => item.getAttribute('aria-controls') === target?.closest('[role="tabpanel"]')?.id);
+    if (tab) selecionarAba(tab);
+  });
 });
+window.addEventListener('hashchange', abrirSecao);
+abrirSecao();
+await atualizarPainel();
+setInterval(()=>{if(!document.hidden)atualizarPainel();},60000);
+
 })();

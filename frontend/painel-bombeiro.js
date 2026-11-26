@@ -55,9 +55,17 @@ function fmtDate(ts){
 
 /* ============== FILTROS ============== */
 let fStatus="", fSeverity="", fSearch="", fSort="recent";
+const dateFrom = document.getElementById('opsFrom');
+const dateTo = document.getElementById('opsTo');
+const dateError = document.getElementById('opsDateError');
 
 function filtered(){
-  let arr=[...allReports];
+  const start = dateFrom.value;
+  const end = dateTo.value;
+  const invalid = start && end && start > end;
+  dateError.textContent = invalid ? 'A data inicial deve ser anterior ou igual à data final.' : '';
+  if (invalid) return [];
+  let arr = AQReportData.filter(allReports, { start, end });
   if(fStatus) arr=arr.filter(r=>r.status===fStatus);
   if(fSeverity) arr=arr.filter(r=>r.gravidade===fSeverity);
   if(fSearch){
@@ -131,6 +139,7 @@ function renderTable(){
       </tr>`;
   }).join("");
 
+  AQ.operations.rotularTabela(body);
   body.querySelectorAll('tr[data-id]').forEach(tr=>{
     tr.addEventListener("click",(e)=>{
       if(e.target.closest("button")) return;
@@ -161,7 +170,7 @@ function openDetails(protocol){
   modalBody.innerHTML=`
     <div class="info-grid">
       <div class="info-item"><div class="label">Status</div><div class="value"><span class="badge ${st.cls}"><i data-lucide="${st.icon}"></i>${st.label}</span></div></div>
-      <div class="info-item"><div class="label">Gravidade</div><div class="value">${AQ.esc(sv.label)}</div></div>
+      <div class="info-item"><div class="label">Tamanho do fogo</div><div class="value">${AQ.esc(sv.label)}</div></div>
       <div class="info-item"><div class="label">Tipo</div><div class="value">${AQ.esc(TYPE_LABEL[r.tipo]||"—")}</div></div>
       <div class="info-item"><div class="label">Registrada</div><div class="value">${fmtDate(r.criadaEm)}</div></div>
       <div class="info-item" style="grid-column:1/-1"><div class="label">Local</div><div class="value">${r.endereco?AQ.esc(`${r.endereco.tipoVia||""} ${r.endereco.nomeVia||""}, ${r.endereco.numeroOuKm||""} — ${r.endereco.bairro||""}, ${r.endereco.municipio||""}`):"—"}</div></div>
@@ -207,16 +216,6 @@ const MT_ZOOM = 6;
 
 const SEV_WEIGHT = { "pequeno":0.5, "medio":1, "grande":1.6, "muito-grande":2.2 };
 
-const fireGradient = [
-  "rgba(254, 240, 138, 0)",
-  "rgba(254, 240, 138, 1)",
-  "rgba(251, 191, 36, 1)",
-  "rgba(249, 115, 22, 1)",
-  "rgba(232, 98, 44, 1)",
-  "rgba(220, 38, 38, 1)",
-  "rgba(127, 29, 29, 1)"
-];
-
 let heatMap = null;
 let heatMapLayer = null;
 let markerCluster = [];
@@ -238,9 +237,9 @@ function initHeatMap(){
   heatMapLayer = new window.AQHeatmapLayer({
     map: currentMapView === "heat" ? heatMap : null,
     radius: 34,
-    opacity: 0.85,
-    gradient: fireGradient
+    opacity: 0.85
   });
+  window.AQHeatmapLayer.bindTheme(heatMap, heatMapLayer);
 
   updateHeatMap();
 }
@@ -346,12 +345,20 @@ document.getElementById("searchInput").addEventListener("input",(e)=>{
 document.getElementById("filterStatus").addEventListener("change",(e)=>{ fStatus=e.target.value; refreshAll(); });
 document.getElementById("filterSeverity").addEventListener("change",(e)=>{ fSeverity=e.target.value; refreshAll(); });
 document.getElementById("sortBy").addEventListener("change",(e)=>{ fSort=e.target.value; renderTable(); });
-document.getElementById('refreshBtn').addEventListener('click',()=>reloadReports());
+dateFrom.addEventListener('change', refreshAll);
+dateTo.addEventListener('change', refreshAll);
+document.getElementById('refreshBtn').addEventListener('click',()=>reloadReports(true));
 let loadingReports=false;
-async function reloadReports(){
+async function reloadReports(manual = false){
   if(loadingReports)return;loadingReports=true;const button=document.getElementById('refreshBtn');button.disabled=true;
-  try{allReports=await AQ.operations.list();renderStats();refreshAll();}
-  catch(error){showToast(error.message);}
+  if (manual) AQ.feedbackAtualizacao(button, 'carregando');
+  try {
+    allReports=await AQ.operations.list();renderStats();refreshAll();
+    if (manual) AQ.feedbackAtualizacao(button, 'pronto');
+  } catch(error) {
+    if (manual) AQ.feedbackAtualizacao(button, 'falha');
+    showToast(error.message);
+  }
   finally{loadingReports=false;button.disabled=false;}
 }
 

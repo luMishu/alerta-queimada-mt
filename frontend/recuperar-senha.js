@@ -46,7 +46,7 @@
     if (password !== $('recNewPass2').value) throw validationError('As senhas não conferem.');
     await AQ.auth.resetPassword(password); verified = false;
     $('recNewPass').value = ''; $('recNewPass2').value = '';
-    location.assign('login.html?motivo=senha-recuperada');
+    location.assign('entrar.html?motivo=senha-recuperada');
   }); };
   $('btnVoltarIdent').onclick = () => step(1);
   $('btnVoltarCodigo').onclick = () => step(2);

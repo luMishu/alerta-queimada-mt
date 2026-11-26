@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Sem conexão — Alerta Queimada</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { margin: 0; font: 1rem/1.6 system-ui, sans-serif; }
+    main { max-width: 38rem; margin: 0 auto; padding: clamp(1rem, 6vw, 3rem); }
+    h1 { line-height: 1.2; }
+    button, a { color: inherit; }
+    button { font: inherit; min-height: 44px; padding: 0 .85rem; cursor: pointer; }
+    :focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+  </style>
+</head>
+<body>
+  <main>
+    <p>Alerta Queimada</p>
+    <h1>Sem conexão com o sistema</h1>
+    <p>Conecte-se à internet para preencher ou enviar uma denúncia, entrar na sua conta e consultar o andamento.</p>
+    <p>Se já tentou enviar um relato, confira o resultado quando a conexão voltar antes de tentar de novo.</p>
+    <p><strong>Em caso de perigo imediato, <a href="tel:193">ligue 193 para o Corpo de Bombeiros</a>.</strong></p>
+    <button type="button" onclick="location.reload()">Tentar novamente</button>
+  </main>
+</body>
+</html>

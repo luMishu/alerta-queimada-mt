@@ -7,19 +7,22 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 // Cliente: sessões do protótipo não são aceitas; papel editável não eleva acesso.
 const storage = new Map([['admin','{"perfil":"admin"}']]);
 const user = { id:'test-id', email:'test@example.invalid', email_confirmed_at:'2026-10-24', user_metadata:{papel:'administrador'}, app_metadata:{} };
-let session = {user}, rpcCalls=[], oauthCalls=[], exchangeError=null, otpError = null, logoutCalls=0, signupPayload, sessionError=null, userError=null,profileError=null;
-const googleUser = { id:'google-id', email:'maria@example.invalid', email_confirmed_at:'2026-11-06', user_metadata:{full_name:'Maria Google'}, app_metadata:{provider:'google',papel:'administrador'} };
-const profile = { id:user.id,nome:'Teste Conta',ativo:true,papel:'administrador',criado_em:'2026-10-24',nascimento:'2000-01-02' };
+let session = {user}, otpError = null, logoutCalls=0, signupPayload, sessionError=null, userError=null,profileError=null;
+let oauthPayload, trocaOAuth;
+let signupResult={user:{id:"new-user",identities:[{provider:"email"}]},session:null};
+const profile = { id:user.id,nome:'Teste Conta',ativo:true,papel:'cidadao',criado_em:'2026-10-24',nascimento:'2000-01-02' };
 const client = { auth:{
   getSession:async()=>({data:{session},error:sessionError}), getUser:async()=>({data:{user},error:userError}),
   onAuthStateChange(){}, signOut:async()=>{session=null;logoutCalls++;return{};},
-  signUp:async p=>{signupPayload=p;return{data:{session:null}};},
+  signUp:async p=>{signupPayload=p;return{data:signupResult};},
+  signInWithOAuth:async options=>{oauthPayload=options;return{error:null};},
+  exchangeCodeForSession:async code=>{
+    trocaOAuth=code;
+    return code==='codigo-valido'?{data:{user}}:{error:Error('Código inválido')};
+  },
   verifyOtp:async()=>({data:{user},error:otpError}),
-  signInWithOAuth:async p=>{oauthCalls.push(p);return{error:null};},
-  exchangeCodeForSession:async code=>({data:exchangeError?null:{user:googleUser,session:{}},error:exchangeError}),
-}, rpc:async(name)=>{rpcCalls.push(name);return{data:name==='gerar_vinculo_telegram'?'K7P2-QX9M':name==='status_telegram'?{vinculado:true,avisos:true}:null,error:null};},
-from:()=>({select:()=>({eq:()=>({single:async()=>({data:profile,error:profileError})})})}) };
-const context={ window:{AQ:{},FIRE_FORCE_SUPABASE:{url:'https://example.invalid',publishableKey:'public'},supabase:{createClient:()=>client},dispatchEvent(){}}, localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}, CustomEvent:class{},location:{pathname:'/login.html'}};
+}, from:()=>({select:()=>({eq:()=>({single:async()=>({data:profile,error:profileError})})})}) };
+const context={ window:{AQ:{},FIRE_FORCE_SUPABASE:{url:'https://example.invalid',publishableKey:'public'},supabase:{createClient:()=>client},dispatchEvent(){}}, localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}, CustomEvent:class{},location:{origin:'https://example.invalid',pathname:'/login.html'}};
 vm.runInNewContext(source('auth-client.js'),context);
 const auth=context.window.AQ.auth;
 assert.match(auth.message({code:'form_validation',message:'As senhas não conferem.'}),/As senhas não conferem/);
@@ -28,8 +31,19 @@ assert.equal(storage.has('admin'),false);
 assert.equal((await auth.refresh()).perfil,'cidadao');
 otpError=Error('Token has expired'); await assert.rejects(auth.verifySignup('test@example.invalid','000000'),/expired/);
 profile.ativo=false; await assert.rejects(auth.refresh(),/desativada/); assert.ok(logoutCalls>0); profile.ativo=true;
-await auth.signup(user.email,'NotSavedPassword!',{nome:'Teste Conta',cpf:'',nascimento:'',telefone:'',genero:'',endereco:{cep:'',cidade:'',uf:''},notifEmail:false});
+profile.papel='administrador';
+session={user};
+await assert.rejects(auth.refresh(),/Perfil de acesso inválido/);
+profile.papel='cidadao';
+const cadastro={nome:'Teste Conta',cpf:'',nascimento:'',telefone:'',genero:'',endereco:{cep:'',cidade:'',uf:''},notifEmail:false};
+await auth.signup(user.email,'NotSavedPassword!',cadastro);
 assert.equal(signupPayload.options.data.papel,undefined);
+signupResult={user:{id:'resposta-mascarada',identities:[]},session:null};
+await assert.rejects(auth.signup(user.email,'NotSavedPassword!',cadastro),e=>e.code==='email_exists');
+assert.match(auth.message({code:'email_exists'}),/Este e-mail já tem cadastro/);
+assert.match(auth.message({code:'23505',message:'perfis_telefone_unico'}),/telefone já está cadastrado/);
+console.log('PASS: a resposta mascarada do Supabase para e-mail existente não avança a confirmação.');
+
 assert.equal([...storage.values()].some(v=>v.includes('NotSavedPassword!')),false);
 sessionError={code:'refresh_token_not_found'};
 assert.equal(await auth.refresh(),null); assert.equal(storage.size,0);
@@ -38,33 +52,19 @@ assert.equal(await auth.refresh(),null); assert.equal(storage.size,0);
 userError=null;
 session={user};profileError={code:'PGRST116'};
 assert.equal(await auth.refresh(),null);assert.equal(storage.size,0);profileError=null;
-// Google: provedor e retorno corretos; conta confirmada pelo Google entra como cidadão; falha na troca não cria sessão.
+session={user};
 await auth.signInWithGoogle();
-assert.equal(oauthCalls[0].provider,'google');assert.match(oauthCalls[0].options.redirectTo,/\/login\.html$/);
-session={user:googleUser};
-assert.equal((await auth.completeOAuth('codigo-unico')).id,'google-id');
-exchangeError={code:'bad_code_verifier',message:'invalid flow state'};
-await assert.rejects(auth.completeOAuth('codigo-usado'),e=>e.code==='oauth_failed');
-exchangeError=null;session={user};
-assert.match(auth.message({code:'oauth_cancelled'}),/cancelado/);
-assert.match(auth.message({code:'validation_failed',message:'Unsupported provider: provider is not enabled'}),/Google ainda não está habilitado/);
-console.log('PASS: login com Google usa PKCE, volta para login.html e rejeita código inválido.');
-// Telegram: sem bot configurado nada é gerado; com bot, o link leva só o código de uso único.
-assert.equal(auth.telegramAvailable(),false);
-await assert.rejects(auth.telegramLink(),e=>e.code==='telegram_unavailable');assert.equal(rpcCalls.includes('gerar_vinculo_telegram'),false);
-assert.match(auth.message({code:'telegram_unavailable'}),/Telegram ainda não está disponível/);
-context.window.FIRE_FORCE_SUPABASE.telegramBot='AlertaQueimadaBot';assert.equal(auth.telegramAvailable(),true);
-assert.deepEqual(JSON.parse(JSON.stringify(await auth.telegramLink())),{code:'K7P2-QX9M',app:'tg://resolve?domain=AlertaQueimadaBot&start=K7P2-QX9M',web:'https://t.me/AlertaQueimadaBot?start=K7P2-QX9M',webApp:'https://web.telegram.org/k/#?tgaddr='+encodeURIComponent('tg://resolve?domain=AlertaQueimadaBot&start=K7P2-QX9M')});
-assert.deepEqual(await auth.telegramStatus(),{vinculado:true,avisos:true});
-assert.deepEqual(rpcCalls.slice(-2),['gerar_vinculo_telegram','status_telegram']);assert.equal(auth.telegramUnlink,undefined);
-for(const bad of ['bot','1abc_bot','com espaço','a/b','x'.repeat(40)]){context.window.FIRE_FORCE_SUPABASE.telegramBot=bad;assert.equal(auth.telegramAvailable(),false);}
-context.window.FIRE_FORCE_SUPABASE.telegramBot='';
-console.log('PASS: conexão com o Telegram só abre com usuário de bot válido e usa as funções do servidor, sem expor o chat.');
+assert.equal(oauthPayload.provider,'google');
+assert.equal(oauthPayload.options.redirectTo,'https://example.invalid/login.html');
+assert.equal((await auth.completeOAuth('codigo-valido')).perfil,'cidadao');
+assert.equal(trocaOAuth,'codigo-valido');
+await assert.rejects(auth.completeOAuth('codigo-invalido'),e=>e.code==='oauth_failed');
+console.log('PASS: Google redireciona para o endereço autorizado e exige código válido para concluir o login.');
 console.log('PASS: sessão de conta excluída é removida sem bloquear um novo cadastro.');
 console.log('PASS: cache forjado rejeitado, papel seguro, código inválido rejeitado e conta inativa bloqueada.');
 // Formulário: não avança se o servidor rejeitar o envio, e bloqueia cliques duplicados.
-const dom = new JSDOM(source('login.html'),{url:'https://example.invalid/login.html',runScripts:'outside-only'});
-const w=dom.window; w.lucide={createIcons(){}}; w.eval(source('account-utils.js'));
+const dom = new JSDOM(source('entrar.html'),{url:'https://example.invalid/login.html',runScripts:'outside-only'});
+const w=dom.window; w.lucide={createIcons(){}}; w.eval(source('account-utils.js'));w.eval(source('dados/municipios.js'));w.eval(source('js/municipios.js'));
 let release, sent=0;
 w.AQ.authReady=Promise.resolve(null);
 w.AQ.auth={message:auth.message,signup:async()=>{sent++;await new Promise(r=>release=r);throw Error('SMTP indisponível');},resendSignup:async()=>{}};
@@ -81,21 +81,21 @@ $('signupSendCode').click(); await flush(); $('signupSendCode').click(); assert.
 release(); await flush(); assert.equal(w.document.querySelector('.step-pane.active').dataset.step,'2');
 assert.match($('toast').textContent,/SMTP/); assert.equal($('signupSendCode').disabled,false);
 assert.equal(w.document.querySelector('.demo-card'),null);assert.equal(w.document.querySelector('#verifyOptionSms'),null);
-// Botão do Google chama o cliente; retorno com ?code= conclui o login e ?error= não quebra a página.
-const gdom = new JSDOM(source('login.html'),{url:'https://example.invalid/login.html?redirect=denuncia',runScripts:'outside-only'});
-const gw=gdom.window; gw.lucide={createIcons(){}}; gw.eval(source('account-utils.js'));
-let googleStarts=0; gw.AQ.authReady=Promise.resolve(null);
-gw.AQ.auth={message:auth.message,signInWithGoogle:async()=>{googleStarts++;}};
-gw.eval(source('login.js')); await flush();
-gw.document.getElementById('googleBtn').click(); await flush();
-assert.equal(googleStarts,1);assert.equal(gw.sessionStorage.getItem('aq_login_redirect'),'denuncia');
-gdom.window.close();
-const edom = new JSDOM(source('login.html'),{url:'https://example.invalid/login.html?error=access_denied',runScripts:'outside-only'});
-const ew=edom.window; ew.lucide={createIcons(){}}; ew.eval(source('account-utils.js'));
-ew.AQ.authReady=Promise.resolve(null); ew.AQ.auth={message:auth.message};
-ew.eval(source('login.js')); await flush();
-assert.match(ew.document.getElementById('toast').textContent,/cancelado/);assert.equal(ew.location.search,'');
-edom.window.close();
+w.fetch=async url=>{
+  assert.match(url,/viacep\.com\.br\/ws\/01001000\/json/);
+  return {ok:true,json:async()=>({cep:'01001-000',localidade:'São Paulo',uf:'SP',ibge:'3550308'})};
+};
+w.eval(source('js/cep-cadastro.js'));
+$('signupCep').value='01001-000';
+$('signupCep').dispatchEvent(new w.Event('change'));
+await new Promise(resolve=>setTimeout(resolve,80));
+assert.equal($('signupUf').value,'SP');
+assert.equal($('signupCity').value,'São Paulo');
+$('signupUf').value='MT';
+$('signupUf').dispatchEvent(new w.Event('change'));
+$('signupCity').value='Cuiabá';
+assert.equal(w.AQ.municipio($('signupCity').value,$('signupUf').value).id,'5103403');
+console.log('PASS: CEP preenche município e UF oficiais e permite correção manual.');
 dom.window.close();
 console.log('PASS: cadastro espera o servidor, mostra falha SMTP, permite nova tentativa e não duplica envios.');
 // Recuperação: mensagem genérica evita revelar quais e-mails possuem conta.

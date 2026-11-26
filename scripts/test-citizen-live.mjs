@@ -26,8 +26,9 @@ try{
   const {data:signed,error:mediaError}=await client.storage.from('denuncias').createSignedUrl(media.caminho_storage,60);
   assert.equal(mediaError,null,mediaError?.message);
   const image=await fetch(signed.signedUrl);assert.equal(image.status,200);assert.match(image.headers.get('content-type'),/image\/jpeg/);
-  const bytes=Buffer.from(await image.arrayBuffer()),original=fs.readFileSync(new URL('../frontend/imagens/queimada1.jpg',import.meta.url));
-  assert.equal(bytes.length,media.tamanho_bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),createHash('sha256').update(original).digest('hex'));
+  // Compara com o JPEG já armazenado na denúncia de teste.
+  const bytes=Buffer.from(await image.arrayBuffer());
+  assert.equal(bytes.length,media.tamanho_bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),'fab31e5b2cb5e3ef63858d65c4be83973eb08b76ff5bad96f72e0da6e47b02b8');
   const {error:forbidden}=await anon.storage.from('denuncias').createSignedUrl(media.caminho_storage,60);assert.ok(forbidden,'Visitante não pode gerar link do anexo.');
   const publicUrl=client.storage.from('denuncias').getPublicUrl(media.caminho_storage).data.publicUrl;
   assert.notEqual((await fetch(publicUrl)).status,200,'Bucket privado não pode servir por URL pública.');

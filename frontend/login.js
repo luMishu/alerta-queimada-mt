@@ -25,7 +25,10 @@
     try { return sessionStorage.getItem(redirectKey) === 'denuncia'; } catch (_) { return false; }
   }
   function destination(profile) {
-    if (wantsReport()) { try { sessionStorage.removeItem(redirectKey); } catch (_) {} return 'denuncia.html'; }
+    if (wantsReport()) {
+      try { sessionStorage.removeItem(redirectKey); } catch (_) {}
+      if (profile.perfil === 'cidadao') return 'denuncia.html';
+    }
     return profile.perfil === 'admin' ? 'painel-admin.html' : profile.perfil === 'bombeiro' ? 'painel-bombeiro.html' : 'minhas-denuncias.html';
   }
   const controls = '#loginForm button, #signupForm button, #googleBtn';
@@ -37,7 +40,6 @@
     catch (error) {
       const message = AQ.auth.message(error);
       toast(message);
-      // Erro do servidor (e-mail já cadastrado, código errado...) também aparece dentro do formulário.
       if (error?.code !== 'form_validation') showServerError(message);
     }
     finally { busy = false; document.querySelectorAll(controls).forEach(b => b.disabled = false); updateTimer(); }
@@ -51,10 +53,10 @@
   $('menuBtn').onclick = () => { const open = $('mainNav').classList.toggle('open'); $('menuBtn').setAttribute('aria-expanded', String(open)); };
   $('bannerClose').onclick = () => $('sessionEndedBanner').classList.remove('visible');
   document.querySelectorAll('.toggle-pass').forEach(b => b.onclick = () => { const input = $(b.dataset.target); input.type = input.type === 'password' ? 'text' : 'password'; });
-  const uf = $('signupUf'); uf.innerHTML = AQ.UFS.map(v => `<option${v === 'MT' ? ' selected' : ''}>${v}</option>`).join('');
+  const uf = $('signupUf');
+  AQ.preencherUF(uf, { defaultUF: 'MT' });
   AQ.prefillCidades?.(uf, $('signupCity'));
   [['signupCpf', AQ.maskCPF], ['signupBirth', AQ.maskDate], ['signupPhone', AQ.maskPhone], ['signupCep', AQ.maskCEP]].forEach(([id, mask]) => AQ.bindMask($(id), mask));
-  $('phoneReq').hidden = true; $('signupPhoneHint').style.display = 'flex';
   $('signupPass').oninput = () => { const r = AQ.passwordStrength($('signupPass').value); $('signupStrength').className = 'strength ' + r.cls; $('signupStrength').querySelector('.lbl').textContent = r.label; };
   /* Validação com pendências explicadas: cada campo com problema ganha a própria mensagem,
      a lista acima dos botões mostra tudo o que falta (com link até o campo) e os avisos
@@ -78,8 +80,8 @@
       else if (birth.idade < AQ.MIN_AGE) p.signupBirth = 'É preciso ter ' + AQ.MIN_AGE + ' anos ou mais para criar conta. Você ainda pode denunciar sem conta.';
       if (v('signupPhone') && !AQ.isValidPhone(v('signupPhone'))) p.signupPhone = 'Celular inválido. Use DDD + número, ou deixe em branco.';
       if (v('signupCep') && !AQ.isValidCEP(v('signupCep'))) p.signupCep = 'O CEP tem 8 números. Corrija ou deixe em branco.';
-      if (!v('signupCity')) p.signupCity = 'Informe sua cidade.';
       if (!AQ.UFS.includes(v('signupUf'))) p.signupUf = 'Escolha o estado.';
+      else if (!AQ.municipio(v('signupCity'), v('signupUf'))) p.signupCity = 'Selecione um município válido para o estado escolhido.';
     } else if (scope === 2) {
       if (!v('signupEmail')) p.signupEmail = 'Informe seu e-mail.'; else if (!AQ.isValidEmail(v('signupEmail'))) p.signupEmail = 'E-mail inválido. Confira o @ e o domínio (ex.: nome@gmail.com).';
       const pass = $('signupPass').value;
@@ -107,14 +109,20 @@
     const field = $(id + 'Field') || $(id).closest('.field');
     if (!field) return;
     const msg = field.querySelector('.field-error-msg');
-    if (msg && message) msg.textContent = message;
+    if (msg && message) {
+      msg.id ||= id + 'ValidationError';
+      msg.textContent = message;
+      const describedBy = new Set(($(id).getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+      if (msg.id) describedBy.add(msg.id);
+      if (describedBy.size) $(id).setAttribute('aria-describedby', [...describedBy].join(' '));
+    }
     field.classList.toggle('error', !!message);
     $(id).setAttribute('aria-invalid', String(!!message));
   }
   function focusField(id) {
     const el = $(id), target = id === 'signupTerms' ? el.closest('label') : el;
     try { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
-    setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (_) {} }, 300);
+    el.focus({ preventScroll: true });
   }
   function renderIssues(scope, problems) {
     const box = boxOf(scope), ids = Object.keys(problems);
@@ -153,48 +161,48 @@
     box.innerHTML = '<p class="form-issues-title"></p>';
     box.querySelector('p').textContent = message;
   }
-  function validateData() { check(1); }
-  function signupData() {
-    const [day, month, year] = value('signupBirth').split('/');
-    return { nome: value('signupName'), cpf: AQ.onlyDigits(value('signupCpf')), nascimento: `${year}-${month}-${day}`, telefone: AQ.onlyDigits(value('signupPhone')), genero: value('signupGender'), endereco: { cep: AQ.onlyDigits(value('signupCep')), cidade: value('signupCity'), uf: value('signupUf') }, notifEmail: $('signupNotif').checked, termosAceitosEm: new Date().toISOString() };
+  function validateData() {
+    check(1);
+    return AQ.municipio(value('signupCity'), value('signupUf'));
   }
-  function validateAccess() { check(2); }
-  $('signupNext').onclick = () => { try { validateData(); go(2); try { $('signupForm').scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {} } catch(e) { toast(e.message); } };
+  function signupData(municipality) {
+    const [day, month, year] = value('signupBirth').split('/');
+    return { nome: value('signupName'), cpf: AQ.onlyDigits(value('signupCpf')), nascimento: `${year}-${month}-${day}`, telefone: AQ.onlyDigits(value('signupPhone')), genero: value('signupGender'), endereco: { cep: AQ.onlyDigits(value('signupCep')), cidade: municipality.nome, uf: municipality.uf, municipioIbge: municipality.id }, notifEmail: $('signupNotif').checked, termosAceitosEm: new Date().toISOString() };
+  }
+  $('signupNext').onclick = () => { try { validateData(); go(2); } catch(e) { toast(e.message); } };
   $('signupBack').onclick = () => go(1);
   $('signupBack2').onclick = () => go(2);
   function updateTimer() {
     const remaining = Math.max(0, Math.ceil((nextSend - Date.now()) / 1000));
-    $('smsResend').disabled = busy || remaining > 0;
-    $('smsResend').textContent = remaining ? `Reenviar em ${remaining}s` : 'Reenviar código';
-    $('smsTimer').textContent = 'Código válido por 5 minutos. Confira também o spam.';
+    $('reenviarCodigo').disabled = busy || remaining > 0;
+    $('reenviarCodigo').textContent = remaining ? `Reenviar em ${remaining}s` : 'Reenviar código';
+    $('codigoTimer').textContent = 'Código válido por 5 minutos. Confira também o spam.';
   }
   async function send(resend) {
-    // Reenviar (etapa 3) só precisa do e-mail pendente: no fluxo "Já criei a conta" os
-    // dados do cadastro estão vazios e validá-los mandaria a pessoa de volta à etapa 1.
-    if (resend) {
-      if (nextSend > Date.now()) throw validationError('Aguarde um minuto antes de solicitar outro código.');
-      if (!pendingEmail) throw validationError('Volte e informe seu e-mail para receber o código.');
-      await AQ.auth.resendSignup(pendingEmail);
-      nextSend = Date.now() + 60000; $('signupCode').value = ''; updateTimer();
-      toast('Código reenviado. Confira seu e-mail e a pasta de spam.');
-      return;
-    }
-    if (Object.keys(problemsFor(1)).length) { go(1); validateData(); }
-    validateAccess();
-    const email = value('signupEmail').toLowerCase(), data = signupData();
-    const signature = JSON.stringify({ email, ...data, termosAceitosEm: undefined });
     if (nextSend > Date.now()) throw validationError('Aguarde um minuto antes de solicitar outro código.');
-    if (pendingEmail === email && pendingSignature === signature) {
+    let email = pendingEmail;
+    if (resend) {
       await AQ.auth.resendSignup(email);
     } else {
-      await AQ.auth.signup(email, $('signupPass').value, data); pendingSignature = signature;
+      if (Object.keys(problemsFor(1)).length) go(1);
+      const municipality = validateData();
+      check(2);
+      email = value('signupEmail').toLowerCase();
+      const data = signupData(municipality);
+      const signature = JSON.stringify({ email, ...data, termosAceitosEm: undefined });
+      if (pendingEmail === email && pendingSignature === signature) {
+        await AQ.auth.resendSignup(email);
+      } else {
+        await AQ.auth.signup(email, $('signupPass').value, data);
+        pendingSignature = signature;
+      }
     }
     pendingEmail = email; nextSend = Date.now() + 60000;
     $('verifyDestinoLabel').textContent = email; $('signupCode').value = ''; go(3); updateTimer();
     toast('Código enviado. Confira seu e-mail e a pasta de spam.');
   }
   $('signupSendCode').onclick = () => run(() => send(false));
-  $('smsResend').onclick = () => run(() => send(true));
+  $('reenviarCodigo').onclick = () => run(() => send(true));
   $('signupCode').oninput = () => $('signupCode').value = $('signupCode').value.replace(/\D/g, '').slice(0, 6);
   $('signupForm').onsubmit = e => { e.preventDefault(); if (step !== 3) return; run(async () => {
     check(3);
@@ -213,7 +221,7 @@
   resume.onclick = () => run(async () => {
     const email = value('loginEmail').toLowerCase();
     if (!AQ.isValidEmail(email)) throw validationError('Preencha seu e-mail no campo acima.');
-    await AQ.auth.resendSignup(email); pendingEmail = email; nextSend = Date.now() + 60000;
+    await AQ.auth.resendSignup(email); pendingEmail = email; pendingSignature = null; nextSend = Date.now() + 60000;
     tab('signup'); go(3); $('verifyDestinoLabel').textContent = email; toast('Se houver cadastro pendente, você receberá um código.');
   });
   setInterval(updateTimer, 1000); window.lucide?.createIcons();
