@@ -1,44 +1,64 @@
 # Alerta Queimada
 
-Aplicacao web para consulta, registro e acompanhamento de denuncias.
+Sistema para registrar e acompanhar ocorrências de fogo e fumaça em Mato Grosso.
+O site usa o Supabase para autenticação, banco de dados, histórico e armazenamento
+privado de anexos.
 
-## Estrutura
+## Como usar
 
-- `frontend/`: paginas HTML, estilos, scripts e imagens executados no navegador.
-- `backend/`: documentacao operacional do backend e dos ambientes.
-- `supabase/`: configuracao local, migrations, seeds, testes e Edge Functions.
+- Na página **Denunciar**, descreva a ocorrência por escrito ou grave um áudio.
+  Informe o município e a localização. É possível digitar o endereço ou um ponto
+  de referência sem depender do mapa ou do GPS.
+- Para acompanhar desde o envio, entre em uma conta de cidadão. Escolha receber
+  avisos por e-mail ou Telegram. No perfil, você pode desligar os avisos por
+  e-mail. Para conectar o Telegram, abra o bot pelo link que aparece após o envio
+  e toque em **Iniciar**. O vínculo usa um código temporário e o identificador
+  do chat privado. Para desligar os avisos do bot, envie `/parar` no Telegram.
+- O painel do bombeiro mostra a localização, os detalhes operacionais e o
+  histórico. O painel do administrador inclui usuários, território, auditoria
+  e relatórios. O acesso é validado no servidor conforme o perfil.
 
-O backend usado atualmente esta hospedado no Supabase. A configuracao publica do
-cliente permanece em `frontend/supabase-config.js` porque ela e carregada pelo
-navegador. Nunca coloque uma chave `service_role` ou outra chave secreta nesse
-arquivo.
+### Denúncia anônima
 
-Consulte [`backend/README.md`](backend/README.md) para preparar o ambiente local,
-sincronizar o schema remoto e trabalhar com migrations.
+Você pode denunciar sem criar conta. Se quiser acompanhar a ocorrência, use
+**Entrar ou criar conta** na confirmação do envio e permaneça na mesma aba.
+Depois de entrar, vá a **Minhas denúncias** e confirme o vínculo. A aba guarda
+um comprovante temporário, e o servidor verifica esse comprovante antes de
+vincular a ocorrência à conta. A denúncia continua anônima para a equipe
+operacional e aparece somente para você em **Minhas denúncias**. Acompanhar
+uma denúncia exige entrar na conta.
 
-## Executar o frontend
+## Acessibilidade
 
-Na raiz do repositorio, instale as dependencias e inicie o servidor local:
+Use **Tab** e **Shift + Tab** para percorrer os controles e **Enter** ou
+**Espaço** para acioná-los. **Pular para o conteúdo** leva ao conteúdo da página.
+As teclas de seta também funcionam nos grupos de opções e nos controles
+nativos do navegador. **Esc** fecha as janelas de diálogo.
+
+No botão **Acessibilidade**, há alto contraste, ampliação de texto até 200%,
+espaçamento, destaque de links, botões e campos maiores e redução de animações.
+O VLibras traduz textos para Libras e depende da conexão com o serviço oficial.
+O formulário pode ser preenchido por texto, e os avisos de erro e confirmação
+também aparecem por escrito. Os painéis têm listas de ocorrências para consulta
+sem o mapa.
+
+## Executar e testar
+
+Com Node.js 20 ou superior, rode na raiz do repositório:
 
 ```bash
 npm ci
 npm start
 ```
 
-Depois abra `http://localhost:5500` no navegador. Use HTTP para que autenticacao
-e chamadas ao backend funcionem no ambiente esperado. A configuracao atual
-conecta ao projeto Supabase remoto.
+Abra `http://localhost:5500`. A gravação de áudio requer permissão para usar o
+microfone e funciona em HTTPS ou em `localhost`. A configuração pública do
+Supabase está em `frontend/supabase-config.js` e determina qual projeto o site usa.
 
-Execute `npm test` para validar schema, autenticacao, denuncias, paineis e avisos
-em ambiente local/simulado, sem enviar e-mails. Veja a situacao da integracao em
-[`backend/PLANO.md`](backend/PLANO.md).
+- `npm test` roda os testes do banco, cadastro, denúncias, painéis e avisos.
+- `node scripts/prepare-site.cjs` prepara os arquivos do site em `dist/`.
+- Veja as orientações para o Supabase local, migrations, Google e Telegram na
+  [documentação do backend](backend/README.md).
 
-## Colaboracao
-
-1. Clone o repositorio.
-2. Crie uma branch para sua alteracao: `git switch -c nome-da-alteracao`.
-3. Faca commits pequenos e descritivos.
-4. Envie a branch ao GitHub: `git push -u origin nome-da-alteracao`.
-5. Abra um Pull Request para revisao antes de integrar a alteracao na branch `main`.
-
-Nunca adicione senhas, chaves secretas ou arquivos `.env` ao repositorio.
+Para colaborar, faça suas alterações em uma branch e abra um pull request.
+Credenciais e arquivos `.env` ficam fora do Git.

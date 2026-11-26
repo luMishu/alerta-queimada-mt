@@ -57,7 +57,6 @@
   AQ.preencherUF(uf, { defaultUF: 'MT' });
   AQ.prefillCidades?.(uf, $('signupCity'));
   [['signupCpf', AQ.maskCPF], ['signupBirth', AQ.maskDate], ['signupPhone', AQ.maskPhone], ['signupCep', AQ.maskCEP]].forEach(([id, mask]) => AQ.bindMask($(id), mask));
-  $('phoneReq').hidden = true; $('signupPhoneHint').style.display = 'flex';
   $('signupPass').oninput = () => { const r = AQ.passwordStrength($('signupPass').value); $('signupStrength').className = 'strength ' + r.cls; $('signupStrength').querySelector('.lbl').textContent = r.label; };
   /* Validação com pendências explicadas: cada campo com problema ganha a própria mensagem,
      a lista acima dos botões mostra tudo o que falta (com link até o campo) e os avisos
@@ -175,9 +174,9 @@
   $('signupBack2').onclick = () => go(2);
   function updateTimer() {
     const remaining = Math.max(0, Math.ceil((nextSend - Date.now()) / 1000));
-    $('smsResend').disabled = busy || remaining > 0;
-    $('smsResend').textContent = remaining ? `Reenviar em ${remaining}s` : 'Reenviar código';
-    $('smsTimer').textContent = 'Código válido por 5 minutos. Confira também o spam.';
+    $('reenviarCodigo').disabled = busy || remaining > 0;
+    $('reenviarCodigo').textContent = remaining ? `Reenviar em ${remaining}s` : 'Reenviar código';
+    $('codigoTimer').textContent = 'Código válido por 5 minutos. Confira também o spam.';
   }
   async function send(resend) {
     if (nextSend > Date.now()) throw validationError('Aguarde um minuto antes de solicitar outro código.');
@@ -203,7 +202,7 @@
     toast('Código enviado. Confira seu e-mail e a pasta de spam.');
   }
   $('signupSendCode').onclick = () => run(() => send(false));
-  $('smsResend').onclick = () => run(() => send(true));
+  $('reenviarCodigo').onclick = () => run(() => send(true));
   $('signupCode').oninput = () => $('signupCode').value = $('signupCode').value.replace(/\D/g, '').slice(0, 6);
   $('signupForm').onsubmit = e => { e.preventDefault(); if (step !== 3) return; run(async () => {
     check(3);

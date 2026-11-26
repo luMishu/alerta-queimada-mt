@@ -1085,7 +1085,7 @@ footer {
   }
 }
 
-/* ===== ETAPA 3 — VERIFICAÇÃO POR SMS ===== */
+/* ===== ETAPA 3 — VERIFICAÇÃO POR E-MAIL ===== */
 .code-input {
   text-align: center;
   font-size: 26px !important;
@@ -1099,7 +1099,7 @@ footer {
   opacity: 0.35;
 }
 
-.sms-meta {
+.codigo-meta {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1107,7 +1107,7 @@ footer {
   flex-wrap: wrap;
   margin: -6px 0 18px;
 }
-.sms-meta > span {
+.codigo-meta > span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1115,12 +1115,12 @@ footer {
   font-weight: 700;
   color: var(--muted);
 }
-.sms-meta > span i,
-.sms-meta > span svg {
+.codigo-meta > span i,
+.codigo-meta > span svg {
   width: 14px;
   height: 14px;
 }
-.sms-meta > span.expirado {
+.codigo-meta > span.expirado {
   color: var(--danger);
 }
 
@@ -1356,7 +1356,7 @@ footer {
   opacity: 1;
 }
 
-/* Aviso quando SMS escolhido sem telefone */
+/* Aviso de verificação */
 .verify-warning {
   display: flex;
   align-items: flex-start;

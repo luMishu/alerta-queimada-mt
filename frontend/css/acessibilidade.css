@@ -27,3 +27,18 @@ html[data-theme="light"] body .btn-primary:hover{background:#963811}
 
 .initial-location-status{padding:12px 14px;border:1px solid var(--border);border-radius:8px;color:var(--text);background:var(--card-soft);font-size:14px;line-height:1.6;margin:12px 0}
 .initial-location-status:empty{display:none}
+
+
+/* Áreas maiores para toque, ponteiros adaptados e controle por movimento. */
+html[data-a11y-alvos="true"] :is(button, .btn, .chip, .radio-pill, .check-item, .aq-item, summary) {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+
+html[data-a11y-alvos="true"] :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="hidden"])) {
+  min-block-size: 44px;
+}
+
+html[data-a11y-alvos="true"] :is(.aq-switch, .inclusion-panel fieldset label) {
+  min-block-size: 44px;
+}

@@ -9,6 +9,7 @@
     skip.className = "skip-link";
     skip.href = "#" + main.id;
     skip.textContent = "Pular para o conteúdo";
+    skip.addEventListener("click", () => main.focus({ preventScroll: true }));
     document.body.prepend(skip);
   }
   document.querySelectorAll(".toast, #toast").forEach((el) => {
@@ -26,16 +27,23 @@
       grupo.setAttribute("aria-labelledby", rotulo.id);
     } else if (grupo.id === "riskGroup")
       grupo.setAttribute("aria-label", "Há pessoas ou animais em risco?");
-    else grupo.setAttribute("aria-label", "Escolha uma opção");
+    else if (!grupo.hasAttribute("aria-label")) {
+      const nomes = {
+        typeChips: "Tipo de ocorrência",
+        severityChips: "Tamanho estimado do fogo",
+        linkGroup: "Forma de acompanhamento",
+        situationGroup: "Situação do fogo",
+        teamGroup: "Equipe no local",
+      };
+      grupo.setAttribute("aria-label", nomes[grupo.id] || "Escolha uma opção");
+    }
     const sincronizar = () =>
       buttons.forEach((botao) => {
         const ativo = botao.classList.contains("active");
         botao.setAttribute("role", "radio");
         botao.setAttribute("aria-checked", String(ativo));
-        botao.tabIndex =
-          ativo || (!buttons.some((b) => b.classList.contains("active")) && botao === buttons[0])
-            ? 0
-            : -1;
+        botao.removeAttribute("aria-pressed");
+        botao.tabIndex = 0;
       });
     sincronizar();
     new MutationObserver(sincronizar).observe(grupo, {
@@ -138,7 +146,7 @@
     if (
       evento.defaultPrevented ||
       document.querySelector(
-        "dialog[open],.modal-overlay.open,.aq-overlay.open,.aq-confirm-ov,.aq-um-wrap.open",
+        "dialog[open],.modal-overlay.open,.aq-um-wrap.open",
       )
     )
       return;
@@ -279,19 +287,6 @@
   document
     .querySelectorAll("[data-lucide]")
     .forEach((el) => el.setAttribute("aria-hidden", "true"));
-  document.querySelectorAll("form").forEach((formulario) =>
-    formulario.addEventListener("submit", () =>
-      queueMicrotask(() => {
-        const invalid = formulario.querySelector(
-          ".field.error input,.field.error textarea,.field.error select",
-        );
-        if (invalid) {
-          invalid.setAttribute("aria-invalid", "true");
-          invalid.focus();
-        }
-      }),
-    ),
-  );
 })();
 /* INCLUSAO */
 /* Preferências locais de acessibilidade e integração oficial do VLibras. */
@@ -305,7 +300,8 @@
     contrast: false,
     spacing: false,
     links: false,
-    motion: false,
+    motion: window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false,
+    alvos: false,
   };
   let preferencias = {
     ...padrao,
@@ -313,7 +309,7 @@
   try {
     const saved = JSON.parse(localStorage.getItem(chave) || "null");
     if (saved) {
-      for (const k of ["contrast", "spacing", "links", "motion"])
+      for (const k of ["contrast", "spacing", "links", "motion", "alvos"])
         preferencias[k] = saved[k] === true;
       if ([100, 125, 150, 175, 200].includes(saved.scale)) preferencias.scale = saved.scale;
     }
@@ -332,7 +328,7 @@
   painel.id = "inclusion-panel";
   painel.className = "inclusion-panel";
   painel.setAttribute("aria-labelledby", "inclusion-title");
-  painel.innerHTML = `<div class="inclusion-heading"><h2 id="inclusion-title">Acessibilidade</h2><button type="button" id="inclusion-close" aria-label="Fechar opções de acessibilidade">×</button></div><p>Escolha os ajustes que facilitam sua leitura. Eles serão mantidos neste navegador.</p><fieldset><legend>Tamanho dos textos</legend><div class="inclusion-font"><button type="button" id="inclusion-smaller" aria-label="Diminuir textos">A−</button><output id="inclusion-size" aria-live="polite">100%</output><button type="button" id="inclusion-larger" aria-label="Aumentar textos">A+</button></div></fieldset><fieldset><legend>Leitura e navegação</legend><label><input type="checkbox" data-preference="contrast"> Alto contraste</label><label><input type="checkbox" data-preference="spacing"> Mais espaço entre textos</label><label><input type="checkbox" data-preference="links"> Destacar links</label><label><input type="checkbox" data-preference="motion"> Reduzir movimentos e animações</label></fieldset><section class="inclusion-libras" aria-labelledby="inclusion-libras-title"><h3 id="inclusion-libras-title">Tradução para Libras</h3><p>Use o botão do VLibras na lateral direita para abrir o tradutor.</p><p id="inclusion-libras-status" role="status">Carregando VLibras…</p><button type="button" id="inclusion-libras-retry" hidden>Tentar carregar VLibras novamente</button></section><p class="inclusion-keyboard">Use Tab para navegar, Enter ou Espaço para ativar controles e Esc para fechar esta janela.</p><button type="button" id="inclusion-reset">Restaurar preferências</button>`;
+  painel.innerHTML = `<div class="inclusion-heading"><h2 id="inclusion-title">Acessibilidade</h2><button type="button" id="inclusion-close" aria-label="Fechar opções de acessibilidade">×</button></div><p>Escolha os ajustes que facilitam sua leitura. Eles serão mantidos neste navegador.</p><fieldset><legend>Tamanho dos textos</legend><div class="inclusion-font"><button type="button" id="inclusion-smaller" aria-label="Diminuir textos">A−</button><output id="inclusion-size" aria-live="polite">100%</output><button type="button" id="inclusion-larger" aria-label="Aumentar textos">A+</button></div></fieldset><fieldset><legend>Leitura e navegação</legend><label><input type="checkbox" data-preference="contrast"> Alto contraste</label><label><input type="checkbox" data-preference="spacing"> Mais espaço entre textos</label><label><input type="checkbox" data-preference="links"> Destacar links</label><label><input type="checkbox" data-preference="motion"> Reduzir movimentos e animações</label><label><input type="checkbox" data-preference="alvos"> Ampliar botões e campos</label></fieldset><section class="inclusion-libras" aria-labelledby="inclusion-libras-title"><h3 id="inclusion-libras-title">Tradução para Libras</h3><p>Use o botão do VLibras na lateral direita para abrir o tradutor.</p><p id="inclusion-libras-status" role="status">Carregando VLibras…</p><button type="button" id="inclusion-libras-retry" hidden>Tentar carregar VLibras novamente</button></section><p class="inclusion-keyboard">Use Tab para avançar, Shift + Tab para voltar, Enter ou Espaço para acionar controles e Esc para fechar.</p><button type="button" id="inclusion-reset">Restaurar preferências</button>`;
   document.body.append(acionador, painel);
   const $ = (id) => document.getElementById(id);
   const announce = document.createElement("div");
@@ -399,7 +395,7 @@
   }
   function aplicar(speak = false) {
     raiz.style.setProperty("--a11y-scale", String(preferencias.scale / 100));
-    for (const k of ["contrast", "spacing", "links", "motion"]) {
+    for (const k of ["contrast", "spacing", "links", "motion", "alvos"]) {
       raiz.setAttribute("data-a11y-" + k, String(preferencias[k]));
       painel.querySelector(`[data-preference="${k}"]`).checked = preferencias[k];
     }
@@ -440,7 +436,7 @@
     aplicar(true);
   };
   aplicar();
-  // Vue e listagens dinâmicas recebem o tamanho escolhido sem escalar textos duas vezes.
+  // Aplica o tamanho também aos elementos adicionados depois que a página abre.
   window.addEventListener("resize", () => {
     if (preferencias.scale === 100) return;
     clearTimeout(resizeTimer);

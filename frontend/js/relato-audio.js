@@ -1,4 +1,4 @@
-/* Relato por áudio do protótipo: mídia no IndexedDB, referência na denúncia. */
+/* Guarda o rascunho de áudio neste navegador até o envio. */
 (() => {
   "use strict";
 

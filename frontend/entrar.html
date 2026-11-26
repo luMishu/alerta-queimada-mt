@@ -200,14 +200,14 @@
 
                 <div class="field" id="signupPhoneField">
                   <label for="signupPhone">
-                    Celular / WhatsApp
-                    <span class="req" id="phoneReq">*</span>
+                    Celular
+                    <span class="opt">(opcional)</span>
                   </label>
                   <input id="signupPhone" type="text" inputmode="numeric" placeholder="(65) 90000-0000" autocomplete="tel">
                   <p class="field-error-msg" id="signupPhoneError">Informe um número com DDD.</p>
-                  <p class="field-hint" id="signupPhoneHint" style="display: none">
+                  <p class="field-hint" id="signupPhoneHint">
                     <i data-lucide="info"></i>
-                    Opcional — você escolherá a verificação por e-mail na próxima etapa.
+                    Seu cadastro será confirmado por e-mail.
                   </p>
                 </div>
 
@@ -401,12 +401,12 @@
                 <p class="field-error-msg" id="signupCodeError">Código inválido.</p>
               </div>
 
-              <div class="sms-meta">
-                <span id="smsTimer">
+              <div class="codigo-meta">
+                <span id="codigoTimer">
                   <i data-lucide="clock"></i>
                   Expira em 5:00
                 </span>
-                <button type="button" class="link-btn" id="smsResend">Reenviar código</button>
+                <button type="button" class="link-btn" id="reenviarCodigo">Reenviar código</button>
               </div>
 
               <div class="step-actions">
