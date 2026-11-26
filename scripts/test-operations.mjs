@@ -105,7 +105,17 @@ for(const page of ['painel-admin','painel-bombeiro']){
   };
   let blob,downloads=0;w.Blob=Blob;w.URL.createObjectURL=b=>{blob=b;return 'blob:teste';};w.URL.revokeObjectURL=()=>{};
   w.HTMLAnchorElement.prototype.click=function(){downloads++;assert.match(this.download,/^ocorrencias-\d{4}-\d{2}-\d{2}\.csv$/);};
-  w.eval(source('js/relatorio-pdf.js'));w.eval(source('relatorios.js'));await flush();
+  const dependenciasPdf=[];
+  const appendHead=w.document.head.append.bind(w.document.head);
+  w.document.head.append=(script)=>{
+    if(!script.src?.includes('/pdf/') && !script.src?.endsWith('/js/relatorio-pdf.js'))return appendHead(script);
+    const caminho=new URL(script.src).pathname.slice(1);
+    dependenciasPdf.push(caminho);
+    appendHead(script);
+    w.eval(source(caminho));
+    script.dispatchEvent(new w.Event('load'));
+  };
+  w.eval(source('relatorios.js'));await flush();
   const el=id=>w.document.getElementById(id),change=()=>el('reportDialog').dispatchEvent(new w.Event('change'));
   el('exportBtn').click();await flush();assert.equal(el('reportDialog').open,true);assert.equal(el('reportPreviewBody'),null);assert.equal(el('reportUF').options[1].value,'MT');
   el('reportAll').click();
@@ -117,7 +127,9 @@ for(const page of ['painel-admin','painel-bombeiro']){
   assert.equal(downloads,1);assert.equal(test.listCalls,beforeExport+1);
   const csv=await blob.text();assert.match(csv,/Tamanho do fogo/);assert.match(csv,/QMD-2026-B{32}/);
   if(page==='painel-admin')assert.match(csv,/contato privado/);else assert.doesNotMatch(csv,/contato privado|citizen@example.invalid|Contato informado|E-mail do denunciante/);
+  assert.equal(dependenciasPdf.length,0);
   el('reportPdf').click();await flush();
+  assert.deepEqual(dependenciasPdf,['bibliotecas/pdf/fontes.js','js/relatorio-pdf.js']);
   assert.match(pdf,/^%PDF-/);
   assert.match(pdfText.flat().join(''),/QMD-2026-B{32}/);
   if(page==='painel-admin')assert.match(pdfText.join(' '),/contato privado/);else assert.doesNotMatch(pdfText.join(' '),/contato privado|citizen@example.invalid/);

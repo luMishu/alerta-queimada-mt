@@ -87,14 +87,44 @@ try { await AQ.authReady; } catch (error) {
   dialog.addEventListener('change',updateSummary);
   $('reportAll').addEventListener('click',()=>{dialog.querySelectorAll('input[name="reportColumn"]').forEach(c=>c.checked=true);updateSummary()});
   $('reportDefault').addEventListener('click',()=>{const current=role();if(current)configure(current);updateSummary()});
+  let carregamentoPdf;
+  function prepararPdf() {
+    if (carregamentoPdf) return carregamentoPdf;
+    const dependencias = [
+      ['bibliotecas/pdf/jspdf.umd.min.js', () => window.jspdf?.jsPDF],
+      ['bibliotecas/pdf/fontes.js', () => window.AQPDFTypography],
+      ['js/relatorio-pdf.js', () => window.AQCompactPDF]
+    ];
+    carregamentoPdf = Promise.all(dependencias.map(([caminho, pronto]) => {
+      if (pronto()) return;
+      return new Promise((resolver, rejeitar) => {
+        const script = document.createElement('script');
+        script.src = caminho;
+        script.onload = () => pronto() ? resolver() : erro();
+        script.onerror = erro;
+        function erro() {
+          script.remove();
+          rejeitar(Error('Não foi possível carregar o gerador de PDF. Tente novamente.'));
+        }
+        document.head.append(script);
+      });
+    })).catch(erro => {
+      carregamentoPdf = null;
+      throw erro;
+    });
+    return carregamentoPdf;
+  }
   async function download(format){
     if(downloading)return;downloading=true;setDownloadsDisabled(true);
     try{
       exportRecords=await AQ.operations.list();
       const rows=build();if(rows.length===1)throw Error('Nenhuma ocorrência para exportar.');
       const filename=`ocorrencias-${api.dateKey(Date.now())}.${format}`;
-      if(format==='pdf')window.AQCompactPDF.create({rows,filters:filters(),perfil:role()}).save(filename);
-      else{
+      if (format === 'pdf') {
+        $('reportSummary').textContent = 'Preparando PDF…';
+        await prepararPdf();
+        window.AQCompactPDF.create({rows,filters:filters(),perfil:role()}).save(filename);
+      } else {
         const url=URL.createObjectURL(new Blob([api.csv(rows)],{type:'text/csv;charset=utf-8'}));
         const link=document.createElement('a');link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       }

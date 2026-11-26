@@ -4,17 +4,17 @@
     <meta name="theme-color" content="#e8622c">
     <title>Registrar denúncia — Alerta Queimada MT</title>
 
-    <script src="bibliotecas/icones/lucide.min.js"></script>
-    <script src="account-utils.js"></script>
-    <script src="dados/municipios.js"></script>
-    <script src="js/municipios.js"></script>
-    <script src="vendor/supabase-2.118.0.js"></script>
-    <script src="supabase-config.js"></script>
-    <script src="auth-client.js"></script>
-    <script src="reports-client.js"></script>
-    <script src="session-guard.js"></script>
-    <script src="theme.js"></script>
-    <script src="user-menu.js"></script>
+    <script defer src="bibliotecas/icones/lucide.min.js"></script>
+    <script defer src="account-utils.js"></script>
+    <script defer src="dados/municipios.js"></script>
+    <script defer src="js/municipios.js"></script>
+    <script defer src="vendor/supabase-2.118.0.js"></script>
+    <script defer src="supabase-config.js"></script>
+    <script defer src="auth-client.js"></script>
+    <script defer src="reports-client.js"></script>
+    <script defer src="session-guard.js"></script>
+    <script defer src="theme.js"></script>
+    <script defer src="user-menu.js"></script>
     <script>
       (function () {
         const saved = localStorage.getItem("theme");
@@ -256,7 +256,7 @@
             <div class="visible-map" id="mapDetails">
               <h3 class="form-subtitle">Marque ou confira o ponto no mapa</h3>
               <div class="map-wrap">
-                <div id="map"></div>
+                <div id="map" data-mapa-src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCFvc0jdHgleTOb5kf-G6Wb4TLfNcbC1ms&amp;libraries=places&amp;callback=initGoogleMaps"></div>
                 <div class="map-hint">
                   <i data-lucide="mouse-pointer-click"></i>
                   Clique no mapa para marcar o ponto exato (opcional)
@@ -608,16 +608,11 @@
 
     <div class="toast" id="toast"></div>
 
-    <script src="localizacao-inicial.js"></script>
-    <script src="js/relato-audio.js"></script>
-    <script src="js/vinculo-servidor.js"></script>
-    <script src="js/telegram-servidor.js"></script>
-    <script src="denuncia.js"></script>
-    <script>
-    window.initGoogleMaps = function(){ AQ.authReady.then(() => window.initApp()).catch(console.error); };
-  </script>
-    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCFvc0jdHgleTOb5kf-G6Wb4TLfNcbC1ms&amp;libraries=places&amp;callback=initGoogleMaps" async="" defer="">
-</script>
-    <script src="js/acessibilidade.js"></script>
+    <script defer src="localizacao-inicial.js"></script>
+    <script defer src="js/relato-audio.js"></script>
+    <script defer src="js/vinculo-servidor.js"></script>
+    <script defer src="js/telegram-servidor.js"></script>
+    <script defer src="denuncia.js"></script>
+    <script defer src="js/acessibilidade.js"></script>
   </body>
 </html>

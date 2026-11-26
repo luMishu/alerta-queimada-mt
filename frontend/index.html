@@ -4,16 +4,16 @@
     <meta name="theme-color" content="#e8622c">
     <title>Alerta Queimada MT</title>
 
-    <script src="bibliotecas/icones/lucide.min.js"></script>
-    <script src="account-utils.js"></script>
-    <script src="vendor/supabase-2.118.0.js"></script>
-    <script src="supabase-config.js"></script>
-    <script src="auth-client.js"></script>
-    <script src="session-guard.js"></script>
-    <script src="theme.js"></script>
-    <script src="dados/municipios.js"></script>
-    <script src="js/municipios.js"></script>
-    <script src="user-menu.js"></script>
+    <script defer src="bibliotecas/icones/lucide.min.js"></script>
+    <script defer src="account-utils.js"></script>
+    <script defer src="vendor/supabase-2.118.0.js"></script>
+    <script defer src="supabase-config.js"></script>
+    <script defer src="auth-client.js"></script>
+    <script defer src="session-guard.js"></script>
+    <script defer src="theme.js"></script>
+    <script defer src="dados/municipios.js"></script>
+    <script defer src="js/municipios.js"></script>
+    <script defer src="user-menu.js"></script>
     <script>
       (function () {
         const saved = localStorage.getItem("theme");
@@ -75,7 +75,6 @@
             Ligar 193
           </a>
         </aside>
-        <p class="initial-location-status" id="initialLocationStatus" role="status" aria-live="polite"></p>
 
         <!-- HERO -->
         <section class="hero">
@@ -115,7 +114,9 @@
           <div class="carousel" id="carousel" aria-label="Galeria de conscientização">
             <div class="slides" id="slides">
               <div class="slide active">
-                <img src="imagens/queimada1.jpg" alt="Queimada florestal" loading="lazy">
+                <img src="imagens/queimada1.webp"
+                  srcset="imagens/queimada1-640.webp 640w, imagens/queimada1.webp 1200w"
+                  sizes="(max-width: 608px) 92vw, 560px" alt="Queimada florestal" fetchpriority="high">
                 <div class="slide-overlay">
                   <span class="slide-tag">
                     <i data-lucide="flame"></i>
@@ -126,7 +127,7 @@
               </div>
 
               <div class="slide">
-                <img src="imagens/queimada2.jpg" alt="Fumaça sobre a mata" loading="lazy">
+                <img data-src="imagens/queimada2.webp" alt="Fumaça sobre a mata" decoding="async">
                 <div class="slide-overlay">
                   <span class="slide-tag">
                     <i data-lucide="wind"></i>
@@ -137,7 +138,7 @@
               </div>
 
               <div class="slide">
-                <img src="imagens/queimada3.jpeg" alt="Brigadista combatendo fogo" loading="lazy">
+                <img data-src="imagens/queimada3.webp" alt="Brigadista combatendo fogo" decoding="async">
                 <div class="slide-overlay">
                   <span class="slide-tag">
                     <i data-lucide="shield"></i>
@@ -148,7 +149,7 @@
               </div>
 
               <div class="slide">
-                <img src="imagens/queimada4.webp" alt="Área de cerrado preservada" loading="lazy">
+                <img data-src="imagens/queimada4.webp" alt="Área de cerrado preservada" decoding="async">
                 <div class="slide-overlay">
                   <span class="slide-tag">
                     <i data-lucide="leaf"></i>
@@ -281,8 +282,7 @@
 
     <div class="toast" id="toast"></div>
 
-    <script src="localizacao-inicial.js"></script>
-    <script src="index.js"></script>
-    <script src="js/acessibilidade.js"></script>
+    <script defer src="index.js"></script>
+    <script defer src="js/acessibilidade.js"></script>
   </body>
 </html>

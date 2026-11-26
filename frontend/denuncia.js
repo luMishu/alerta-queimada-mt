@@ -266,6 +266,30 @@ const darkStyle = [
 ];
 
 window.initApp = initApp;
+const mapaElemento = document.getElementById("map");
+let scriptMapa;
+function carregarMapa() {
+  if (scriptMapa || !mapaElemento.dataset.mapaSrc) return;
+  observadorMapa?.disconnect();
+  window.initGoogleMaps = initApp;
+  scriptMapa = document.createElement("script");
+  scriptMapa.src = mapaElemento.dataset.mapaSrc;
+  scriptMapa.async = true;
+  scriptMapa.onerror = () => {
+    mapaElemento.textContent = "Mapa indisponível. Você pode preencher o endereço manualmente.";
+    scriptMapa.remove();
+    scriptMapa = null;
+  };
+  document.head.append(scriptMapa);
+}
+const observadorMapa = typeof IntersectionObserver === "function"
+  ? new IntersectionObserver(entradas => {
+      if (entradas.some(entrada => entrada.isIntersecting)) carregarMapa();
+    }, { rootMargin: "300px" })
+  : null;
+if (observadorMapa) observadorMapa.observe(mapaElemento);
+else carregarMapa();
+locationSearch.addEventListener("focus", carregarMapa);
 function initApp(){
   geocoder = new google.maps.Geocoder();
   map = new google.maps.Map(document.getElementById("map"), {
