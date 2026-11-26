@@ -67,6 +67,7 @@ function renderOcc(){
 
   if(arr.length === 0){
     body.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted);font-weight:600">Nenhuma ocorrência encontrada com esse filtro.</td></tr>`;
+    AQ.operations.rotularTabela(body);
     return;
   }
 
@@ -88,6 +89,7 @@ function renderOcc(){
         </td>
       </tr>`;
   }).join("");
+  AQ.operations.rotularTabela(body);
 
   body.querySelectorAll('[data-action="view-occ"]').forEach(btn => {
     btn.addEventListener("click", () => openOccDetails(btn.dataset.id));
@@ -188,6 +190,7 @@ function renderUsers(){
 
   if(arr.length === 0){
     body.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted);font-weight:600">Nenhum usuário encontrado com esse filtro.</td></tr>`;
+    AQ.operations.rotularTabela(body);
     return;
   }
 
@@ -221,6 +224,7 @@ function renderUsers(){
         </td>
       </tr>`;
   }).join("");
+  AQ.operations.rotularTabela(body);
 
   body.querySelectorAll('[data-action="edit-user"]').forEach(btn => {
     btn.addEventListener("click", () => openUserEdit(btn.dataset.id));
@@ -387,6 +391,7 @@ function renderLogs(){
 
   if(arr.length === 0){
     body.innerHTML = `<tr><td colspan="4" style="text-align:center;padding:32px;color:var(--muted);font-weight:600">Nenhuma ação registrada ainda.</td></tr>`;
+    AQ.operations.rotularTabela(body);
     return;
   }
 
@@ -397,6 +402,7 @@ function renderLogs(){
       <td><span class="td-title">${AQ.esc(l.acao)}</span></td>
       <td><span class="td-sub">${AQ.esc(l.detalhe) || "—"}</span></td>
     </tr>`).join("");
+  AQ.operations.rotularTabela(body);
 }
 
 /* ============== CHARTS ============== */
@@ -509,10 +515,11 @@ document.addEventListener("keydown", (e) => {
 
 /* ============== INIT ============== */
 const botaoAtualizar = document.getElementById('gestaoRefresh');
-const renderizarVisaoGeral = AQ.mountAdminOverview(atualizarPainel);
+const renderizarVisaoGeral = AQ.mountAdminOverview(() => atualizarPainel(true));
 let carregandoPainel=false;
-async function atualizarPainel(){
+async function atualizarPainel(manual = false){
   if(carregandoPainel)return;carregandoPainel=true;botaoAtualizar.disabled=true;
+  if (manual) AQ.feedbackAtualizacao(botaoAtualizar, 'carregando');
   try {
     const [occurrences, accounts, audit] = await Promise.allSettled([
       AQ.operations.list(), AQ.operations.users(), AQ.operations.logs()
@@ -531,6 +538,10 @@ async function atualizarPainel(){
     renderOcc();renderLogs();updateHeatMapAdmin();
     const falha = [occurrences, accounts, audit].find(resultado => resultado.status === 'rejected');
     if (falha) showToast(falha.reason.message);
+    if (manual) AQ.feedbackAtualizacao(botaoAtualizar, falha ? 'falha' : 'pronto');
+  } catch (erro) {
+    if (manual) AQ.feedbackAtualizacao(botaoAtualizar, 'falha');
+    showToast(erro.message);
   } finally {
     carregandoPainel=false;botaoAtualizar.disabled=false;
   }

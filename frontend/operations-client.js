@@ -22,6 +22,35 @@
   async function rpc(name,args){const {data,error}=await client.rpc(name,args);if(error)throw failure(error);return data;}
   AQ.operations={
     get snapshot(){return snapshot;},
+    rotularTabela(corpo){
+      const tabela = corpo.closest('table');
+      tabela.setAttribute('role','table');
+      tabela.tHead.setAttribute('role','rowgroup');
+      for (const linha of tabela.tHead.rows) linha.setAttribute('role','row');
+      const colunas = [...tabela.tHead.rows[0].cells];
+      for (const coluna of colunas) coluna.setAttribute('role','columnheader');
+      corpo.setAttribute('role','rowgroup');
+      for (const linha of corpo.rows) {
+        linha.setAttribute('role','row');
+        for (const [indice, celula] of [...linha.cells].entries()) {
+          celula.setAttribute('role','cell');
+          if (celula.colSpan > 1) continue;
+          const rotulo = colunas[indice]?.textContent.trim();
+          if (rotulo === 'Ações') {
+            celula.dataset.acoes = 'true';
+            continue;
+          }
+          const etiqueta = document.createElement('span');
+          etiqueta.className = 'rotulo-celula';
+          etiqueta.setAttribute('aria-hidden','true');
+          etiqueta.textContent = rotulo;
+          const valor = document.createElement('div');
+          valor.className = 'valor-celula';
+          valor.append(...celula.childNodes);
+          celula.append(etiqueta, valor);
+        }
+      }
+    },
     mapPoints(records){
       return records.flatMap(r=>{
         const c=r.endereco?.coordenadas;

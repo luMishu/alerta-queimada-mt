@@ -1408,7 +1408,8 @@ html[data-theme="dark"] .filter-tab.active {
     font-size: 56px;
   }
   .latest-event {
-    display: none;
+    grid-column: 1 / -1;
+    overflow-wrap: anywhere;
   }
   .account-footnote {
     grid-column: 1/-1;
@@ -1417,11 +1418,15 @@ html[data-theme="dark"] .filter-tab.active {
     font-size: 10px;
   }
   .citizen-filter-tabs {
-    gap: 19px;
+    flex-wrap: wrap;
+    gap: 0 14px;
     margin-top: 16px;
+    overflow: visible;
   }
   .citizen-filter-tabs button {
-    font-size: 11px;
+    min-height: 44px;
+    font-size: .82rem;
+    white-space: normal;
   }
   .stream-settings {
     gap: 8px;
@@ -1490,5 +1495,53 @@ html[data-theme="dark"] .filter-tab.active {
   }
   .workspace-eyebrow {
     font-size: 9px;
+  }
+}
+
+
+@media (max-width: 480px) {
+  .citizen-heading {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .citizen-heading .citizen-new-report {
+    justify-content: center;
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .participation-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .stream-settings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stream-settings select {
+    width: 100%;
+    max-width: none;
+    min-height: 44px;
+  }
+
+  .stream-result {
+    margin-left: 0;
+  }
+
+  .stream-view {
+    justify-self: end;
+  }
+
+  .report-headline h2,
+  .detail-properties > * {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .detail-properties {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

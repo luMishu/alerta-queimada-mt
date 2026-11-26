@@ -74,10 +74,13 @@
             </p>
           </div>
           <button type="button" class="btn btn-outline" id="exportBtn">Exportar relatório</button>
-          <button class="btn btn-outline" id="refreshBtn">
-            <i data-lucide="refresh-cw"></i>
-            Atualizar
-          </button>
+          <div class="acao-atualizacao">
+            <button class="btn btn-outline" type="button" id="refreshBtn">
+              <span class="icone-atualizacao" aria-hidden="true"><i data-lucide="refresh-cw"></i></span>
+              Atualizar
+            </button>
+            <span class="aviso-atualizacao" role="status"></span>
+          </div>
         </div>
 
         <!-- STATS -->

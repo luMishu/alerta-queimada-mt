@@ -65,6 +65,11 @@ for(const page of ['painel-admin','painel-bombeiro']){
     assert.equal(w.document.getElementById('tableWrap').style.display,'block');
   }
   const details=w.document.querySelector(page==='painel-admin'?'[data-action="view-occ"]':'[data-action="open"]');assert.ok(details,page+': '+w.document.getElementById('toast').textContent);details.click();
+  const tabela = details.closest('table');
+  assert.equal(tabela.getAttribute('role'),'table');
+  const rotuloProtocolo = tabela.querySelector('tbody .rotulo-celula');
+  assert.equal(rotuloProtocolo.textContent,'Protocolo');
+  assert.equal(rotuloProtocolo.getAttribute('aria-hidden'),'true');
   assert.equal(w.document.querySelector('.email-message-form'),null);
   assert.match(w.document.body.textContent,/Situação do fogo/);
   assert.equal(w.document.body.textContent.includes('contato privado'),page==='painel-admin');
@@ -78,6 +83,12 @@ for(const page of ['painel-admin','painel-bombeiro']){
     w.document.querySelector('[data-action="edit-user"][data-id="citizen-id"]').click();assert.equal(w.document.getElementById('editUserEmail').readOnly,true);
     w.document.getElementById('editUserName').value='Nome corrigido';w.document.getElementById('userModalSave').click();await flush();assert.equal(test.userCalls,1);assert.match(w.document.getElementById('userBody').textContent,/Nome corrigido/);
   }
+  const atualizar = w.document.getElementById(page==='painel-admin'?'gestaoRefresh':'refreshBtn');
+  atualizar.click();
+  assert.equal(atualizar.dataset.atualizacao,'carregando');
+  await flush();
+  assert.equal(atualizar.dataset.atualizacao,'pronto');
+  assert.equal(atualizar.parentElement.querySelector('[role="status"]').textContent,'Dados atualizados.');
   // Exercita a geração do arquivo nos dois painéis, inclusive revogação e falha.
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
   w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;

@@ -139,6 +139,7 @@ function renderTable(){
       </tr>`;
   }).join("");
 
+  AQ.operations.rotularTabela(body);
   body.querySelectorAll('tr[data-id]').forEach(tr=>{
     tr.addEventListener("click",(e)=>{
       if(e.target.closest("button")) return;
@@ -346,12 +347,18 @@ document.getElementById("filterSeverity").addEventListener("change",(e)=>{ fSeve
 document.getElementById("sortBy").addEventListener("change",(e)=>{ fSort=e.target.value; renderTable(); });
 dateFrom.addEventListener('change', refreshAll);
 dateTo.addEventListener('change', refreshAll);
-document.getElementById('refreshBtn').addEventListener('click',()=>reloadReports());
+document.getElementById('refreshBtn').addEventListener('click',()=>reloadReports(true));
 let loadingReports=false;
-async function reloadReports(){
+async function reloadReports(manual = false){
   if(loadingReports)return;loadingReports=true;const button=document.getElementById('refreshBtn');button.disabled=true;
-  try{allReports=await AQ.operations.list();renderStats();refreshAll();}
-  catch(error){showToast(error.message);}
+  if (manual) AQ.feedbackAtualizacao(button, 'carregando');
+  try {
+    allReports=await AQ.operations.list();renderStats();refreshAll();
+    if (manual) AQ.feedbackAtualizacao(button, 'pronto');
+  } catch(error) {
+    if (manual) AQ.feedbackAtualizacao(button, 'falha');
+    showToast(error.message);
+  }
   finally{loadingReports=false;button.disabled=false;}
 }
 

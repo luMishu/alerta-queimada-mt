@@ -3078,18 +3078,22 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
     width: 100%;
   }
 }
+.rotulo-celula {
+  display: none;
+}
+
 @media (max-width: 900px) {
-  .admin-explorer .table-wrap {
+  :is(.admin-explorer, .operations-explorer) .table-wrap {
     overflow: visible;
     padding: 12px;
   }
-  .admin-explorer .table-wrap table {
+  :is(.admin-explorer, .operations-explorer) .table-wrap table {
     display: block;
     width: 100%;
     min-width: 0 !important;
     border-collapse: separate;
   }
-  .admin-explorer .table-wrap thead {
+  :is(.admin-explorer, .operations-explorer) .table-wrap thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -3097,18 +3101,18 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .admin-explorer .table-wrap tbody {
+  :is(.admin-explorer, .operations-explorer) .table-wrap tbody {
     display: grid;
     gap: 12px;
   }
-  .admin-explorer .table-wrap tbody > tr {
+  :is(.admin-explorer, .operations-explorer) .table-wrap tbody > tr {
     display: block;
     padding: 10px 12px;
     border: 1px solid var(--border);
     border-radius: 7px;
     background: var(--card-bg);
   }
-  .admin-explorer .table-wrap td {
+  :is(.admin-explorer, .operations-explorer) .table-wrap td {
     display: grid;
     grid-template-columns: minmax(82px, 34%) minmax(0, 1fr);
     gap: 12px;
@@ -3122,37 +3126,33 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
     overflow-wrap: anywhere;
     border-bottom: 1px solid var(--border-soft);
   }
-  .admin-explorer .table-wrap td::before {
-    content: attr(data-rotulo);
+  :is(.admin-explorer, .operations-explorer) .table-wrap .rotulo-celula {
+    display: block;
     color: var(--muted);
     font-size: 11px;
     font-weight: 600;
     line-height: 1.6;
   }
-  .admin-explorer .table-wrap td:last-child {
+  :is(.admin-explorer, .operations-explorer) .table-wrap td:last-child {
     border-bottom: 0;
   }
-  .admin-explorer .table-wrap td[data-acoes="true"] {
+  :is(.admin-explorer, .operations-explorer) .table-wrap td[data-acoes="true"] {
     display: flex;
     justify-content: flex-end;
     flex-wrap: wrap;
     gap: 8px;
   }
-  .admin-explorer .table-wrap td[data-acoes="true"]::before,
-  .admin-explorer .table-wrap td[colspan]::before {
-    display: none;
-  }
-  .admin-explorer .table-wrap td[colspan] {
+  :is(.admin-explorer, .operations-explorer) .table-wrap td[colspan] {
     display: block;
     text-align: center !important;
   }
-  .admin-explorer .table-wrap td :is(span, strong, a, p) {
+  :is(.admin-explorer, .operations-explorer) .table-wrap :is(.valor-celula, td span, td strong, td a, td p) {
     min-width: 0;
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .admin-explorer .table-wrap td button {
+  :is(.admin-explorer, .operations-explorer) .table-wrap td button {
     min-width: 44px;
     min-height: 44px;
   }
@@ -3240,5 +3240,80 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
   }
   .territory-controls .municipio-combo > input {
     padding-right: 32px;
+  }
+}
+
+
+.acao-atualizacao {
+  display: flex;
+  align-items: center;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+.aviso-atualizacao {
+  color: var(--muted);
+  font-size: .82rem;
+  overflow-wrap: anywhere;
+}
+
+.icone-atualizacao {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+[data-atualizacao="pronto"] .icone-atualizacao {
+  color: var(--orange-dark, var(--text));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-a11y-motion="true"]) [data-atualizacao="carregando"] .icone-atualizacao {
+    animation: girar-atualizacao .8s linear infinite;
+  }
+
+  html:not([data-a11y-motion="true"]) [data-atualizacao="pronto"] .icone-atualizacao {
+    animation: concluir-atualizacao .35s ease-out;
+  }
+}
+
+@keyframes girar-atualizacao {
+  to { transform: rotate(1turn); }
+}
+
+@keyframes concluir-atualizacao {
+  40% { transform: scale(1.22); }
+}
+
+@media (max-width: 600px) {
+  :is(.page-head, .workspace-filter) > .acao-atualizacao {
+    width: 100%;
+    align-items: flex-start;
+  }
+
+  .acao-atualizacao > button {
+    width: 100%;
+    min-height: 44px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 420px) {
+  .admin-explorer .territory-controls {
+    grid-template-columns: minmax(70px, .75fr) minmax(0, 1.4fr);
+  }
+
+  .admin-explorer .territory-controls > button {
+    grid-column: 1 / -1;
+  }
+
+  :is(.admin-explorer, .operations-explorer) .table-wrap td:not([data-acoes], [colspan]) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+  }
+
+  :is(.admin-explorer, .operations-explorer) .table-wrap td[data-acoes="true"] .row-actions {
+    flex-wrap: wrap;
   }
 }

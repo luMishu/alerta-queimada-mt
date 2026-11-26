@@ -370,10 +370,12 @@ window.AQCitizenData = (() => {
           notice.value = message;
         });
       }
-      async function reload() {
+      const estadoAtualizacao = ref("");
+      async function reload(manual = false) {
         if (loading.value) return;
         loading.value = true;
-        notice.value = "Carregando denúncias…";
+        if (manual) estadoAtualizacao.value = "carregando";
+        notice.value = manual ? "Atualizando suas denúncias…" : "Carregando denúncias…";
         try {
           const records = await AQ.reports.mine();
           if (AQ.auth.current?.id !== profile.id) {
@@ -387,8 +389,10 @@ window.AQCitizenData = (() => {
             else selecionado.value = current;
           }
           loaded.value = true;
-          notice.value = "";
+          notice.value = manual ? "Denúncias atualizadas." : "";
+          if (manual) estadoAtualizacao.value = "pronto";
         } catch (error) {
+          if (manual) estadoAtualizacao.value = "falha";
           denuncias.value = [];
           loaded.value = false;
           closeDetails();
@@ -459,6 +463,7 @@ window.AQCitizenData = (() => {
         openDetails,
         closeDetails,
         reload,
+        estadoAtualizacao,
         clearFilters,
       };
     },

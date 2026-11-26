@@ -9,6 +9,18 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
 
   const AQ = global.AQ || (global.AQ = {});
 
+  AQ.feedbackAtualizacao = function (botao, estado) {
+    botao.dataset.atualizacao = estado;
+    const aviso = botao.parentElement.querySelector(".aviso-atualizacao");
+    if (!aviso) return;
+    const mensagens = {
+      carregando: "Atualizando…",
+      pronto: "Dados atualizados.",
+      falha: "Atualização incompleta. Tente novamente."
+    };
+    aviso.textContent = mensagens[estado];
+  };
+
   /* ---------------- MÁSCARAS ---------------- */
   AQ.maskCPF = function (v) {
     v = (v || "").replace(/\D/g, "").slice(0, 11);

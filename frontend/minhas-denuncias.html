@@ -117,11 +117,12 @@
                 <button
                   class="citizen-refresh"
                   type="button"
-                  @click="reload"
+                  @click="reload(true)"
                   :disabled="loading"
+                  :data-atualizacao="estadoAtualizacao"
                   aria-label="Atualizar denúncias"
                 >
-                  <app-icon name="refresh"></app-icon>
+                  <span class="icone-atualizacao" aria-hidden="true"><app-icon name="refresh"></app-icon></span>
                 </button>
               </div>
               <div
