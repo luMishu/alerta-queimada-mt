@@ -28,6 +28,19 @@ await db.query(`insert into auth.users(id,email,raw_user_meta_data) values ($1,'
 const profile = (await db.query('select * from public.perfis where id=$1',[id])).rows[0];
 assert.equal(profile.papel, 'cidadao'); assert.equal(profile.cidade, 'Cuiabá'); assert.equal(profile.telefone_validado,false);
 console.log('PASS: trigger cria perfil cidadão e ignora tentativa de escolher papel privilegiado.');
+await assert.rejects(db.query(
+  'insert into auth.users(id,email,raw_user_meta_data) values(gen_random_uuid(),$1,$2)',
+  ['cpf-repetido@example.invalid',JSON.stringify({cpf:'529.982.247-25'})]
+), /perfis_cpf_key/);
+await db.query('update public.perfis set telefone=$1 where id=$2',['(65) 90000-0000',id]);
+await assert.rejects(db.query(
+  'insert into auth.users(id,email,raw_user_meta_data) values(gen_random_uuid(),$1,$2)',
+  ['telefone-repetido@example.invalid',JSON.stringify({telefone:'+55 65 90000-0000'})]
+), /perfis_telefone_unico/);
+await assert.rejects(db.query('update public.perfis set telefone=$1 where id=$2',['65900000000',other]), /perfis_telefone_unico/);
+await db.query('update public.perfis set telefone=$1 where id=$2',['',id]);
+console.log('PASS: CPF e telefone repetidos bloqueados no banco, inclusive com máscara ou DDI.');
+
 await db.query(`select set_config('request.jwt.claim.sub',$1,false)`,[id]);
 const sid='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 await db.query('insert into auth.sessions(id,user_id) values ($1,$2)',[sid,id]);

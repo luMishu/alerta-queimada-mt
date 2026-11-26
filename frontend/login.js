@@ -86,16 +86,22 @@
     $('smsTimer').textContent = 'Código válido por 5 minutos. Confira também o spam.';
   }
   async function send(resend) {
-    const municipality = validateData();
-    validateAccess();
-    const email = value('signupEmail').toLowerCase(), data = signupData(municipality);
-    const signature = JSON.stringify({ email, ...data, termosAceitosEm: undefined });
     if (nextSend > Date.now()) throw validationError('Aguarde um minuto antes de solicitar outro código.');
-    if (resend || pendingEmail === email && pendingSignature === signature) {
-      if (pendingEmail !== email || pendingSignature !== signature) throw validationError('Os dados mudaram. Volte e envie o cadastro novamente.');
+    let email = pendingEmail;
+    if (resend) {
       await AQ.auth.resendSignup(email);
     } else {
-      await AQ.auth.signup(email, $('signupPass').value, data); pendingSignature = signature;
+      const municipality = validateData();
+      validateAccess();
+      email = value('signupEmail').toLowerCase();
+      const data = signupData(municipality);
+      const signature = JSON.stringify({ email, ...data, termosAceitosEm: undefined });
+      if (pendingEmail === email && pendingSignature === signature) {
+        await AQ.auth.resendSignup(email);
+      } else {
+        await AQ.auth.signup(email, $('signupPass').value, data);
+        pendingSignature = signature;
+      }
     }
     pendingEmail = email; nextSend = Date.now() + 60000;
     $('verifyDestinoLabel').textContent = email; $('signupCode').value = ''; go(3); updateTimer();
@@ -120,7 +126,7 @@
   resume.onclick = () => run(async () => {
     const email = value('loginEmail').toLowerCase();
     if (!AQ.isValidEmail(email)) throw validationError('Preencha seu e-mail no campo acima.');
-    await AQ.auth.resendSignup(email); pendingEmail = email; nextSend = Date.now() + 60000;
+    await AQ.auth.resendSignup(email); pendingEmail = email; pendingSignature = null; nextSend = Date.now() + 60000;
     tab('signup'); go(3); $('verifyDestinoLabel').textContent = email; toast('Se houver cadastro pendente, você receberá um código.');
   });
   setInterval(updateTimer, 1000); window.lucide?.createIcons();

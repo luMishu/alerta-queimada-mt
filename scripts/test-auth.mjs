@@ -9,11 +9,12 @@ const storage = new Map([['admin','{"perfil":"admin"}']]);
 const user = { id:'test-id', email:'test@example.invalid', email_confirmed_at:'2026-10-24', user_metadata:{papel:'administrador'}, app_metadata:{} };
 let session = {user}, otpError = null, logoutCalls=0, signupPayload, sessionError=null, userError=null,profileError=null;
 let oauthPayload, trocaOAuth;
+let signupResult={user:{id:"new-user",identities:[{provider:"email"}]},session:null};
 const profile = { id:user.id,nome:'Teste Conta',ativo:true,papel:'cidadao',criado_em:'2026-10-24',nascimento:'2000-01-02' };
 const client = { auth:{
   getSession:async()=>({data:{session},error:sessionError}), getUser:async()=>({data:{user},error:userError}),
   onAuthStateChange(){}, signOut:async()=>{session=null;logoutCalls++;return{};},
-  signUp:async p=>{signupPayload=p;return{data:{session:null}};},
+  signUp:async p=>{signupPayload=p;return{data:signupResult};},
   signInWithOAuth:async options=>{oauthPayload=options;return{error:null};},
   exchangeCodeForSession:async code=>{
     trocaOAuth=code;
@@ -34,8 +35,15 @@ profile.papel='administrador';
 session={user};
 await assert.rejects(auth.refresh(),/Perfil de acesso inválido/);
 profile.papel='cidadao';
-await auth.signup(user.email,'NotSavedPassword!',{nome:'Teste Conta',cpf:'',nascimento:'',telefone:'',genero:'',endereco:{cep:'',cidade:'',uf:''},notifEmail:false});
+const cadastro={nome:'Teste Conta',cpf:'',nascimento:'',telefone:'',genero:'',endereco:{cep:'',cidade:'',uf:''},notifEmail:false};
+await auth.signup(user.email,'NotSavedPassword!',cadastro);
 assert.equal(signupPayload.options.data.papel,undefined);
+signupResult={user:{id:'resposta-mascarada',identities:[]},session:null};
+await assert.rejects(auth.signup(user.email,'NotSavedPassword!',cadastro),e=>e.code==='email_exists');
+assert.match(auth.message({code:'email_exists'}),/Este e-mail já tem cadastro/);
+assert.match(auth.message({code:'23505',message:'perfis_telefone_unico'}),/telefone já está cadastrado/);
+console.log('PASS: a resposta mascarada do Supabase para e-mail existente não avança a confirmação.');
+
 assert.equal([...storage.values()].some(v=>v.includes('NotSavedPassword!')),false);
 sessionError={code:'refresh_token_not_found'};
 assert.equal(await auth.refresh(),null); assert.equal(storage.size,0);

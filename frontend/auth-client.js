@@ -34,6 +34,10 @@
   function message(error) {
     const code = error?.code, text = error?.message || '';
     if (code === 'form_validation') return text;
+    if (['user_already_exists', 'email_exists'].includes(code) || /user already registered/i.test(text)) {
+      return 'Este e-mail já tem cadastro. Entre, recupere a senha ou retome a confirmação pendente.';
+    }
+    if (code === '23505' && text.includes('perfis_telefone_unico')) return 'Este telefone já está cadastrado em outra conta.';
     if (code === 'weak_password') return 'A senha precisa ter pelo menos 8 caracteres. Escolha uma senha forte e diferente das anteriores.';
     if (code === 'same_password') return 'A nova senha deve ser diferente da senha atual.';
     if (code === 'reauthentication_needed') return 'Confirme seu acesso novamente antes de alterar a senha.';
@@ -101,6 +105,11 @@
         uf: data.endereco.uf, notif_email: data.notifEmail, termos_aceitos: true
       } } });
       if (error) throw error;
+      // O Supabase pode devolver um usuário fictício para um e-mail já confirmado.
+      if (Array.isArray(result?.user?.identities) && result.user.identities.length === 0) {
+        throw Object.assign(Error('E-mail já cadastrado.'), { code: 'email_exists' });
+      }
+      if (!result?.user?.id) throw Error('Não foi possível iniciar o cadastro.');
       if (result.session) { await client.auth.signOut(); throw Error('A confirmação por e-mail precisa estar ativada no servidor.'); }
     },
     async resendSignup(email) { const { error } = await client.auth.resend({ type: 'signup', email }); if (error) throw error; },
