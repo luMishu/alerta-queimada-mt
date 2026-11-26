@@ -28,6 +28,21 @@ vincular a ocorrência à conta. A denúncia continua anônima para a equipe
 operacional e aparece somente para você em **Minhas denúncias**. Acompanhar
 uma denúncia exige entrar na conta.
 
+## Instalar pela tela inicial
+
+Abra o site publicado em HTTPS. No Android ou no computador, use **Instalar** ou
+**Adicionar à tela inicial**, conforme a opção do navegador. No iPhone, abra
+pelo Safari e use **Compartilhar → Adicionar à Tela de Início**.
+
+O sistema exige internet para preencher, enviar e acompanhar denúncias.
+Depois de uma primeira visita online, o aplicativo pode exibir um aviso de
+conexão indisponível com a orientação de ligar **193** em caso de perigo
+imediato. O aplicativo guarda apenas essa página de aviso no cache próprio.
+Sessões, anexos, relatórios e comprovantes ficam fora dele.
+
+Quando houver uma atualização, o navegador pode mostrar um aviso. Na página
+de denúncia, termine o preenchimento antes de atualizar em outra tela.
+
 ## Acessibilidade
 
 Use **Tab** e **Shift + Tab** para percorrer os controles e **Enter** ou

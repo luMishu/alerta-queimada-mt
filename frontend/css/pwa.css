@@ -1,0 +1,33 @@
+.aviso-pwa {
+  position: fixed;
+  inset: auto auto max(1rem, env(safe-area-inset-bottom)) 1rem;
+  z-index: 90;
+  width: min(24rem, calc(100% - 2rem));
+  padding: .9rem;
+  border: 1px solid var(--border, #ab9c93);
+  border-radius: .75rem;
+  background: var(--card-bg, #fff);
+  color: var(--text, #24201d);
+  box-shadow: var(--shadow-lg, 0 8px 20px #0003);
+}
+
+.aviso-pwa[hidden],
+.aviso-pwa button[hidden] {
+  display: none;
+}
+
+.aviso-pwa p {
+  margin: 0 0 .5rem;
+}
+
+.aviso-pwa button {
+  min-height: 44px;
+  margin-right: .35rem;
+  padding-inline: .55rem;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: .35rem;
+  cursor: pointer;
+}
