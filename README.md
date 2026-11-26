@@ -8,7 +8,10 @@ privado de anexos.
 
 - Na página **Denunciar**, descreva a ocorrência por escrito ou grave um áudio.
   Informe o município e a localização. É possível digitar o endereço ou um ponto
-  de referência sem depender do mapa ou do GPS.
+  de referência. Ao abrir a página inicial, o navegador solicita a posição
+  atual do dispositivo. Ela fica temporariamente na aba e só é usada no relato
+  se você escolher o botão de GPS no formulário. Se recusar a permissão, ainda
+  pode informar o endereço ou marcar o ponto no mapa.
 - Para acompanhar desde o envio, entre em uma conta de cidadão. Escolha receber
   avisos por e-mail ou Telegram. No perfil, você pode desligar os avisos por
   e-mail. Para conectar o Telegram, abra o bot pelo link que aparece após o envio

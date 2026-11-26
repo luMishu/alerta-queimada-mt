@@ -1,4 +1,4 @@
-/* Consulta única ao entrar; só o botão do formulário usa a posição na denúncia. */
+/* Consulta a posição ao abrir o início. O formulário só a usa ao acionar o GPS. */
 (() => {
   const KEY='aq_initial_location',ATTEMPT='aq_location_attempt',TTL=5*60*1000;
   let cached=null,inFlight=null;
@@ -10,12 +10,17 @@
     message(`Localização encontrada${Number.isFinite(p.accuracy)?` (precisão aproximada de ${Math.round(p.accuracy)} m)`:''}. Use-a no formulário somente se estiver no local da ocorrência.`);
     const button=document.getElementById('gpsBtn');if(button)button.textContent='Usar localização encontrada para esta ocorrência';
   }
-  function request({automatic=false}={}){
-    const existing=getCached();if(existing){ready(existing);return Promise.resolve(existing)}
+  function request({automatic=false,entrada=false}={}){
     if(inFlight)return inFlight;
+    if(entrada){
+      cached=null;
+      try{sessionStorage.removeItem(KEY)}catch{}
+    }else{
+      const existing=getCached();if(existing){ready(existing);return Promise.resolve(existing)}
+    }
     if(!navigator.geolocation || !window.isSecureContext){message('Localização automática indisponível. Você pode informar o endereço ou marcar o mapa.');return Promise.reject(Error('unavailable'))}
     let attempted=false;try{attempted=sessionStorage.getItem(ATTEMPT)==='1'}catch{}
-    if(automatic && attempted){message('Você pode informar o endereço, marcar o mapa ou tentar o botão de GPS.');return Promise.resolve(null)}
+    if(automatic && attempted && !entrada){message('Você pode informar o endereço, marcar o mapa ou tentar o botão de GPS.');return Promise.resolve(null)}
     try{sessionStorage.setItem(ATTEMPT,'1')}catch{}
     message('Se permitir no navegador, sua localização será usada para facilitar o preenchimento. Você também pode informar o endereço manualmente.');
     inFlight=new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(pos=>{
@@ -26,9 +31,10 @@
     },error=>{
       message(error.code===1?'Você não permitiu a localização. Continue normalmente pelo endereço ou mapa.':'Não foi possível obter sua localização agora. Continue pelo endereço ou mapa.');
       reject(error);
-    },{enableHighAccuracy:true,timeout:10000,maximumAge:60000})).finally(()=>{inFlight=null});
+    },{enableHighAccuracy:true,timeout:10000,maximumAge:entrada ? 0 : 60000})).finally(()=>{inFlight=null});
     return inFlight;
   }
   window.AQLocation={getCached,request};
-  request({automatic:true}).catch(()=>{});
+  const entrada = !!document.querySelector('[data-localizacao-entrada]');
+  request({automatic:true,entrada}).catch(()=>{});
 })();
