@@ -1,10 +1,11 @@
 import { InputError, MAX_TOTAL, validateReport, validateFiles, audioTypes, mediaType } from './validation.mjs';
 
 // Injeção de dependências permite testar o mesmo handler publicado sem gravar dados reais.
-export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500','http://localhost:5500']}){
+export function createHandler({admin,secret,origins=['http://127.0.0.1:5500','http://localhost:5500']}){
   return async req=>{
     const origin=req.headers.get('origin');
     const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin',
+      'X-Content-Type-Options':'nosniff',
       'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info',
       'Access-Control-Allow-Methods':'POST, OPTIONS'};
     if(origin&&origins.includes(origin))headers['Access-Control-Allow-Origin']=origin;
@@ -31,9 +32,12 @@ export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500'
     }
     try{
       const contentType=req.headers.get('content-type')||'';
-      const isQuery=contentType.startsWith('application/json');
-      if(!isQuery&&!contentType.startsWith('multipart/form-data'))throw new InputError('Formato de envio inválido.');
-      // O último endereço é acrescentado pelo proxy; usa limite global como defesa adicional.
+      const mime=contentType.split(';',1)[0].trim().toLowerCase();
+      if(mime==='application/json')return respond({error:'Entre em sua conta para acompanhar as denúncias vinculadas.'},403);
+      if(mime!=='multipart/form-data')throw new InputError('Formato de envio inválido.');
+
+      const max=MAX_TOTAL+65536;
+      if(Number(req.headers.get('content-length')||0)>max)throw new InputError('Envio acima do limite de tamanho.',413);
       const ip=(req.headers.get('x-forwarded-for')||'unknown').split(',').at(-1).trim();
       const bytes=new TextEncoder().encode(secret+':'+ip);
       const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -42,19 +46,26 @@ export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500'
         if(error)throw Error('rate_backend');
         if(!data)throw new InputError('Muitas solicitações. Aguarde antes de tentar novamente.',429);
       };
-      // Por origem primeiro: o contador global só conta o que passou, senão um
-      // único IP esgotaria o limite de todos.
-      await limit((isQuery?'consulta:':'envio:')+digest,isQuery?30:10,isQuery?60:3600);
-      await limit(isQuery?'consulta-global':'envio-global',isQuery?500:500,isQuery?60:3600);
-      const max=isQuery?2048:MAX_TOTAL+65536;
-      if(Number(req.headers.get('content-length')||0)>max)throw new InputError('Envio acima do limite de tamanho.',413);
+      // O limite por origem vem antes do global.
+      await limit('envio:'+digest,10,3600);
+      await limit('envio-global',500,3600);
       const reader=req.body?.getReader(), chunks=[];let total=0;
       if(!reader)throw new InputError('Envio vazio.');
       for(;;){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>max){await reader.cancel();throw new InputError('Envio acima do limite de tamanho.',413);}chunks.push(value);}
       const body=new Blob(chunks,{type:contentType});
-      if(isQuery)return respond({error:'Entre em sua conta para acompanhar as denúncias vinculadas.'},403);
-      const form=await new Response(body,{headers:{'Content-Type':contentType}}).formData();
-      const raw=JSON.parse(String(form.get('dados')||'null'));
+      let form;
+      try {
+        form=await new Response(body,{headers:{'Content-Type':contentType}}).formData();
+      } catch (error) {
+        if (error instanceof TypeError) throw new InputError('Formato de envio inválido.');
+        throw error;
+      }
+      for(const campo of ['dados','chave','comprovante','audio']){
+        if(form.getAll(campo).length>1)throw new InputError('O envio tem campos repetidos.');
+      }
+      const relato=form.get('dados');
+      if(typeof relato!=='string'||relato.length>16384)throw new InputError('Dados de envio inválidos.');
+      const raw=JSON.parse(relato);
       const files=form.getAll('arquivos');
       const campoAudio=form.get('audio');
       if(campoAudio!==null){
@@ -73,7 +84,7 @@ export function createHandler({admin,url,secret,origins=['http://127.0.0.1:5500'
       if(raw.vincular===true || token){
         if(!token)throw new InputError('Entre na sua conta antes de enviar.',401);
         const {data,error}=await admin.auth.getUser(token);
-        if(error||!data.user?.email_confirmed_at)throw new InputError('Sua sessão expirou. Entre novamente.',401);
+        if(error||!data?.user?.email_confirmed_at)throw new InputError('Sua sessão expirou. Entre novamente.',401);
         userId=data.user.id;
         // Decodificar só depois de getUser validar a assinatura e a identidade.
         const claims=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));

@@ -328,7 +328,13 @@
   painel.id = "inclusion-panel";
   painel.className = "inclusion-panel";
   painel.setAttribute("aria-labelledby", "inclusion-title");
-  painel.innerHTML = `<div class="inclusion-heading"><h2 id="inclusion-title">Acessibilidade</h2><button type="button" id="inclusion-close" aria-label="Fechar opções de acessibilidade">×</button></div><p>Escolha os ajustes que facilitam sua leitura. Eles serão mantidos neste navegador.</p><fieldset><legend>Tamanho dos textos</legend><div class="inclusion-font"><button type="button" id="inclusion-smaller" aria-label="Diminuir textos">A−</button><output id="inclusion-size" aria-live="polite">100%</output><button type="button" id="inclusion-larger" aria-label="Aumentar textos">A+</button></div></fieldset><fieldset><legend>Leitura e navegação</legend><label><input type="checkbox" data-preference="contrast"> Alto contraste</label><label><input type="checkbox" data-preference="spacing"> Mais espaço entre textos</label><label><input type="checkbox" data-preference="links"> Destacar links</label><label><input type="checkbox" data-preference="motion"> Reduzir movimentos e animações</label><label><input type="checkbox" data-preference="alvos"> Ampliar botões e campos</label></fieldset><section class="inclusion-libras" aria-labelledby="inclusion-libras-title"><h3 id="inclusion-libras-title">Tradução para Libras</h3><p>Use o botão do VLibras na lateral direita para abrir o tradutor.</p><p id="inclusion-libras-status" role="status">Carregando VLibras…</p><button type="button" id="inclusion-libras-retry" hidden>Tentar carregar VLibras novamente</button></section><p class="inclusion-keyboard">Use Tab para avançar, Shift + Tab para voltar, Enter ou Espaço para acionar controles e Esc para fechar.</p><button type="button" id="inclusion-reset">Restaurar preferências</button>`;
+  painel.innerHTML = `<div class="inclusion-heading"><h2 id="inclusion-title">Acessibilidade</h2><button type="button" id="inclusion-close" aria-label="Fechar opções de acessibilidade">×</button></div><p>Escolha os ajustes que facilitam sua leitura. Eles serão mantidos neste navegador.</p><fieldset><legend>Tamanho dos textos</legend><div class="inclusion-font"><button type="button" id="inclusion-smaller" aria-label="Diminuir textos">A−</button><output id="inclusion-size" aria-live="polite">100%</output><button type="button" id="inclusion-larger" aria-label="Aumentar textos">A+</button></div></fieldset><fieldset><legend>Leitura e navegação</legend><label><input type="checkbox" data-preference="contrast"> Alto contraste</label><label><input type="checkbox" data-preference="spacing"> Mais espaço entre textos</label><label><input type="checkbox" data-preference="links"> Destacar links</label><label><input type="checkbox" data-preference="motion"> Reduzir movimentos e animações</label><label><input type="checkbox" data-preference="alvos"> Ampliar botões e campos</label></fieldset><section class="inclusion-libras" aria-labelledby="inclusion-libras-title"><h3 id="inclusion-libras-title">Tradução para Libras</h3><p>Use o botão do VLibras na lateral direita para abrir o tradutor.</p><p id="inclusion-libras-status" role="status">Carregando VLibras…</p><button type="button" id="inclusion-libras-retry" hidden>Tentar carregar VLibras novamente</button></section><section class="inclusion-libras" id="inclusion-leitura" aria-labelledby="inclusion-leitura-titulo" hidden>
+    <h3 id="inclusion-leitura-titulo">Leitura em voz alta</h3>
+    <p>Selecione um trecho da página antes de abrir esta janela. A leitura usa uma voz instalada no dispositivo.</p>
+    <button type="button" id="inclusion-ler">Ler trecho selecionado</button>
+    <button type="button" id="inclusion-parar-leitura" disabled>Parar leitura</button>
+    <p id="inclusion-estado-leitura" role="status"></p>
+  </section><p class="inclusion-keyboard">Use Tab para avançar, Shift + Tab para voltar, Enter ou Espaço para acionar controles e Esc para fechar.</p><button type="button" id="inclusion-reset">Restaurar preferências</button>`;
   document.body.append(acionador, painel);
   const $ = (id) => document.getElementById(id);
   const announce = document.createElement("div");
@@ -336,14 +342,67 @@
   announce.setAttribute("role", "status");
   announce.setAttribute("aria-live", "polite");
   document.body.append(announce);
+  const sintetizador = window.speechSynthesis;
+  let trechoSelecionado = "";
+  const estadoLeitura = $("inclusion-estado-leitura");
+  const botaoParar = $("inclusion-parar-leitura");
+  let leituraAtual;
+  function pararLeitura() {
+    if (!leituraAtual) return;
+    leituraAtual = null;
+    sintetizador.cancel();
+    botaoParar.disabled = true;
+    estadoLeitura.textContent = "Leitura interrompida.";
+  }
+  if (sintetizador && window.SpeechSynthesisUtterance) {
+    $("inclusion-leitura").hidden = false;
+    $("inclusion-ler").onclick = () => {
+      if (!trechoSelecionado) {
+        estadoLeitura.textContent = "Selecione um trecho na página antes de abrir a janela.";
+        return;
+      }
+      if (trechoSelecionado.length > 500) {
+        estadoLeitura.textContent = "Selecione um trecho de até 500 caracteres.";
+        return;
+      }
+      const vozes = sintetizador.getVoices().filter(voz => voz.localService);
+      const voz = vozes.find(voz => /^pt[-_]BR$/i.test(voz.lang))
+        || vozes.find(voz => /^pt(?:[-_]|$)/i.test(voz.lang));
+      if (!voz) {
+        estadoLeitura.textContent = "Nenhuma voz em português está disponível no dispositivo.";
+        return;
+      }
+      pararLeitura();
+      const leitura = new SpeechSynthesisUtterance(trechoSelecionado);
+      leituraAtual = leitura;
+      leitura.voice = voz;
+      leitura.lang = voz.lang;
+      botaoParar.disabled = false;
+      estadoLeitura.textContent = "Lendo trecho selecionado.";
+      function terminar(mensagem) {
+        if (leituraAtual !== leitura) return;
+        leituraAtual = null;
+        botaoParar.disabled = true;
+        estadoLeitura.textContent = mensagem;
+      }
+      leitura.onend = () => terminar("Leitura concluída.");
+      leitura.onerror = () => terminar("Não foi possível ler o trecho selecionado.");
+      sintetizador.speak(leitura);
+    };
+    botaoParar.onclick = pararLeitura;
+  }
   let returnFocus = null;
   acionador.addEventListener("click", () => {
     returnFocus = document.activeElement;
+    trechoSelecionado = window.getSelection()?.toString().trim() || "";
+    estadoLeitura.textContent = "";
     painel.showModal();
     $("inclusion-close").focus();
   });
   $("inclusion-close").onclick = () => painel.close();
   painel.addEventListener("close", () => {
+    pararLeitura();
+    trechoSelecionado = "";
     if (returnFocus?.isConnected) returnFocus.focus();
   });
   painel.addEventListener("click", (evento) => {

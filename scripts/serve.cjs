@@ -1,21 +1,55 @@
-const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const root=path.resolve(__dirname,'../frontend');
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg','.webp':'image/webp'};
-http.createServer((req,res)=>{
-  let file;
+const http = require('node:http');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const cabecalhos = require('./cabecalhos-site.cjs');
+
+const raiz = path.resolve(__dirname, '../frontend');
+const tipos = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.txt': 'text/plain; charset=utf-8',
+  '.json': 'application/json', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp'
+};
+
+http.createServer(async (req, res) => {
+  function responder(status, corpo, extras = {}) {
+    res.writeHead(status, { ...cabecalhos, 'Cache-Control': 'no-store', ...extras });
+    res.end(req.method === 'HEAD' ? undefined : corpo);
+  }
+
+  if (!['GET', 'HEAD'].includes(req.method)) {
+    return responder(405, 'Método não permitido', { Allow: 'GET, HEAD' });
+  }
+
+  let url, caminho;
   try {
-    const url=new URL(req.url,'http://localhost');
-    const pathname=decodeURIComponent(url.pathname);
-    // Compatibilidade com links criados quando o servidor abria a pasta pai.
-    const legacy=pathname.match(/^\/(?:Nova pasta\/)?frontend(?:\/(.*))?$/);
-    if(legacy){
-      const target='/'+(legacy[1]||'index.html').replace(/^[\/\\]+/,'');
-      res.writeHead(302,{'Location':encodeURI(target)+url.search,'Cache-Control':'no-store'});
-      return res.end();
+    url = new URL(req.url, 'http://localhost');
+    caminho = decodeURIComponent(url.pathname);
+  } catch {
+    return responder(400, 'Endereço inválido');
+  }
+  if (caminho.includes('\\') || caminho.includes('\0') ||
+      caminho.split('/').some(parte => parte.startsWith('.') || parte.endsWith('.local'))) {
+    return responder(403, 'Endereço não permitido');
+  }
+
+  const legado = caminho.match(/^\/(?:Nova pasta\/)?frontend(?:\/(.*))?$/);
+  if (legado) {
+    const destino = '/' + (legado[1] || 'index.html').replace(/^\/+/, '');
+    return responder(302, undefined, { Location: encodeURI(destino) + url.search });
+  }
+
+  try {
+    const arquivo = await fs.realpath(path.resolve(raiz, '.' + (caminho === '/' ? '/index.html' : caminho)));
+    const relativo = path.relative(raiz, arquivo);
+    if (path.isAbsolute(relativo) || relativo.split(path.sep).some(parte => parte.startsWith('.') || parte.endsWith('.local'))) {
+      return responder(403, 'Endereço não permitido');
     }
-    file=path.resolve(root,'.'+pathname);
-  }catch{res.writeHead(400);return res.end();}
-  if(file!==root&&!file.startsWith(root+path.sep)){res.writeHead(403);return res.end();}
-  if(file===root)file=path.join(root,'index.html');
-  fs.readFile(file,(error,data)=>{res.writeHead(error?404:200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(error?'Arquivo não encontrado':data);});
-}).listen(5500,'127.0.0.1',()=>console.log('Alerta Queimada: http://127.0.0.1:5500'));
+    const conteudo = await fs.readFile(arquivo);
+    return responder(200, conteudo, {
+      'Content-Type': tipos[path.extname(arquivo)] || 'application/octet-stream'
+    });
+  } catch {
+    return responder(404, 'Arquivo não encontrado');
+  }
+}).listen(5500, '127.0.0.1', () => console.log('Alerta Queimada em http://127.0.0.1:5500'));

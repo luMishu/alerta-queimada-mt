@@ -37,10 +37,19 @@ nativos do navegador. **Esc** fecha as janelas de diálogo.
 
 No botão **Acessibilidade**, há alto contraste, ampliação de texto até 200%,
 espaçamento, destaque de links, botões e campos maiores e redução de animações.
+Também é possível ouvir um trecho de texto selecionado usando uma voz em
+português instalada no dispositivo, quando o navegador oferece esse recurso.
 O VLibras traduz textos para Libras e depende da conexão com o serviço oficial.
 O formulário pode ser preenchido por texto, e os avisos de erro e confirmação
 também aparecem por escrito. Os painéis têm listas de ocorrências para consulta
 sem o mapa.
+
+## Estrutura do projeto
+
+- `frontend/` reúne as páginas, estilos, scripts e recursos públicos.
+- `supabase/` contém o banco, as migrations e as funções de servidor.
+- `backend/` guarda o guia de configuração e publicação do Supabase.
+- `scripts/` tem as ferramentas de execução, testes e empacotamento.
 
 ## Executar e testar
 

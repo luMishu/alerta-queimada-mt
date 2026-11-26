@@ -1,4 +1,5 @@
 const fs=require('fs'),path=require('path');
+const cabecalhos=require('./cabecalhos-site.cjs');
 const root=path.resolve(__dirname,'..');
 const source=path.join(root,'frontend');
 // Uma pasta nova por execução evita preservar arquivos antigos no pacote.
@@ -16,5 +17,6 @@ function copy(dir,rel=''){
 }
 copy(source);
 if(!fs.existsSync(path.join(target,'index.html')))throw Error('index.html ausente');
-fs.writeFileSync(path.join(target,'_headers'),'/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n');
+const regras=Object.entries(cabecalhos).map(([nome,valor])=>`  ${nome}: ${valor}`);
+fs.writeFileSync(path.join(target,'_headers'),['/*',...regras,''].join('\n'));
 console.log(JSON.stringify({directory:target,files:count,entry:'index.html',note:'Publicar somente o conteúdo desta pasta. _headers depende de suporte da hospedagem.'},null,2));
