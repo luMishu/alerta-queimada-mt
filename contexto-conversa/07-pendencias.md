@@ -13,12 +13,12 @@ Como fazer: `node scripts/prepare-site.cjs` e enviar a pasta `dist/alerta-queima
 (ver [05-como-publicar-e-testar.md](05-como-publicar-e-testar.md)). **Não use** a pasta
 SITE-FIREFORCE-PUBLICAR nem os pacotes `dist/fire-force-*`: são do site antigo.
 
-## 2. Telefone repetido antes da migration de telefone único
+## 2. Telefone único — feito em 26/11
 
-A migration `20261126000100_telefone_unico_no_perfil.sql` (do amigo) **não foi aplicada** em
-produção e vai falhar: o mesmo número está em 2 perfis — um **operador** (`lui…@gmail.com`,
-criado em 24/10, 7 denúncias) e um **cidadão** (`pro…@gmail.com`, criado em 29/10, sem
-denúncias). Decidir de qual perfil tirar o número; depois aplicar a migration.
+O mesmo número estava em 2 perfis. Por decisão do usuário, o número foi tirado do perfil do
+**operador** (`lui…@gmail.com`) e mantido no do cidadão. Depois a migration de telefone único foi
+aplicada em produção (versão `20261126232718`; o arquivo local foi renomeado para bater com ela).
+Se o operador quiser um telefone no perfil, precisa ser outro número.
 
 ## 3. GitHub
 

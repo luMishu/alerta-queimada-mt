@@ -40,8 +40,9 @@ reutilização. A consulta por protocolo público está desativada.
 
 1. Autentique a CLI e vincule o projeto autorizado. Confira as migrations
    com `npx supabase migration list --linked` e `npx supabase db push --dry-run`
-   antes de aplicar com `npx supabase db push`. A migration de telefone pode
-   exigir revisão de números duplicados antigos.
+   antes de aplicar com `npx supabase db push`. A migration de telefone único
+   (`20261126232718`) já foi aplicada em produção em 26/11/2026, depois de
+   tirar um número repetido de um perfil.
 2. Configure `REPORT_ALLOWED_ORIGINS` com as origens HTTPS exatas do site e
    `REPORT_PUBLIC_URL` com a origem que deve aparecer nos avisos.
    Publique `denuncias` com

@@ -176,4 +176,6 @@ não publicado** no Cloudflare.
 - Função `denuncias` **v15** publicada com o código do repositório (inclui as proteções do
   commit `3048bef`, que não estavam na v14). Conferido: aceita o domínio, recusa outras origens,
   recusa campos repetidos e continua sem consulta pública.
-- Telefone único: há um número repetido em 2 perfis; a migration espera a decisão do usuário.
+- Telefone único: o mesmo número estava em 2 perfis. Por decisão do usuário, ele foi tirado do
+  perfil do operador (`lui…`) e a migration foi aplicada (versão `20261126232718`; o arquivo local,
+  que o amigo tinha chamado de `20261126000100`, foi renomeado para bater com produção).

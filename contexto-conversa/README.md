@@ -27,11 +27,12 @@ mais antigo, de outubro).
 - A versão atual é a **do amigo** (26 commits direto na `main`, 25–26/11): layout novo, PWA,
   municípios do IBGE e **sem consulta pública por protocolo** (pedido do professor). Para
   acompanhar, a pessoa entra na conta; a denúncia anônima pode ser vinculada depois.
-- **Supabase já está na versão nova:** 8 migrations dele aplicadas e função `denuncias` **v15**
+- **Supabase já está na versão nova:** as 9 migrations dele aplicadas e função `denuncias` **v15**
   (26/11). `telegram-webhook` v9 continua no ar.
 - **O site no ar ainda é o antigo** — publicar o pacote novo é a prioridade 1 de
   [07-pendencias.md](07-pendencias.md).
-- A migration de telefone único espera decidir um número repetido em 2 perfis.
+- Todas as migrations do repositório estão aplicadas, inclusive a de telefone único (o número
+  repetido foi tirado do perfil do operador `lui…`).
 - Esta pasta, o `CONTINUIDADE-FIRE-FORCE.md`, os documentos de `backend/` e as regras do README
   (que o amigo tinha apagado) voltaram pela branch `fix/restaura-docs-e-producao`.
 
