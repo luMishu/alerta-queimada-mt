@@ -225,6 +225,21 @@ const MT_CENTER = { lat: -12.64, lng: -55.42 };
 const MT_ZOOM   = 6;
 let map, geocoder, autocomplete, marker;
 
+/* Mesma área aceita pelo servidor (supabase/functions/denuncias/validation.mjs):
+   um ponto fora dela é recusado no envio, então avisamos antes. */
+const MT_LIMITES = { sul: -18.1, norte: -7.3, oeste: -61.7, leste: -50.2 };
+const dentroDeMT = (lat, lng) => lat >= MT_LIMITES.sul && lat <= MT_LIMITES.norte
+  && lng >= MT_LIMITES.oeste && lng <= MT_LIMITES.leste;
+const mapError = document.getElementById("mapError");
+function conferirPontoMT(lat, lng){
+  const fora = lat != null && !dentroDeMT(lat, lng);
+  mapError.textContent = fora
+    ? "Esse ponto fica fora de Mato Grosso. Marque no mapa o local do fogo, dentro de MT, ou toque em Remover marcação."
+    : "";
+  mapError.classList.toggle("show", fora);
+  return !fora;
+}
+
 /* Restaura o rascunho (se houver) imediatamente, sem depender do Google
    Maps ter carregado — assim os campos de texto/seleção voltam mesmo que
    o mapa demore, falhe ou nunca chame o callback. Só a coordenada do
@@ -315,9 +330,16 @@ function initApp(){
       const place = autocomplete.getPlace();
       if(!place.geometry || !place.geometry.location) return;
       geocodeRequest++;
-      const incomplete = fillAddressFromPlace(place, { overwrite: true });
       const lat = place.geometry.location.lat();
       const lng = place.geometry.location.lng();
+      if(!dentroDeMT(lat, lng)){
+        // Não troca o município digitado pelo de outro estado.
+        map.setZoom(15); map.panTo({ lat, lng });
+        setMarker(lat, lng, { fillInput: false });
+        showToast("Esse local fica fora de Mato Grosso. Escolha um local dentro de MT.");
+        return;
+      }
+      const incomplete = fillAddressFromPlace(place, { overwrite: true });
       map.setZoom(15);
       map.panTo({ lat, lng });
       setMarker(lat, lng, { fillInput: false });
@@ -417,11 +439,13 @@ function updateCoords(lat, lng){
   latReadout.textContent = lat.toFixed(6);
   lngReadout.textContent = lng.toFixed(6);
   lucide.createIcons();
+  conferirPontoMT(lat, lng);
 }
 function clearMarker(){
   geocodeRequest++;
   pendingCoords = null;
   pendingAddressFill = false;
+  conferirPontoMT(null, null);
   if(marker){ marker.setMap(null); marker = null; }
   coordReadout.innerHTML = `<i data-lucide="crosshair"></i><span>Nenhum ponto selecionado no mapa</span>`;
   latReadout.textContent = "—";
@@ -430,6 +454,12 @@ function clearMarker(){
 }
 let geocodeRequest = 0;
 function reverseGeocode(lat, lng, { overwrite = false } = {}){
+  if(!dentroDeMT(lat, lng)){
+    // Fora de MT o Google devolveria um município de outro estado.
+    geocodeRequest++;
+    showToast("Esse ponto fica fora de Mato Grosso. O endereço não foi preenchido.");
+    return;
+  }
   if(!geocoder){ showToast("GPS obtido. Preencha o endereço manualmente enquanto o mapa carrega."); return; }
   const request = ++geocodeRequest;
   geocoder.geocode({ location: { lat, lng } }, (results, status) => {
@@ -468,6 +498,10 @@ gpsBtn.addEventListener("click", async () => {
     const position = await window.AQLocation.request();
     if(!position) return;
     const lat = position.latitude, lng = position.longitude;
+    if(!dentroDeMT(lat, lng)){
+      showToast("Sua localização atual fica fora de Mato Grosso. Busque ou marque no mapa o local do fogo.");
+      return;
+    }
     if(map){
       map.setZoom(15); map.panTo({ lat, lng });
       setMarker(lat, lng, { reverse: true, overwrite: true });
@@ -573,31 +607,107 @@ function getReportCoords(){
     || Math.abs(coords.latitude) > 90 || Math.abs(coords.longitude) > 180) return null;
   return coords;
 }
+/* Limites do servidor (validation.mjs): acima deles o campo seria apagado sem aviso. */
+const LIMITES_TEXTO = [
+  { input: streetName, campo: "streetNameField", label: "Nome da via", max: 150 },
+  { input: streetNumber, campo: "streetNumberField", label: "Número ou km", max: 150 },
+  { input: neighborhood, campo: "neighborhoodField", label: "Bairro", max: 150 },
+  { input: reference, campo: "referenceField", label: "Ponto de referência", max: 300 },
+  { input: document.getElementById("contact"), campo: "contactField", label: "Contato", max: 150 }
+];
+/* Confere tudo de uma vez (inclusive os termos) e devolve cada pendência com um nome
+   que a pessoa entende, na ordem em que aparece na página. */
 function validateForm(){
-  const errors = [];
-  [descriptionField, ...["streetTypeField","streetNameField","streetNumberField","neighborhoodField","cityField","accessField"].map(id => document.getElementById(id))].forEach(clearError);
-  if (!audio?.has() && (descriptionInput.value.trim().length < 20 || descriptionInput.value.length > MAX_DESC)) {
-    markError(descriptionField); errors.push(descriptionField);
-  }
-  if(!AQ.municipio(city.value, reportUf.value)){const field=document.getElementById('cityField');markError(field);errors.push(field);}
-  if(!getReportCoords()){
-    if(!streetName.value.trim() && !reference.value.trim()){
-      const field = document.getElementById("streetNameField"); markError(field); errors.push(field);
+  const issues = [];
+  const add = (el, label, hint) => { if(el && !issues.some(i => i.el === el)) issues.push({ el, label, hint }); };
+  [descriptionField, ...["streetTypeField","streetNameField","streetNumberField","neighborhoodField","referenceField","contactField","cityField","accessField"].map(id => document.getElementById(id))]
+    .forEach(field => field && clearError(field));
+  if (!audio?.has()) {
+    const len = descriptionInput.value.trim().length;
+    if (len < 20 || descriptionInput.value.length > MAX_DESC) {
+      markError(descriptionField);
+      add(descriptionField, "Relato", len > MAX_DESC ? "use no máximo 300 caracteres"
+        : len ? "faltam " + (20 - len) + " caracteres (mínimo de 20) ou grave um áudio"
+        : "escreva pelo menos 20 caracteres ou grave um áudio");
     }
   }
+  const coords = getReportCoords();
+  if (coords && !conferirPontoMT(coords.latitude, coords.longitude)) {
+    add(document.getElementById("mapDetails"), "Ponto no mapa", "fica fora de Mato Grosso");
+  }
+  if(!AQ.municipio(city.value, reportUf.value)){
+    const field=document.getElementById('cityField'); markError(field);
+    add(field, "Município", "escolha um município de Mato Grosso na lista");
+  }
+  if(!coords && !streetName.value.trim() && !reference.value.trim()){
+    const field = document.getElementById("streetNameField"); markError(field);
+    add(field, "Endereço ou ponto de referência", "informe a via, uma referência ou marque no mapa");
+  }
+  LIMITES_TEXTO.forEach(({ input, campo, label, max }) => {
+    if (input && input.value.length > max) {
+      const field = document.getElementById(campo);
+      if (field) markError(field);
+      add(field || input, label, "use no máximo " + max + " caracteres");
+    }
+  });
   [
-    { grupo:"typeChips", erro:"typeError", selector:".chip.active" },
-    { grupo:"riskGroup", erro:"riskError", selector:".radio-pill.active" },
-    { grupo:"severityChips", erro:"severityError", selector:".chip.active" }
-  ].forEach(({grupo, erro, selector}) => {
+    { grupo:"typeChips", erro:"typeError", selector:".chip.active", label:"Tipo de ocorrência", hint:"escolha Queimada, Fumaça densa ou Fogo controlado" },
+    { grupo:"riskGroup", erro:"riskError", selector:".radio-pill.active", label:"Risco à vida", hint:"responda Sim, Não ou Não sei" },
+    { grupo:"severityChips", erro:"severityError", selector:".chip.active", label:"Tamanho estimado do fogo", hint:"escolha o tamanho aproximado" }
+  ].forEach(({grupo, erro, selector, label, hint}) => {
     const group = document.getElementById(grupo), msg = document.getElementById(erro);
     const missing = !group.querySelector(selector);
     group.classList.toggle("error", missing); msg.classList.toggle("show", missing);
-    if(missing) errors.push(group);
+    if(missing) add(group, label, hint);
   });
-  if(!validarArquivos().ok) errors.push(document.getElementById("mediaError"));
-  return { ok: errors.length === 0, errors };
+  const arquivos = validarArquivos();
+  if(!arquivos.ok) add(document.getElementById("mediaError"), "Fotos e vídeos", arquivos.problemas[0]);
+  const semTermos = !lgpdConsent.checked;
+  lgpdError.style.display = semTermos ? "block" : "none";
+  if(semTermos) add(document.getElementById("termsRow") || lgpdConsent, "Termos de privacidade", "marque a confirmação");
+  issues.sort((a, b) => a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
+  return { ok: issues.length === 0, issues };
 }
+
+/* Lista de pendências logo acima do botão Enviar. Aparece depois da primeira tentativa,
+   acompanha as correções e some quando tudo estiver certo. */
+let mostrarPendencias = false;
+const issuesBox = document.createElement("div");
+issuesBox.className = "form-issues"; issuesBox.id = "formIssues"; issuesBox.hidden = true;
+issuesBox.setAttribute("role", "alert");
+reportForm.querySelector(".form-actions").before(issuesBox);
+function irPara(el){
+  let parent = el.parentElement;
+  while(parent){ if(parent.tagName === "DETAILS") parent.open = true; parent = parent.parentElement; }
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  const alvo = el.matches("input,select,textarea,button") ? el : el.querySelector("input:not([type=hidden]),select,textarea,button");
+  alvo?.focus({ preventScroll: true });
+}
+function renderPendencias(issues){
+  if(!issues.length){ issuesBox.hidden = true; issuesBox.replaceChildren(); return; }
+  issuesBox.hidden = false;
+  const titulo = document.createElement("p"); titulo.className = "form-issues-title";
+  titulo.textContent = issues.length === 1 ? "Falta 1 item para enviar:" : "Faltam " + issues.length + " itens para enviar:";
+  const lista = document.createElement("ul");
+  issues.forEach(issue => {
+    const li = document.createElement("li"), botao = document.createElement("button"), nome = document.createElement("strong");
+    botao.type = "button"; nome.textContent = issue.label;
+    botao.append(nome, document.createTextNode(issue.hint ? " — " + issue.hint : ""));
+    botao.addEventListener("click", () => irPara(issue.el));
+    li.append(botao); lista.append(li);
+  });
+  issuesBox.replaceChildren(titulo, lista);
+}
+let revalidarTimer = null;
+function revalidar(){
+  if(!mostrarPendencias) return;
+  clearTimeout(revalidarTimer);
+  revalidarTimer = setTimeout(() => renderPendencias(validateForm().issues), 150);
+}
+["input", "change", "click"].forEach(ev => reportForm.addEventListener(ev, event => {
+  if(event.target?.closest?.("#formIssues, #cancelBtn")) return;
+  revalidar();
+}));
 
 /* ===== PERSISTÊNCIA DO FORMULÁRIO (rascunho) ===== */
 
@@ -734,6 +844,8 @@ function restaurarRascunho(){
         } catch (e) { /* ignora */ }
       } else {
         pendingCoords = draft.coordenadas;
+        // Mostra o ponto já recuperado mesmo antes de o mapa carregar.
+        updateCoords(draft.coordenadas.latitude, draft.coordenadas.longitude);
       }
     }
 
@@ -758,25 +870,15 @@ reportForm.addEventListener("submit", async (e) => {
   if(submitting)return;
   if(audio?.isRecording()){showToast("Finalize a gravação antes de enviar.");return;}
 
-  if(!lgpdConsent.checked){
-    lgpdError.style.display = "block";
-    lgpdError.scrollIntoView({ behavior: "smooth", block: "center" });
-    showToast("Aceite os termos de privacidade.");
-    return;
-  }
-
-  const { ok, errors } = validateForm();
+  const { ok, issues } = validateForm();
+  mostrarPendencias = true;
+  renderPendencias(issues);
   if(!ok){
-    showToast(errors.includes(descriptionField)
-      ? "Escreva um relato de 20 a 300 caracteres ou grave um áudio."
-      : "Preencha os campos obrigatórios.");
-    if(errors[0]){
-      const target = errors[0];
-      let parent = target.parentElement;
-      while(parent){ if(parent.tagName === "DETAILS") parent.open = true; parent = parent.parentElement; }
-      target.scrollIntoView({ behavior: "smooth", block: "center" });
-      target.querySelector("input,select,textarea,button")?.focus();
-    }
+    // Diz o que falta e leva ao primeiro item; a lista completa fica acima do botão.
+    showToast(issues.length === 1
+      ? "Falta: " + issues[0].label + " (" + issues[0].hint + ")."
+      : "Faltam " + issues.length + " itens. Veja a lista acima do botão Enviar.");
+    irPara(issues[0].el);
     return;
   }
 
@@ -835,13 +937,15 @@ reportForm.addEventListener("submit", async (e) => {
   submitting=true;
   const submitBtn=reportForm.querySelector('button[type="submit"]'),original=submitBtn.innerHTML;
   submitBtn.disabled=true;submitBtn.textContent='Enviando denúncia e anexos...';cancelBtn.disabled=true;
+  let protocolo = null;
   try {
     if (!novaDenuncia.vincular && !proof) {
       const claim = await AQ.reportClaim.prepare();
       proof = claim.secret;
       submissionKey = claim.submissionKey;
     }
-    await AQ.reports.submit(novaDenuncia,files,submissionKey,novaDenuncia.vincular ? null : proof,recording);
+    const resultado = await AQ.reports.submit(novaDenuncia,files,submissionKey,novaDenuncia.vincular ? null : proof,recording);
+    protocolo = resultado?.protocolo || null;
   }
   catch(error){showToast(error.message);return;}
   finally {submitting=false;submitBtn.disabled=false;submitBtn.innerHTML=original;cancelBtn.disabled=false;lucide.createIcons();}
@@ -852,7 +956,7 @@ reportForm.addEventListener("submit", async (e) => {
   audio?.clear();
   void audio?.deleteDraft();
   if (novaDenuncia.vincular && novaDenuncia.canal === "telegram") {
-    AQ.abrirTelegram();
+    AQ.abrirTelegram(protocolo);
     return;
   }
   if (novaDenuncia.vincular) {
@@ -861,6 +965,7 @@ reportForm.addEventListener("submit", async (e) => {
     dialogo.setAttribute("aria-labelledby", "denunciaEnviadaTitulo");
     dialogo.innerHTML = `<div class="link-recovery-content">
       <h2 id="denunciaEnviadaTitulo">Denúncia enviada com sucesso</h2>
+      <div data-protocolo></div>
       <p>Acompanhe o andamento em Minhas denúncias e receba avisos por e-mail se essa preferência estiver ativada na sua conta.</p>
       <div class="link-recovery-actions">
         <a class="btn btn-primary" href="minhas-denuncias.html" autofocus>Minhas denúncias</a>
@@ -868,12 +973,13 @@ reportForm.addEventListener("submit", async (e) => {
       </div>
     </div>`;
     dialogo.addEventListener("close", () => location.assign("minhas-denuncias.html"), { once: true });
+    AQ.mostrarProtocolo?.(dialogo.querySelector("[data-protocolo]"), protocolo);
     document.body.append(dialogo);
     dialogo.showModal();
     return;
   }
   try {
-    AQ.reportClaim.offer(proof, currentUser);
+    AQ.reportClaim.offer(proof, currentUser, protocolo);
   } catch {
     showToast("Denúncia registrada. O navegador não pôde guardar o comprovante de acompanhamento.");
   }
@@ -893,8 +999,16 @@ cancelBtn.addEventListener("click", () => {
     chip.classList.remove("active");
     chip.setAttribute("aria-pressed", "false");
   });
-  document.getElementById("severityChips").classList.remove("error");
-  document.getElementById("severityError").classList.remove("show");
+  // Limpa todos os avisos de erro, não só os de campo: tipo, risco e tamanho do fogo
+  // ficavam vermelhos no formulário vazio.
+  [["typeChips","typeError"],["riskGroup","riskError"],["severityChips","severityError"]].forEach(([grupo, erro]) => {
+    document.getElementById(grupo).classList.remove("error");
+    document.getElementById(erro).classList.remove("show");
+  });
+  document.getElementById("mediaError").classList.remove("show");
+  conferirPontoMT(null, null);
+  mostrarPendencias = false;
+  renderPendencias([]);
   document.querySelectorAll("#situationGroup .radio-pill").forEach(p => p.classList.toggle("active", p.dataset.value === "nao-sei"));
   document.querySelectorAll("#teamGroup .radio-pill").forEach((p, i) => p.classList.toggle("active", i === 2));
   document.querySelectorAll("#riskGroup .radio-pill").forEach(p => p.classList.remove("active"));

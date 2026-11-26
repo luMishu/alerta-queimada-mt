@@ -549,6 +549,22 @@
     }, 15000);
   }
   let widgetStarted = false;
+  /* No celular, o botão do VLibras fica no meio da lateral direita e cobre textos
+     (por exemplo, o "193" do aviso de emergência). Ele é desenhado dentro do shadow
+     DOM aberto do plugin, então a regra precisa ser colocada lá: em telas estreitas,
+     o botão vai para o canto inferior direito (o de acessibilidade fica no esquerdo). */
+  function ajustarBotaoLibras(tentativas = 0) {
+    const raiz = document.getElementById("vlibras-access-wrapper")?.shadowRoot;
+    if (!raiz) {
+      if (tentativas < 40) setTimeout(() => ajustarBotaoLibras(tentativas + 1), 250);
+      return;
+    }
+    if (raiz.getElementById("aq-libras-celular")) return;
+    const estilo = document.createElement("style");
+    estilo.id = "aq-libras-celular";
+    estilo.textContent = "@media (max-width: 640px) { #vlibras-access { top: auto !important; bottom: 10px !important; } }";
+    raiz.append(estilo);
+  }
   function librasError() {
     $("inclusion-libras-status").textContent =
       "O VLibras não carregou. Confira a conexão com a internet e tente novamente.";
@@ -560,6 +576,7 @@
       if (!window.VLibras?.Widget) throw Error("VLibras indisponível");
       new window.VLibras.Widget("https://vlibras.gov.br/app");
       widgetStarted = true;
+      ajustarBotaoLibras();
       $("inclusion-libras-status").textContent = "VLibras disponível na lateral direita.";
     } catch {
       librasError();
