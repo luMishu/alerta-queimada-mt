@@ -40,7 +40,7 @@ assert.equal(JSON.stringify(replies).includes(BOT),false);
 // Código inválido/expirado, sem código, com formato estranho e erro do banco não conectam nada.
 linkResult=null;await post(message('/start '+token));assert.match(replies.at(-1).text,/não funcionou/);assert.match(replies.at(-1).text,/Gerar novo código/);
 const before=confirms();await post(message('/start'));assert.match(replies.at(-1).text,/Acompanhar pelo Telegram/);assert.match(replies.at(-1).text,/Como começar/);
-await post(message('/start ' + 'x'.repeat(65)));await post(message('/start a b'));await post(message('oi'));await post(message('K7P2-QX9M-AB'));await post(message('código K7P2QX9M'));assert.equal(confirms(),before);
+await post(message('/start ' + 'x'.repeat(65)));await post(message('/start a b'));await post(message('oi'));await post(message('Obrigado'));await post(message('K7P2-QX9M-AB'));await post(message('código K7P2QX9M'));assert.equal(confirms(),before);
 // Quem já está conectado recebe uma saudação, não o passo a passo; /ajuda sempre explica.
 linkedName='joao';await post(message('oi'));assert.match(replies.at(-1).text,/Oi, Joao! Seu Telegram já está conectado/);
 await post(message('/start'));assert.match(replies.at(-1).text,/já está conectado/);

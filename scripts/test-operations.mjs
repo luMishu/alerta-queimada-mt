@@ -9,7 +9,7 @@ async function setup(page,role='admin',initialListError=null){
   w.lucide={createIcons(){}};w.eval(source('account-utils.js'));
   w.localStorage.setItem('reports',JSON.stringify([{protocolo:'DEMO-FORJADA'}]));w.localStorage.setItem('admin',JSON.stringify({perfil:'admin'}));
   const profile={id:'admin-id',nome:'Admin Teste',email:'admin@example.invalid',perfil:role,ativo:true};
-  let report=raw(),error=null,listError=initialListError,statusCalls=0,userCalls=0,listCalls=0;
+  let report=raw(),error=null,listError=initialListError,statusCalls=0,userCalls=0,listCalls=0,authCalls=0;
   const users=[{id:'admin-id',nome:'Admin Teste',email:profile.email,papel:'administrador',ativo:true,criado_em:'2026-10-26'},{id:'citizen-id',nome:'Cidadão Teste',email:'citizen@example.invalid',papel:'cidadao',ativo:true,criado_em:'2026-10-26'}];
   const client={
     rpc:async(name,args)=>{
@@ -26,13 +26,14 @@ async function setup(page,role='admin',initialListError=null){
     })}),
     storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl:'https://example.invalid/signed-test'}})})}
   };
-  w.FIRE_FORCE_SUPABASE={url:'https://example.invalid',publishableKey:'public'};w.AQ.auth={client,current:profile,refresh:async()=>profile,message:e=>e.message};w.AQ.authReady=Promise.resolve(profile);
+  w.FIRE_FORCE_SUPABASE={url:'https://example.invalid',publishableKey:'public'};w.AQ.auth={client,current:profile,refresh:async()=>{authCalls++;return profile;},message:e=>e.message};w.AQ.authReady=Promise.resolve(profile);
   w.eval(source('reports-client.js'));w.eval(source('operations-client.js'));w.eval(source('relatorio-dados.js'));if(page==='painel-admin'){w.eval(source('dados/municipios.js'));w.eval(source('js/municipios.js'));w.eval(source('js/gestao-servidor.js'));}w.eval(source(page+'.js'));await flush();
-  return{dom,w,profile,get listCalls(){return listCalls;},get statusCalls(){return statusCalls;},get userCalls(){return userCalls;},set error(v){error=v;},set listError(v){listError=v;}};
+  return{dom,w,profile,get authCalls(){return authCalls;},get listCalls(){return listCalls;},get statusCalls(){return statusCalls;},get userCalls(){return userCalls;},set error(v){error=v;},set listError(v){listError=v;}};
 }
 for(const page of ['painel-admin','painel-bombeiro']){
   const test=await setup(page,page==='painel-admin'?'admin':'bombeiro'),{w}=test;
   assert.doesNotMatch(w.document.body.textContent,/DEMO-FORJADA/);assert.ok(test.listCalls>0);
+  assert.equal(test.authCalls,1);
   assert.equal(w.document.getElementById('mapCount').textContent,'0 com localização no mapa · 1 sem coordenadas');
   if(page==='painel-admin'){
     assert.equal(w.document.getElementById('gestaoTotal').textContent,'2');
@@ -65,6 +66,8 @@ for(const page of ['painel-admin','painel-bombeiro']){
   }
   const details=w.document.querySelector(page==='painel-admin'?'[data-action="view-occ"]':'[data-action="open"]');assert.ok(details,page+': '+w.document.getElementById('toast').textContent);details.click();
   assert.equal(w.document.querySelector('.email-message-form'),null);
+  assert.match(w.document.body.textContent,/Situação do fogo/);
+  assert.equal(w.document.body.textContent.includes('contato privado'),page==='painel-admin');
   const form=w.document.querySelector('.status-update-form');assert.ok(form);
   form.querySelector('select').value='analise';form.querySelector('textarea').value='Equipe verificando o local.';
   form.dispatchEvent(new w.Event('submit',{cancelable:true}));form.dispatchEvent(new w.Event('submit',{cancelable:true}));await flush();assert.equal(test.statusCalls,1);

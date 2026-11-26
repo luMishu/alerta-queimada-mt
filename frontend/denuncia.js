@@ -832,7 +832,20 @@ reportForm.addEventListener("submit", async (e) => {
     return;
   }
   if (novaDenuncia.vincular) {
-    location.assign("minhas-denuncias.html");
+    const dialogo = document.createElement("dialog");
+    dialogo.className = "link-recovery-dialog";
+    dialogo.setAttribute("aria-labelledby", "denunciaEnviadaTitulo");
+    dialogo.innerHTML = `<div class="link-recovery-content">
+      <h2 id="denunciaEnviadaTitulo">Denúncia enviada com sucesso</h2>
+      <p>Acompanhe o andamento em Minhas denúncias e receba avisos por e-mail se essa preferência estiver ativada na sua conta.</p>
+      <div class="link-recovery-actions">
+        <a class="btn btn-primary" href="minhas-denuncias.html" autofocus>Minhas denúncias</a>
+        <a class="btn btn-outline" href="denuncia.html">Registrar outra</a>
+      </div>
+    </div>`;
+    dialogo.addEventListener("close", () => location.assign("minhas-denuncias.html"), { once: true });
+    document.body.append(dialogo);
+    dialogo.showModal();
     return;
   }
   try {
@@ -861,9 +874,8 @@ cancelBtn.addEventListener("click", () => {
   document.querySelectorAll("#situationGroup .radio-pill").forEach(p => p.classList.toggle("active", p.dataset.value === "nao-sei"));
   document.querySelectorAll("#teamGroup .radio-pill").forEach((p, i) => p.classList.toggle("active", i === 2));
   document.querySelectorAll("#riskGroup .radio-pill").forEach(p => p.classList.remove("active"));
-  document.querySelectorAll("#linkGroup .radio-pill").forEach((p) => {
-    p.classList.toggle("active", p.dataset.value === (currentUser ? "acompanhar" : "anonima"));
-  });
+  const canalPadrao = currentUser ? "acompanhar" : "anonima";
+  linkGroup.querySelector(`[data-value="${canalPadrao}"]`).click();
   document.querySelectorAll(".check-item").forEach(i => i.classList.remove("checked"));
   document.getElementById("access").value = "";
   riskBlock.classList.remove("has-risk");

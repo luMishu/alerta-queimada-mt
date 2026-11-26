@@ -5,7 +5,7 @@
   const dbRoles={cidadao:'cidadao',bombeiro:'operador',admin:'administrador'};
   const dbStatuses={pendente:'recebida',analise:'em_analise',em_andamento:'encaminhada',concluida:'resolvida',invalida:'rejeitada'};
   const labels={pendente:'Pendente',analise:'Em análise',em_andamento:'Em andamento',concluida:'Concluída',invalida:'Inválida'};
-  let snapshot=[];
+  let snapshot=[], verificacaoEmCurso;
   function failure(error){
     if(error?.code==='42501')return Error('Seu perfil não tem permissão para essa operação. Entre novamente com uma conta autorizada.');
     if(['PT409','40001'].includes(error?.code))return Error('A ocorrência mudou desde que você a abriu. Atualize a lista e revise antes de salvar.');
@@ -13,7 +13,9 @@
     return Error('Não foi possível concluir no servidor. Tente novamente.');
   }
   async function requireRole(adminOnly=false){
-    const p=await AQ.auth.refresh();
+    // A abertura do painel pede ocorrências, contas e auditoria em paralelo.
+    verificacaoEmCurso ??= AQ.auth.refresh().finally(() => { verificacaoEmCurso = null; });
+    const p=await verificacaoEmCurso;
     if(!p||!(adminOnly?['admin']:['admin','bombeiro']).includes(p.perfil))throw Error('Entre com uma conta autorizada para continuar.');
     return p;
   }
@@ -73,6 +75,17 @@
     async updateUser(id,updates){
       await requireRole(true);await rpc('editar_usuario_painel',{p_id:id,p_nome:updates.nome,p_papel:dbRoles[updates.perfil],p_ativo:updates.ativo});
       if(id===AQ.auth.current?.id)await AQ.auth.refresh();
+    },
+    // Campos que o cidadão preenche e a equipe precisa ver no detalhe (o contato só chega ao admin).
+    detailsHtml(record){
+      const opt={ativo:'Fogo ativo',controlado:'Controlado',extinto:'Extinto',sim:'Sim',nao:'Não','nao-sei':'Não sei'};
+      const near={vegetacao:'Vegetação',casa:'Casas',estrada:'Estrada',comercio:'Comércio',escola:'Escola','area-rural':'Área rural'};
+      const item=(label,value,wide)=>`<div class="info-item"${wide?' style="grid-column:1/-1"':''}><div class="label">${label}</div><div class="value">${AQ.esc(value)}</div></div>`;
+      const proximo=(Array.isArray(record.proximoDe)?record.proximoDe:[]).map(v=>near[v]||v).join(', ');
+      return item('Situação do fogo',opt[record.situacao]||'Não informada')+
+        item('Equipe no local',opt[record.equipeNoLocal]||'Não informado')+
+        (proximo?item('Próximo de',proximo,true):'')+
+        (AQ.auth.current?.perfil==='admin' && record.contato?item('Contato informado',record.contato,true):'');
     },
     mountMedia(container,record,notify){
       AQ.reports.mountMedia(container,record.arquivos,notify);

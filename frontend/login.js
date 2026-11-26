@@ -37,7 +37,11 @@
     busy = true;
     document.querySelectorAll(controls).forEach(b => b.disabled = true);
     try { await AQ.authReady; await action(); }
-    catch (error) { toast(AQ.auth.message(error)); }
+    catch (error) {
+      const message = AQ.auth.message(error);
+      toast(message);
+      if (error?.code !== 'form_validation') showServerError(message);
+    }
     finally { busy = false; document.querySelectorAll(controls).forEach(b => b.disabled = false); updateTimer(); }
   }
   $('googleBtn').onclick = () => run(async () => {
@@ -55,26 +59,116 @@
   [['signupCpf', AQ.maskCPF], ['signupBirth', AQ.maskDate], ['signupPhone', AQ.maskPhone], ['signupCep', AQ.maskCEP]].forEach(([id, mask]) => AQ.bindMask($(id), mask));
   $('phoneReq').hidden = true; $('signupPhoneHint').style.display = 'flex';
   $('signupPass').oninput = () => { const r = AQ.passwordStrength($('signupPass').value); $('signupStrength').className = 'strength ' + r.cls; $('signupStrength').querySelector('.lbl').textContent = r.label; };
+  /* Validação com pendências explicadas: cada campo com problema ganha a própria mensagem,
+     a lista acima dos botões mostra tudo o que falta (com link até o campo) e os avisos
+     somem conforme a pessoa corrige. */
+  const LABELS = { loginEmail: 'E-mail', loginPass: 'Senha', signupName: 'Nome completo', signupCpf: 'CPF', signupBirth: 'Data de nascimento',
+    signupPhone: 'Celular', signupCep: 'CEP', signupCity: 'Cidade', signupUf: 'Estado', signupEmail: 'E-mail', signupPass: 'Senha',
+    signupPass2: 'Confirmar senha', signupTerms: 'Termos', signupCode: 'Código' };
+  const STEP_IDS = { login: ['loginEmail', 'loginPass'], 1: ['signupName', 'signupCpf', 'signupBirth', 'signupPhone', 'signupCep', 'signupCity', 'signupUf'],
+    2: ['signupEmail', 'signupPass', 'signupPass2', 'signupTerms'], 3: ['signupCode'] };
+  function problemsFor(scope) {
+    const p = {}, v = value;
+    if (scope === 'login') {
+      if (!v('loginEmail')) p.loginEmail = 'Informe seu e-mail.'; else if (!AQ.isValidEmail(v('loginEmail'))) p.loginEmail = 'E-mail inválido. Confira o @ e o domínio (ex.: nome@gmail.com).';
+      if (!$('loginPass').value) p.loginPass = 'Informe sua senha.';
+    } else if (scope === 1) {
+      if (!v('signupName')) p.signupName = 'Informe seu nome completo.'; else if (v('signupName').split(/\s+/).length < 2) p.signupName = 'Informe nome e sobrenome.';
+      if (!v('signupCpf')) p.signupCpf = 'Informe seu CPF.'; else if (!AQ.isValidCPF(v('signupCpf'))) p.signupCpf = 'CPF inválido. Confira os 11 números.';
+      const birth = AQ.parseBirthDate(v('signupBirth'));
+      if (!v('signupBirth')) p.signupBirth = 'Informe sua data de nascimento (dd/mm/aaaa).';
+      else if (!birth.ok) p.signupBirth = 'Data inválida. Use o formato dd/mm/aaaa.';
+      else if (birth.idade < AQ.MIN_AGE) p.signupBirth = 'É preciso ter ' + AQ.MIN_AGE + ' anos ou mais para criar conta. Você ainda pode denunciar sem conta.';
+      if (v('signupPhone') && !AQ.isValidPhone(v('signupPhone'))) p.signupPhone = 'Celular inválido. Use DDD + número, ou deixe em branco.';
+      if (v('signupCep') && !AQ.isValidCEP(v('signupCep'))) p.signupCep = 'O CEP tem 8 números. Corrija ou deixe em branco.';
+      if (!AQ.UFS.includes(v('signupUf'))) p.signupUf = 'Escolha o estado.';
+      else if (!AQ.municipio(v('signupCity'), v('signupUf'))) p.signupCity = 'Selecione um município válido para o estado escolhido.';
+    } else if (scope === 2) {
+      if (!v('signupEmail')) p.signupEmail = 'Informe seu e-mail.'; else if (!AQ.isValidEmail(v('signupEmail'))) p.signupEmail = 'E-mail inválido. Confira o @ e o domínio (ex.: nome@gmail.com).';
+      const pass = $('signupPass').value;
+      if (pass.length < 8) p.signupPass = pass ? 'A senha precisa ter pelo menos 8 caracteres (faltam ' + (8 - pass.length) + ').' : 'Crie uma senha com pelo menos 8 caracteres.';
+      if (!$('signupPass2').value) p.signupPass2 = 'Repita a senha para confirmar.'; else if ($('signupPass2').value !== pass) p.signupPass2 = 'As senhas não conferem.';
+      if (!$('signupTerms').checked) p.signupTerms = 'Aceite a Política de Privacidade e os Termos para continuar.';
+    } else if (scope === 3) {
+      if (!/^\d{6}$/.test(v('signupCode'))) p.signupCode = 'Digite os 6 dígitos recebidos por e-mail.';
+    }
+    return p;
+  }
+  function paneOf(scope) { return scope === 'login' ? $('loginForm') : document.querySelector(`#signupForm .step-pane[data-step="${scope}"]`); }
+  function boxOf(scope) {
+    const pane = paneOf(scope);
+    let box = pane.querySelector(':scope > .form-issues');
+    if (!box) {
+      box = document.createElement('div'); box.className = 'form-issues'; box.hidden = true; box.setAttribute('role', 'alert');
+      const anchor = scope === 'login' ? pane.querySelector('button[type=submit]') : pane.querySelector('.step-actions');
+      anchor.before(box);
+    }
+    return box;
+  }
+  function paintField(id, message) {
+    if (id === 'signupTerms') { const e = $('signupTermsError'); e.textContent = message || ''; e.style.display = message ? 'block' : 'none'; $(id).setAttribute('aria-invalid', String(!!message)); return; }
+    const field = $(id + 'Field') || $(id).closest('.field');
+    if (!field) return;
+    const msg = field.querySelector('.field-error-msg');
+    if (msg && message) {
+      msg.id ||= id + 'ValidationError';
+      msg.textContent = message;
+      const describedBy = new Set(($(id).getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+      if (msg.id) describedBy.add(msg.id);
+      if (describedBy.size) $(id).setAttribute('aria-describedby', [...describedBy].join(' '));
+    }
+    field.classList.toggle('error', !!message);
+    $(id).setAttribute('aria-invalid', String(!!message));
+  }
+  function focusField(id) {
+    const el = $(id), target = id === 'signupTerms' ? el.closest('label') : el;
+    try { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+    el.focus({ preventScroll: true });
+  }
+  function renderIssues(scope, problems) {
+    const box = boxOf(scope), ids = Object.keys(problems);
+    STEP_IDS[scope].forEach(id => paintField(id, problems[id]));
+    box.classList.remove('server');
+    if (ids.length < 2) { box.hidden = true; box.innerHTML = ''; return; } // um só: a mensagem no campo basta
+    box.hidden = false;
+    box.innerHTML = `<p class="form-issues-title">Corrija ${ids.length} campos para continuar:</p><ul></ul>`;
+    ids.forEach(id => {
+      const li = document.createElement('li'), b = document.createElement('button'), strong = document.createElement('strong');
+      b.type = 'button'; strong.textContent = LABELS[id];
+      b.append(strong, document.createTextNode(' — ' + problems[id]));
+      b.onclick = () => focusField(id);
+      li.append(b); box.querySelector('ul').append(li);
+    });
+  }
+  const tried = new Set();
+  function check(scope) {
+    tried.add(scope);
+    const problems = problemsFor(scope), ids = Object.keys(problems);
+    renderIssues(scope, problems);
+    if (!ids.length) return;
+    focusField(ids[0]);
+    throw validationError(ids.length === 1 ? problems[ids[0]] : `Corrija ${ids.length} campos: ${ids.map(id => LABELS[id]).join(', ')}.`);
+  }
+  // Depois da primeira tentativa, os avisos acompanham a digitação.
+  ['input', 'change'].forEach(ev => ['loginForm', 'signupForm'].forEach(form => $(form).addEventListener(ev, () => {
+    const scope = form === 'loginForm' ? 'login' : step;
+    if (tried.has(scope)) renderIssues(scope, problemsFor(scope));
+  })));
+  function showServerError(message) {
+    const scope = $('loginForm').classList.contains('active') ? 'login' : step;
+    if (scope === 'login') return; // o login já tem o próprio aviso no topo
+    const box = boxOf(scope);
+    box.hidden = false; box.classList.add('server');
+    box.innerHTML = '<p class="form-issues-title"></p>';
+    box.querySelector('p').textContent = message;
+  }
   function validateData() {
-    const birth = AQ.parseBirthDate(value('signupBirth'));
-    if (value('signupName').split(/\s+/).length < 2) throw validationError('Informe seu nome e sobrenome.');
-    if (!AQ.isValidCPF(value('signupCpf'))) throw validationError('Informe um CPF válido.');
-    if (!birth.ok || birth.idade < AQ.MIN_AGE) throw validationError('Informe uma data válida. A idade mínima é 16 anos.');
-    if (value('signupPhone') && !AQ.isValidPhone(value('signupPhone'))) throw validationError('Informe um telefone válido ou deixe em branco.');
-    if (value('signupCep') && !AQ.isValidCEP(value('signupCep'))) throw validationError('Informe um CEP válido.');
-    const municipality = AQ.municipio(value('signupCity'), value('signupUf'));
-    if (!municipality) throw validationError('Selecione um município válido para o estado escolhido.');
-    return municipality;
+    check(1);
+    return AQ.municipio(value('signupCity'), value('signupUf'));
   }
   function signupData(municipality) {
     const [day, month, year] = value('signupBirth').split('/');
     return { nome: value('signupName'), cpf: AQ.onlyDigits(value('signupCpf')), nascimento: `${year}-${month}-${day}`, telefone: AQ.onlyDigits(value('signupPhone')), genero: value('signupGender'), endereco: { cep: AQ.onlyDigits(value('signupCep')), cidade: municipality.nome, uf: municipality.uf, municipioIbge: municipality.id }, notifEmail: $('signupNotif').checked, termosAceitosEm: new Date().toISOString() };
-  }
-  function validateAccess() {
-    if (!AQ.isValidEmail(value('signupEmail'))) throw validationError('Informe um e-mail válido.');
-    if ($('signupPass').value.length < 8) throw validationError('A senha precisa ter pelo menos 8 caracteres.');
-    if ($('signupPass').value !== $('signupPass2').value) throw validationError('As senhas não conferem.');
-    if (!$('signupTerms').checked) throw validationError('Aceite os termos para continuar.');
   }
   $('signupNext').onclick = () => { try { validateData(); go(2); } catch(e) { toast(e.message); } };
   $('signupBack').onclick = () => go(1);
@@ -91,8 +185,9 @@
     if (resend) {
       await AQ.auth.resendSignup(email);
     } else {
+      if (Object.keys(problemsFor(1)).length) go(1);
       const municipality = validateData();
-      validateAccess();
+      check(2);
       email = value('signupEmail').toLowerCase();
       const data = signupData(municipality);
       const signature = JSON.stringify({ email, ...data, termosAceitosEm: undefined });
@@ -111,12 +206,13 @@
   $('smsResend').onclick = () => run(() => send(true));
   $('signupCode').oninput = () => $('signupCode').value = $('signupCode').value.replace(/\D/g, '').slice(0, 6);
   $('signupForm').onsubmit = e => { e.preventDefault(); if (step !== 3) return; run(async () => {
-    if (!/^\d{6}$/.test(value('signupCode'))) throw validationError('Digite os 6 dígitos recebidos por e-mail.');
+    check(3);
     const profile = await AQ.auth.verifySignup(pendingEmail, value('signupCode'));
     $('signupPass').value = ''; $('signupPass2').value = ''; location.assign(destination(profile));
   }); };
   $('loginForm').onsubmit = e => { e.preventDefault(); run(async () => {
     $('loginErrorBanner').classList.remove('visible');
+    check('login');
     try { const profile = await AQ.auth.login(value('loginEmail'), $('loginPass').value); location.assign(destination(profile)); }
     catch(error) { $('loginErrorText').textContent = AQ.auth.message(error); $('loginErrorBanner').classList.add('visible'); throw error; }
   }); };

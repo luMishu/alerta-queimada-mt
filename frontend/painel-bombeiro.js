@@ -173,10 +173,12 @@ function openDetails(protocol){
       <div class="info-item"><div class="label">Tipo</div><div class="value">${AQ.esc(TYPE_LABEL[r.tipo]||"—")}</div></div>
       <div class="info-item"><div class="label">Registrada</div><div class="value">${fmtDate(r.criadaEm)}</div></div>
       <div class="info-item" style="grid-column:1/-1"><div class="label">Local</div><div class="value">${r.endereco?AQ.esc(`${r.endereco.tipoVia||""} ${r.endereco.nomeVia||""}, ${r.endereco.numeroOuKm||""} — ${r.endereco.bairro||""}, ${r.endereco.municipio||""}`):"—"}</div></div>
+      ${r.endereco?.pontoReferencia?`<div class="info-item" style="grid-column:1/-1"><div class="label">Ponto de referência</div><div class="value">${AQ.esc(r.endereco.pontoReferencia)}</div></div>`:""}
       ${r.endereco?.coordenadas?`<div class="info-item" style="grid-column:1/-1"><div class="label">Coordenadas</div><div class="value" style="font-family:monospace">${Number(r.endereco.coordenadas.latitude).toFixed(5)}, ${Number(r.endereco.coordenadas.longitude).toFixed(5)}</div></div>`:""}
       <div class="info-item" style="grid-column:1/-1"><div class="label">Descrição</div><div class="value" style="font-weight:500;line-height:1.55">${AQ.esc(r.descricao)||"—"}</div></div>
       <div class="info-item"><div class="label">Risco à vida</div><div class="value">${r.riscoAVida===true?"Sim":r.riscoAVida===false?"Não":"Não sei"}</div></div>
       <div class="info-item"><div class="label">Acesso</div><div class="value">${AQ.esc(r.acesso)||"—"}</div></div>
+      ${AQ.operations.detailsHtml(r)}
     </div>
 
     <h4 style="font-size:13px;font-weight:800;margin:22px 0 10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Histórico</h4>
