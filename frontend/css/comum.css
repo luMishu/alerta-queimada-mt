@@ -3320,3 +3320,32 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
 html:not([data-pode-denunciar="true"]) [data-requer-denuncia] {
   display: none !important;
 }
+
+
+.acoes-da-conta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+
+.admin-explorer #mainNav .acoes-da-conta > .theme-toggle {
+  margin: 0;
+}
+
+.acoes-da-conta > .botao-sair {
+  border-radius: 50%;
+}
+
+@media (max-width: 1024px) {
+  .admin-explorer #mainNav .acoes-da-conta {
+    align-self: center;
+  }
+}
+
+@media (max-width: 800px) {
+  #mainNav .acoes-da-conta {
+    align-self: center;
+  }
+}

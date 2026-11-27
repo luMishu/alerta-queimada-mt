@@ -848,8 +848,6 @@
         <div class="aq-sep"></div>
         <button class="aq-item" data-act="perfil">${I.user} <span class="aq-item-label">Meu perfil</span></button>
         <button class="aq-item" data-act="seguranca">${I.shield} <span class="aq-item-label">Segurança e senha</span></button>
-        <div class="aq-sep"></div>
-        <button type="button" class="aq-item danger" data-act="sair">${I.logout} <span class="aq-item-label">Sair da conta</span></button>
       </div>`;
 
     const btn = wrap.querySelector("#aqAvatarBtn");
@@ -865,16 +863,6 @@
         const act = item.dataset.act;
         if (act === "perfil") { setMenuOpen(false); openModal("dados"); }
         else if (act === "seguranca") { setMenuOpen(false); openModal("seguranca"); }
-        else if (act === "sair") {
-          setMenuOpen(false);
-          btn.focus();
-          AQ.confirm({
-            titulo: "Sair da conta",
-            mensagem: "Você precisará entrar de novo para acompanhar suas denúncias.",
-            confirmar: "Sair",
-            perigo: true
-          }).then(function (ok) { if (ok) logout(); });
-        }
       });
     });
   }
@@ -896,6 +884,32 @@
       return { node: s, mode: "slot" };
     }
     return null;
+  }
+
+  function montarBotaoSair() {
+    const tema = document.getElementById("themeToggle");
+    if (!tema) return;
+    const acoes = document.createElement("div");
+    acoes.className = "acoes-da-conta";
+    tema.before(acoes);
+    const sair = document.createElement("button");
+    sair.type = "button";
+    sair.className = "theme-toggle botao-sair";
+    sair.setAttribute("aria-label", "Sair da conta");
+    sair.title = "Sair da conta";
+    sair.innerHTML = I.logout;
+    sair.firstElementChild?.setAttribute("aria-hidden", "true");
+    acoes.append(tema, sair);
+    sair.onclick = () => {
+      setMenuOpen(false);
+      sair.focus();
+      AQ.confirm({
+        titulo: "Sair da conta",
+        mensagem: "Você precisará entrar de novo para acessar sua conta.",
+        confirmar: "Sair",
+        perigo: true
+      }).then(ok => { if (ok) logout(); });
+    };
   }
 
   async function mount() {
@@ -920,6 +934,7 @@
     }
 
     renderButton();
+    montarBotaoSair();
 
     /* Fecha ao clicar fora / ESC */
     window.addEventListener("resize", posicionarMenuDaConta);
