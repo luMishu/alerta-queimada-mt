@@ -35,7 +35,7 @@
     const code = error?.code, text = error?.message || '';
     if (code === 'form_validation') return text;
     if (['user_already_exists', 'email_exists'].includes(code) || /user already registered/i.test(text)) {
-      return 'Este e-mail já tem cadastro. Entre, recupere a senha ou retome a confirmação pendente.';
+      return 'Este e-mail já tem cadastro. Entre ou recupere a senha.';
     }
     if (code === '23505' && text.includes('perfis_telefone_unico')) return 'Este telefone já está cadastrado em outra conta.';
     if (code === 'weak_password') return 'A senha precisa ter pelo menos 8 caracteres. Escolha uma senha forte e diferente das anteriores.';

@@ -215,15 +215,6 @@
     try { const profile = await AQ.auth.login(value('loginEmail'), $('loginPass').value); location.assign(destination(profile)); }
     catch(error) { $('loginErrorText').textContent = AQ.auth.message(error); $('loginErrorBanner').classList.add('visible'); throw error; }
   }); };
-  // Retomar a confirmação sem guardar senha ou código no navegador.
-  const resume = document.createElement('button'); resume.type = 'button'; resume.className = 'link-btn'; resume.textContent = 'Já criei a conta, mas ainda não confirmei meu e-mail';
-  $('forgotPassLink').parentElement.appendChild(resume);
-  resume.onclick = () => run(async () => {
-    const email = value('loginEmail').toLowerCase();
-    if (!AQ.isValidEmail(email)) throw validationError('Preencha seu e-mail no campo acima.');
-    await AQ.auth.resendSignup(email); pendingEmail = email; pendingSignature = null; nextSend = Date.now() + 60000;
-    tab('signup'); go(3); $('verifyDestinoLabel').textContent = email; toast('Se houver cadastro pendente, você receberá um código.');
-  });
   setInterval(updateTimer, 1000); window.lucide?.createIcons();
   try {
     const profile = await AQ.authReady, params = new URLSearchParams(location.search);

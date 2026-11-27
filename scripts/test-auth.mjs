@@ -29,6 +29,11 @@ assert.match(auth.message({code:'form_validation',message:'As senhas não confer
 assert.match(auth.message({code:'weak_password'}),/8 caracteres/);
 assert.equal(storage.has('admin'),false);
 assert.equal((await auth.refresh()).perfil,'cidadao');
+const dataConfirmacao = user.email_confirmed_at;
+user.email_confirmed_at = null;
+await assert.rejects(auth.refresh(), /Confirme seu e-mail antes de acessar/);
+user.email_confirmed_at = dataConfirmacao;
+
 otpError=Error('Token has expired'); await assert.rejects(auth.verifySignup('test@example.invalid','000000'),/expired/);
 profile.ativo=false; await assert.rejects(auth.refresh(),/desativada/); assert.ok(logoutCalls>0); profile.ativo=true;
 profile.papel='administrador';
@@ -69,6 +74,10 @@ let release, sent=0;
 w.AQ.authReady=Promise.resolve(null);
 w.AQ.auth={message:auth.message,signup:async()=>{sent++;await new Promise(r=>release=r);throw Error('SMTP indisponível');},resendSignup:async()=>{}};
 w.eval(source('login.js')); await flush();
+assert.equal(w.document.querySelector('#forgotPassLink').getAttribute('href'),'recuperar-senha.html');
+assert.doesNotMatch(w.document.getElementById('loginForm').textContent,/Já criei a conta/);
+assert.ok(w.document.getElementById('reenviarCodigo'));
+
 const $=id=>w.document.getElementById(id);
 for(const [id,value] of Object.entries({signupName:'Conta de Teste',signupCpf:'52998224725',signupBirth:'02/01/2000',signupCity:'Cuiabá',signupEmail:'test@example.invalid',signupPass:'TestePassword123!',signupPass2:'TestePassword123!'}))$(id).value=value;
 $('signupTerms').checked=true; $('signupNext').click(); assert.equal(w.document.querySelector('.step-pane.active').dataset.step,'2');

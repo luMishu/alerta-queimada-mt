@@ -95,7 +95,6 @@
   .aq-um-wrap.open .aq-chev{transform:rotate(180deg)}
   .aq-btn-name{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-  .aq-um-wrap .aq-sair-conta{width:auto;white-space:normal}
   .admin-explorer .aq-um-wrap{flex-direction:column;align-items:stretch;gap:6px}
 
   .aq-menu{
@@ -258,7 +257,6 @@
     .aq-menu{position:static;width:100%;box-shadow:none;margin:0;
       opacity:1;transform:none;pointer-events:auto;display:none}
     .aq-um-wrap.open .aq-menu{display:block}
-    .aq-um-wrap .aq-sair-conta{justify-content:center}
   }
   `;
 
@@ -850,8 +848,9 @@
         <div class="aq-sep"></div>
         <button class="aq-item" data-act="perfil">${I.user} <span class="aq-item-label">Meu perfil</span></button>
         <button class="aq-item" data-act="seguranca">${I.shield} <span class="aq-item-label">Segurança e senha</span></button>
-      </div>
-      <button type="button" class="aq-item danger aq-sair-conta" data-act="sair">${I.logout} <span class="aq-item-label">Sair da conta</span></button>`;
+        <div class="aq-sep"></div>
+        <button type="button" class="aq-item danger" data-act="sair">${I.logout} <span class="aq-item-label">Sair da conta</span></button>
+      </div>`;
 
     const btn = wrap.querySelector("#aqAvatarBtn");
     btn.addEventListener("click", function (e) {
@@ -868,7 +867,7 @@
         else if (act === "seguranca") { setMenuOpen(false); openModal("seguranca"); }
         else if (act === "sair") {
           setMenuOpen(false);
-          item.focus();
+          btn.focus();
           AQ.confirm({
             titulo: "Sair da conta",
             mensagem: "Você precisará entrar de novo para acompanhar suas denúncias.",
