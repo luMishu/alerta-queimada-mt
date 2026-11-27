@@ -7,17 +7,15 @@
     <meta name="theme-color" content="#e8622c" />
     <title>Minhas denúncias — Alerta Queimada MT</title>
 
-    <script src="bibliotecas/icones/lucide.min.js"></script>
-    <script src="account-utils.js"></script>
-    <script src="vendor/supabase-2.118.0.js"></script>
-    <script src="supabase-config.js"></script>
-    <script src="auth-client.js"></script>
-    <script src="reports-client.js"></script>
-    <script src="session-guard.js"></script>
-    <script src="theme.js"></script>
-    <script src="dados/municipios.js"></script>
-    <script src="js/municipios.js"></script>
-    <script src="user-menu.js"></script>
+    <script defer src="bibliotecas/icones/lucide.min.js"></script>
+    <script defer src="account-utils.js"></script>
+    <script defer src="vendor/supabase-2.118.0.js"></script>
+    <script defer src="supabase-config.js"></script>
+    <script defer src="auth-client.js"></script>
+    <script defer src="reports-client.js"></script>
+    <script defer src="session-guard.js"></script>
+    <script defer src="theme.js"></script>
+    <script defer src="user-menu.js"></script>
     <script>
       (function () {
         const saved = localStorage.getItem("theme");
@@ -47,7 +45,6 @@
         <nav id="mainNav">
           <a href="index.html">Início</a>
           <a href="denuncia.html">Nova denúncia</a>
-          <a href="minhas-denuncias.html" class="active">Minhas denúncias</a>
           <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
             <i data-lucide="moon"></i>
           </button>
@@ -306,9 +303,9 @@
     </div>
     <div class="toast" id="toast"></div>
 
-    <script src="bibliotecas/vue/vue.global.prod.js"></script>
-    <script src="minhas-denuncias.js"></script>
-    <script src="js/vinculo-servidor.js"></script>
-    <script src="js/acessibilidade.js"></script>
+    <script defer src="bibliotecas/vue/vue.global.prod.js"></script>
+    <script defer src="minhas-denuncias.js"></script>
+    <script defer src="js/vinculo-servidor.js"></script>
+    <script defer src="js/acessibilidade.js"></script>
   </body>
 </html>

@@ -4,18 +4,18 @@
     <meta name="theme-color" content="#e8622c">
     <title>Painel Administrativo — Alerta Queimada MT</title>
 
-    <script src="bibliotecas/icones/lucide.min.js"></script>
-    <script src="account-utils.js"></script>
-    <script src="vendor/supabase-2.118.0.js"></script>
-    <script src="supabase-config.js"></script>
-    <script src="auth-client.js"></script>
-    <script src="reports-client.js"></script>
-    <script src="operations-client.js"></script>
-    <script src="session-guard.js"></script>
-    <script src="theme.js"></script>
-    <script src="dados/municipios.js"></script>
-    <script src="js/municipios.js"></script>
-    <script src="user-menu.js"></script>
+    <script defer src="bibliotecas/icones/lucide.min.js"></script>
+    <script defer src="account-utils.js"></script>
+    <script defer src="vendor/supabase-2.118.0.js"></script>
+    <script defer src="supabase-config.js"></script>
+    <script defer src="auth-client.js"></script>
+    <script defer src="reports-client.js"></script>
+    <script defer src="operations-client.js"></script>
+    <script defer src="session-guard.js"></script>
+    <script defer src="theme.js"></script>
+    <script defer src="dados/municipios.js"></script>
+    <script defer src="js/municipios.js"></script>
+    <script defer src="user-menu.js"></script>
     <script>
       window.lucide = window.lucide || { createIcons: function () {} };
     </script>
@@ -303,7 +303,7 @@
                 </div>
               </div>
             </div>
-            <div id="heatmap"></div>
+            <div id="heatmap" data-src-mapa="https://maps.googleapis.com/maps/api/js?key=AIzaSyCFvc0jdHgleTOb5kf-G6Wb4TLfNcbC1ms&amp;loading=async&amp;callback=carregarMapaOperacional"></div>
             <div class="map-legend">
               <div class="map-legend-gradient">
                 <span class="map-legend-label">Baixa</span>
@@ -592,12 +592,11 @@
       </div>
     </dialog>
 
-    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCFvc0jdHgleTOb5kf-G6Wb4TLfNcbC1ms" async="" defer=""></script>
-    <script src="heatmap-layer.js"></script>
-    <script src="relatorio-dados.js"></script>
-    <script src="js/gestao-servidor.js"></script>
-    <script src="painel-admin.js"></script>
-    <script src="relatorios.js"></script>
-    <script src="js/acessibilidade.js"></script>
+    <script defer src="heatmap-layer.js"></script>
+    <script defer src="relatorio-dados.js"></script>
+    <script defer src="js/gestao-servidor.js"></script>
+    <script defer src="painel-admin.js"></script>
+    <script defer src="relatorios.js"></script>
+    <script defer src="js/acessibilidade.js"></script>
   </body>
 </html>

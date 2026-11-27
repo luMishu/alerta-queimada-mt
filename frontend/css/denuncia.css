@@ -1538,3 +1538,10 @@ html[data-theme="dark"] .aq-combo-list {
   width: 100%;
   height: 46px;
 }
+
+
+/* Reserva o espaço enquanto a sessão é conferida para o rodapé não saltar. */
+#reportForm[hidden] {
+  display: block !important;
+  visibility: hidden;
+}

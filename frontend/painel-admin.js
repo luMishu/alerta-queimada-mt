@@ -493,16 +493,25 @@ document.querySelectorAll(".map-view-btn").forEach(btn => {
   });
 });
 
-function waitForMapsAdmin(cb, tries = 0){
-  if(window.google && google.maps && google.maps.OverlayView && window.AQHeatmapLayer) cb();
-  else if(tries < 60) setTimeout(() => waitForMapsAdmin(cb, tries + 1), 250);
-  else document.getElementById("heatmap").innerHTML =
-    `<div class="map-fallback"><div>
-      <p style="font-weight:700">Não foi possível carregar o mapa</p>
-      <p style="font-size:12px">Verifique sua chave do Google Maps API.</p>
-    </div></div>`;
+let scriptMapaAdmin;
+function solicitarMapaAdmin() {
+  if (heatMap || scriptMapaAdmin) return;
+  if (window.google?.maps?.OverlayView) {
+    initHeatMapAdmin();
+    return;
+  }
+  const area = document.getElementById("heatmap");
+  scriptMapaAdmin = document.createElement("script");
+  scriptMapaAdmin.src = area.dataset.srcMapa;
+  scriptMapaAdmin.async = true;
+  window.carregarMapaOperacional = initHeatMapAdmin;
+  scriptMapaAdmin.onerror = () => {
+    scriptMapaAdmin.remove();
+    scriptMapaAdmin = null;
+    area.textContent = "Não foi possível carregar o mapa. Você pode consultar as ocorrências na tabela.";
+  };
+  document.head.append(scriptMapaAdmin);
 }
-waitForMapsAdmin(() => initHeatMapAdmin());
 
 /* ============== ESC ============== */
 document.addEventListener("keydown", (e) => {
@@ -555,6 +564,7 @@ function selecionarAba(selected) {
     document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
   }
   if (selected.dataset.adminTab === 'operacao') {
+    solicitarMapaAdmin();
     requestAnimationFrame(() => {
       if (heatMap) google.maps.event.trigger(heatMap, 'resize');
       updateHeatMapAdmin();

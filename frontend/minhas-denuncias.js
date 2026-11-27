@@ -366,13 +366,13 @@ window.AQCitizenData = (() => {
         });
       }
       const estadoAtualizacao = ref("");
-      async function reload(manual = false) {
+      async function reload(manual = false, perfilInicial = null) {
         if (loading.value) return;
         loading.value = true;
         if (manual) estadoAtualizacao.value = "carregando";
         notice.value = manual ? "Atualizando suas denúncias…" : "Carregando denúncias…";
         try {
-          const records = await AQ.reports.mine();
+          const records = await AQ.reports.mine(perfilInicial);
           if (AQ.auth.current?.id !== profile.id) {
             location.replace("entrar.html?motivo=expirado");
             return;
@@ -416,7 +416,7 @@ window.AQCitizenData = (() => {
       onMounted(() => {
         loadMessage?.remove();
         window.addEventListener("aq-auth-change", syncEmailPreference);
-        reload();
+        reload(false, profile);
         refreshTimer = setInterval(() => { if (!document.hidden) reload(); }, 60000);
       });
       onBeforeUnmount(() => {

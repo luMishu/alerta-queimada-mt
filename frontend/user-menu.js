@@ -506,10 +506,28 @@
   function esc(s) { return AQ.escapeHtml(s); }
 
 
+  let carregamentoMunicipios;
+  function prepararMunicipios() {
+    if (AQ.prefillCidades) return Promise.resolve();
+    if (!carregamentoMunicipios) {
+      const carregar = caminho => new Promise((resolver, rejeitar) => {
+        const script = document.createElement("script");
+        script.src = caminho;
+        script.onload = resolver;
+        script.onerror = () => { script.remove(); rejeitar(Error("Municípios indisponíveis.")); };
+        document.head.appendChild(script);
+      });
+      carregamentoMunicipios = (window.AQMunicipiosIBGE ? Promise.resolve() : carregar("dados/municipios.js"))
+        .then(() => carregar("js/municipios.js"))
+        .catch(erro => { carregamentoMunicipios = null; throw erro; });
+    }
+    return carregamentoMunicipios;
+  }
+
   function wireModal(overlay) {
     const q = function (sel) { return overlay.querySelector(sel); };
 
-    AQ.prefillCidades?.(q("#p_uf"), q("#p_cidade"));
+    let seletorPronto = false;
 
     const abas = [...overlay.querySelectorAll(".aq-tab")];
     for (const aba of abas) {
@@ -533,6 +551,13 @@
         seguinte.focus();
       });
       aba.onclick = () => {
+        if (nome === "endereco" && !seletorPronto) {
+          prepararMunicipios().then(() => {
+            if (seletorPronto) return;
+            AQ.prefillCidades?.(q("#p_uf"), q("#p_cidade"));
+            seletorPronto = true;
+          }).catch(() => {});
+        }
         for (const item of abas) {
           const ativa = item === aba;
           item.classList.toggle("active", ativa);
@@ -801,8 +826,12 @@
     if (session.role === "operador") {
       return `<a class="aq-item" href="painel-bombeiro.html">${I.gauge} <span class="aq-item-label">Painel operacional</span></a>`;
     }
-    return `<a class="aq-item" href="minhas-denuncias.html">${I.list} <span class="aq-item-label">Minhas denúncias</span></a>
-            <a class="aq-item" href="denuncia.html">${I.plus} <span class="aq-item-label">Nova denúncia</span></a>`;
+    const pagina = location.pathname.split("/").pop().replace(/\.html$/, "");
+    const minhas = pagina === "minhas-denuncias" ? "" :
+      `<a class="aq-item" href="minhas-denuncias.html">${I.list} <span class="aq-item-label">Minhas denúncias</span></a>`;
+    const nova = pagina === "denuncia" ? "" :
+      `<a class="aq-item" href="denuncia.html">${I.plus} <span class="aq-item-label">Nova denúncia</span></a>`;
+    return minhas + nova;
   }
 
   function posicionarMenuDaConta() {
@@ -921,8 +950,6 @@
       document.querySelectorAll('a[href="acompanhar.html"]').forEach(link => {
         link.href = "minhas-denuncias.html";
       });
-      const inicio = document.querySelector("[data-inicio-no-menu]");
-      if (inicio) inicio.hidden = true;
     }
     injectCSS();
 

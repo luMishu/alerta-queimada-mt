@@ -4,15 +4,13 @@
     <meta name="theme-color" content="#e8622c">
     <title>Alerta Queimada MT</title>
 
-    <script defer src="bibliotecas/icones/lucide.min.js"></script>
     <script defer src="account-utils.js"></script>
     <script defer src="vendor/supabase-2.118.0.js"></script>
     <script defer src="supabase-config.js"></script>
     <script defer src="auth-client.js"></script>
     <script defer src="session-guard.js"></script>
+    <script async fetchpriority="low" src="bibliotecas/icones/lucide.min.js" onload="lucide.createIcons()"></script>
     <script defer src="theme.js"></script>
-    <script defer src="dados/municipios.js"></script>
-    <script defer src="js/municipios.js"></script>
     <script defer src="user-menu.js"></script>
     <script>
       (function () {
@@ -49,7 +47,6 @@
         </a>
 
         <nav id="mainNav">
-          <a href="index.html" class="active" data-inicio-no-menu>Início</a>
           <a href="acompanhar.html">Acompanhar</a>
           <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
             <i data-lucide="moon"></i>

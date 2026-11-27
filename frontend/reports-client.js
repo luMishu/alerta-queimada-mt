@@ -64,8 +64,11 @@
       if(error||!data)throw Error('Não foi possível vincular. Confira a conta e o prazo do comprovante.');
       return data;
     },
-    async mine(){
-      const profile=await AQ.auth.refresh();
+    async mine(perfilInicial){
+      // A abertura do painel já validou esta sessão. As consultas seguintes
+      // revalidam normalmente e o banco sempre aplica as políticas de acesso.
+      const profile=perfilInicial && perfilInicial===AQ.auth.current
+        ? perfilInicial : await AQ.auth.refresh();
       if(profile?.perfil!=='cidadao')throw Error('Entre com uma conta de cidadão para ver suas denúncias.');
       const rows=[];let page=0;
       for(;;){

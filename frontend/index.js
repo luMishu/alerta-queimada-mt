@@ -44,7 +44,8 @@ const nextBtn     = document.getElementById("nextBtn");
 const carousel    = document.getElementById("carousel");
 let currentIndex  = 0;
 let autoplayTimer = null;
-const AUTOPLAY_MS = 6000;
+const AUTOPLAY_MS = 10000;
+let carrosselVisivel = !("IntersectionObserver" in window);
 const movimentoReduzido = window.matchMedia("(prefers-reduced-motion: reduce)");
 
 /* Cria as bolinhas */
@@ -80,7 +81,7 @@ prevBtn.addEventListener("click", () => { prevSlide(); restartAutoplay(); });
 /* Autoplay — sempre garante apenas 1 timer */
 function startAutoplay(){
   stopAutoplay();
-  if (document.hidden || movimentoReduzido.matches ||
+  if (!carrosselVisivel || document.hidden || movimentoReduzido.matches ||
       document.documentElement.dataset.a11yMotion === "true") return;
   autoplayTimer = setInterval(() => {
     goToSlide(currentIndex + 1);
@@ -97,7 +98,12 @@ function restartAutoplay(){
   startAutoplay();
 }
 
-window.addEventListener("load", startAutoplay, { once: true });
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver(([entrada]) => {
+    carrosselVisivel = entrada.isIntersecting;
+    restartAutoplay();
+  }, { threshold: 0.5 }).observe(carousel);
+} else startAutoplay();
 document.addEventListener("visibilitychange", restartAutoplay);
 movimentoReduzido.addEventListener("change", restartAutoplay);
 new MutationObserver(restartAutoplay).observe(document.documentElement, {
