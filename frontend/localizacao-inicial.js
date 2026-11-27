@@ -36,6 +36,5 @@
   }
   window.AQLocation={getCached,request};
   const entrada = !!document.querySelector('[data-localizacao-entrada]');
-  if (entrada) request({automatic:true,entrada}).catch(()=>{});
-  else Promise.resolve(window.AQ?.authReady).then(() => request({automatic:true})).catch(()=>{});
+  Promise.resolve(window.AQ?.authReady).then(() => request({automatic:true,entrada})).catch(()=>{});
 })();

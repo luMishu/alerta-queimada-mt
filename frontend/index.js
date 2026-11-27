@@ -1,4 +1,13 @@
-(() => {
+(async () => {
+const estadoPagina = document.getElementById("estadoPaginaInicial");
+try {
+  await AQ.authReady;
+} catch (erro) {
+  if (erro.code !== "painel_do_perfil") estadoPagina.textContent = AQ.auth.message(erro);
+  return;
+}
+document.getElementById("paginaInicial").hidden = false;
+estadoPagina.remove();
 lucide.createIcons();
 
 const toast = document.getElementById("toast");

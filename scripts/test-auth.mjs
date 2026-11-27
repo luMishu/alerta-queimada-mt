@@ -125,17 +125,17 @@ recovery.window.close();console.log('PASS: recuperação preserva privacidade e 
 
 
 for (const [perfil, destino] of [['admin', 'painel-admin.html'], ['bombeiro', 'painel-bombeiro.html'], ['cidadao', null], [null, null]]) {
-  for (const pagina of ['index.html', 'denuncia.html']) {
+  for (const pagina of ['', 'index.html', 'denuncia', 'acompanhar.html', ...(destino ? ['painel-admin', 'painel-bombeiro.html'] : [])]) {
     const dataset = {};
     let redirecionamento;
     const AQ = { auth: { refresh: async () => perfil ? { perfil } : null } };
     vm.runInNewContext(source('session-guard.js'), {
-      AQ, document: { documentElement: { dataset } },
+      AQ, setInterval() {}, document: { documentElement: { dataset }, addEventListener() {} },
       location: { pathname: '/' + pagina, replace: endereco => { redirecionamento = endereco; } }
     });
-    const deveRedirecionar = pagina === 'denuncia.html' && destino;
+    const deveRedirecionar = Boolean(destino && pagina.replace(/\.html$/, '') !== destino.replace(/\.html$/, ''));
     if (deveRedirecionar) {
-      await assert.rejects(AQ.authReady, erro => erro.code === 'denuncia_restrita');
+      await assert.rejects(AQ.authReady, erro => erro.code === 'painel_do_perfil');
       assert.equal(redirecionamento, destino);
     } else {
       await AQ.authReady;
@@ -144,4 +144,4 @@ for (const [perfil, destino] of [['admin', 'painel-admin.html'], ['bombeiro', 'p
     assert.equal(dataset.podeDenunciar, String(!destino));
   }
 }
-console.log('PASS: cidadão e visitante podem denunciar; bombeiro e administrador retornam ao respectivo painel.');
+console.log('PASS: cidadão e visitante acessam o início e a denúncia; bombeiro e administrador retornam ao respectivo painel.');

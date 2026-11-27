@@ -1,6 +1,6 @@
 (async function () {
 try { await AQ.authReady; } catch (error) {
-  if (error.code === "denuncia_restrita") return;
+  if (error.code === "painel_do_perfil") return;
   const box = document.createElement("p"); box.setAttribute("role", "alert");
   box.textContent = AQ.auth.message(error); document.body.prepend(box); return;
 }

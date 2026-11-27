@@ -1,14 +1,21 @@
 /* Verifica a identidade no servidor antes de executar páginas protegidas. */
 (function () {
   'use strict';
-  const page = location.pathname.split('/').pop();
-  const roles = { 'minhas-denuncias.html': ['cidadao'], 'painel-admin.html': ['admin'], 'painel-bombeiro.html': ['bombeiro', 'admin'] };
+  const segmento = location.pathname.split('/').pop() || 'index';
+  const page = segmento.endsWith('.html') ? segmento : segmento + '.html';
+  const roles = { 'minhas-denuncias.html': ['cidadao'], 'painel-admin.html': ['admin'], 'painel-bombeiro.html': ['bombeiro'] };
+  const paineis = { admin: 'painel-admin.html', bombeiro: 'painel-bombeiro.html' };
+  const somentePainel = new Set(['index.html', 'denuncia.html', 'acompanhar.html', ...Object.keys(roles)]);
+  function painelDoPerfil(profile) {
+    const painel = paineis[profile?.perfil];
+    return painel && somentePainel.has(page) && page !== painel ? painel : null;
+  }
   AQ.authReady = AQ.auth.refresh().then(profile => {
-    const painel = { admin: 'painel-admin.html', bombeiro: 'painel-bombeiro.html' }[profile?.perfil];
-    document.documentElement.dataset.podeDenunciar = String(!profile || profile.perfil === "cidadao");
-    if (page === 'denuncia.html' && painel) {
+    document.documentElement.dataset.podeDenunciar = String(!profile || profile.perfil === 'cidadao');
+    const painel = painelDoPerfil(profile);
+    if (painel) {
       location.replace(painel);
-      throw Object.assign(Error('A página de denúncia é exclusiva de cidadãos.'), { code: 'denuncia_restrita' });
+      throw Object.assign(Error('Acesso redirecionado ao painel do perfil.'), { code: 'painel_do_perfil' });
     }
     if (roles[page] && (!profile || !roles[page].includes(profile.perfil))) {
       location.replace('entrar.html?motivo=expirado');
@@ -25,7 +32,9 @@
       checking = true;
       try {
         const profile = await AQ.auth.refresh();
-        if (!profile || !roles[page].includes(profile.perfil)) location.replace('entrar.html?motivo=expirado');
+        const painel = painelDoPerfil(profile);
+        if (painel) location.replace(painel);
+        else if (!profile || !roles[page].includes(profile.perfil)) location.replace('entrar.html?motivo=expirado');
       } catch (_) { location.replace('entrar.html?motivo=expirado'); }
       finally { checking = false; }
     };
