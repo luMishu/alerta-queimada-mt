@@ -97,6 +97,8 @@
   .aq-um-wrap.open .aq-chev{transform:rotate(180deg)}
   .aq-btn-name{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
+  .aq-sair-celular{display:none}
+
   .aq-menu{
     position:absolute;top:calc(100% + 10px);right:0;width:262px;
     background:var(--card-bg,#fff);border:1px solid var(--border,#e5e5e5);
@@ -253,11 +255,12 @@
   @media (min-width:640px){.aq-toast{left:auto;right:20px;bottom:20px}}
 
   @media (max-width:800px){
-    .aq-um-wrap{width:100%}
-    .aq-avatar-btn{width:100%;justify-content:center}
-    .aq-menu{position:static;width:100%;box-shadow:none;margin-top:8px;
+    .aq-um-wrap{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;min-width:0}
+    .aq-avatar-btn{width:100%;min-height:44px;justify-content:center}
+    .aq-menu{position:static;width:100%;box-shadow:none;margin:0;
       opacity:1;transform:none;pointer-events:auto;display:none}
     .aq-um-wrap.open .aq-menu{display:block}
+    .aq-um-wrap:not(.open) .aq-sair-celular{display:flex;justify-content:center}
   }
   `;
 
@@ -880,7 +883,8 @@
         </button>
         <div class="aq-sep"></div>
         <button class="aq-item danger" data-act="sair">${I.logout} <span class="aq-item-label">Sair da conta</span></button>
-      </div>`;
+      </div>
+      <button type="button" class="aq-item danger aq-sair-celular" data-act="sair">${I.logout} <span class="aq-item-label">Sair da conta</span></button>`;
 
     const btn = wrap.querySelector("#aqAvatarBtn");
     btn.addEventListener("click", function (e) {

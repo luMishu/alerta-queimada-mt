@@ -165,11 +165,6 @@ window.AQCitizenData = (() => {
     return;
   }
 
-  const menu = document.getElementById("mainNav");
-  const menuButton = document.getElementById("menuBtn");
-  menuButton.onclick = () => {
-    menuButton.setAttribute("aria-expanded", String(menu.classList.toggle("open")));
-  };
   window.lucide?.createIcons();
 
   const { createApp, ref, computed, watch, nextTick, onMounted, onBeforeUnmount, h } = Vue,

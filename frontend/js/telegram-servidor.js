@@ -1,11 +1,10 @@
 /* O código temporário conecta o bot à conta já autenticada. */
-AQ.abrirTelegram = function (protocolo) {
+AQ.abrirTelegram = function () {
   const janela = document.createElement('dialog');
   janela.className = 'link-recovery-dialog';
   janela.setAttribute('aria-labelledby', 'tituloTelegram');
   janela.innerHTML = `<div class="link-recovery-content">
     <h2 id="tituloTelegram">Acompanhar pelo Telegram</h2>
-    <div data-protocolo></div>
     <p role="status">Verificando sua conexão…</p>
     <p data-codigo hidden>Se necessário, envie ao bot o código <strong></strong>.</p>
     <div class="link-recovery-actions">
@@ -15,7 +14,6 @@ AQ.abrirTelegram = function (protocolo) {
       <a class="btn btn-outline" href="minhas-denuncias.html">Minhas denúncias</a>
     </div>
   </div>`;
-  AQ.mostrarProtocolo?.(janela.querySelector('[data-protocolo]'), protocolo);
   const mensagem = janela.querySelector('[role="status"]');
   const botao = janela.querySelector('[data-bot]');
   const web = janela.querySelector('[data-web]');

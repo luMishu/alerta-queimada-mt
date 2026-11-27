@@ -280,7 +280,6 @@
                   <span>Nenhum ponto selecionado no mapa</span>
                 </div>
               </div>
-              <p class="group-error" id="mapError" role="alert"></p>
             </div>
             <div class="coords-box" style="display: none" aria-hidden="true">
               <div class="coord-item">
@@ -313,15 +312,14 @@
             <div class="field-row address-row">
               <div class="field" id="streetNameField">
                 <label for="streetName">Nome da via / rodovia</label>
-                <input id="streetName" maxlength="150" placeholder="Ex.: BR-163">
+                <input id="streetName" placeholder="Ex.: BR-163">
                 <p class="field-error-msg">
                   Informe uma via ou um ponto de referência, ou marque a localização no mapa.
                 </p>
               </div>
-              <div class="field" id="referenceField">
+              <div class="field">
                 <label for="reference">Ponto de referência</label>
-                <input id="reference" maxlength="300" placeholder="Ex.: próximo ao posto Ipiranga">
-                <p class="field-error-msg">O ponto de referência pode ter até 300 caracteres.</p>
+                <input id="reference" placeholder="Ex.: próximo ao posto Ipiranga">
               </div>
             </div>
             <div class="address-complement">
@@ -354,7 +352,7 @@
                       Número ou km
                       <span class="opt">(se souber)</span>
                     </label>
-                    <input id="streetNumber" maxlength="150" placeholder="Ex.: 1200 ou km 42">
+                    <input id="streetNumber" placeholder="Ex.: 1200 ou km 42">
                     <p class="field-error-msg">Informe o número ou km.</p>
                   </div>
                   <div class="field" id="neighborhoodField">
@@ -362,7 +360,7 @@
                       Bairro / distrito
                       <span class="opt">(se souber)</span>
                     </label>
-                    <input id="neighborhood" maxlength="150" placeholder="Ex.: Centro">
+                    <input id="neighborhood" placeholder="Ex.: Centro">
                     <p class="field-error-msg">Informe o bairro.</p>
                   </div>
                 </div>
@@ -497,10 +495,9 @@
                   <p class="group-error" id="mediaError"></p>
                 </div>
 
-                <div class="field" id="contactField">
+                <div class="field">
                   <label for="contact">Telefone ou e-mail para contato</label>
-                  <input id="contact" maxlength="150" placeholder="Telefone ou e-mail, se quiser retorno">
-                  <p class="field-error-msg">O contato pode ter até 150 caracteres.</p>
+                  <input id="contact" maxlength="160" placeholder="Telefone ou e-mail, se quiser retorno">
                   <p class="field-hint">
                     Informar contato é opcional e pode identificar você. Ele fica restrito ao
                     administrador.
@@ -536,9 +533,8 @@
             <div class="info-box" id="loginInfoBox">
               <i data-lucide="info"></i>
               <span id="loginInfoText">
-                Você pode enviar anonimamente. Para acompanhar depois,
-                <a href="entrar.html?redirect=denuncia">entre antes de enviar</a>
-                e vincule a denúncia à sua conta.
+                Você pode enviar anonimamente. Depois do envio, entre ou crie uma conta na mesma aba
+                se quiser vincular a denúncia e acompanhar o andamento.
               </span>
             </div>
 

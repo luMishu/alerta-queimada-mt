@@ -40,9 +40,8 @@ reutilização. A consulta por protocolo público está desativada.
 
 1. Autentique a CLI e vincule o projeto autorizado. Confira as migrations
    com `npx supabase migration list --linked` e `npx supabase db push --dry-run`
-   antes de aplicar com `npx supabase db push`. A migration de telefone único
-   (`20261126232718`) já foi aplicada em produção em 26/11/2026, depois de
-   tirar um número repetido de um perfil.
+   antes de aplicar com `npx supabase db push`. A migration de telefone pode
+   exigir revisão de números duplicados antigos.
 2. Configure `REPORT_ALLOWED_ORIGINS` com as origens HTTPS exatas do site e
    `REPORT_PUBLIC_URL` com a origem que deve aparecer nos avisos.
    Publique `denuncias` com
@@ -67,20 +66,3 @@ reutilização. A consulta por protocolo público está desativada.
 
 Guarde chaves privadas em segredos do ambiente. O frontend usa apenas
 configuração pública, e comandos de reset são destinados ao banco local.
-
-## Registros de validação (histórico)
-
-Os arquivos abaixo registram como cada parte foi validada até novembro de 2026.
-São históricos: citam a consulta pública por protocolo, que foi removida em
-26/11/2026, e caminhos antigos do frontend.
-
-- [ACESSO-ADMIN.md](ACESSO-ADMIN.md) — como o primeiro administrador foi criado.
-- [PLANO.md](PLANO.md) e [PREPARACAO-PUBLICACAO.md](PREPARACAO-PUBLICACAO.md) — plano e preparação da publicação.
-- [REVISAO-PRODUCAO.md](REVISAO-PRODUCAO.md) — revisão de segurança de produção.
-- [VALIDACAO-AUTH.md](VALIDACAO-AUTH.md), [VALIDACAO-DENUNCIAS.md](VALIDACAO-DENUNCIAS.md),
-  [VALIDACAO-PAINEIS.md](VALIDACAO-PAINEIS.md), [VALIDACAO-EMAIL-STATUS.md](VALIDACAO-EMAIL-STATUS.md),
-  [VALIDACAO-DOMINIO-EMAIL.md](VALIDACAO-DOMINIO-EMAIL.md), [VALIDACAO-PASSO5.md](VALIDACAO-PASSO5.md),
-  [VALIDACAO-PASSO6.md](VALIDACAO-PASSO6.md) — validações de cada etapa.
-
-O histórico completo até outubro está em
-[`../CONTINUIDADE-FIRE-FORCE.md`](../CONTINUIDADE-FIRE-FORCE.md).
