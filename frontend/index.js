@@ -133,16 +133,6 @@ document.addEventListener("keydown", (e) => {
   if(e.key === "ArrowRight"){ nextSlide(); restartAutoplay(); }
 });
 
-/* Links */
-document.querySelectorAll("[data-acesso-bombeiros]").forEach(link => {
-  link.addEventListener("click", event => {
-    const perfil = AQ.auth.current?.perfil;
-    if (!perfil) return;
-    event.preventDefault();
-    if (perfil === "admin") location.assign("painel-admin.html");
-    else if (perfil === "bombeiro") location.assign("painel-bombeiro.html");
-    else showToast("O painel é restrito ao Corpo de Bombeiros. Entre com uma conta de bombeiro.");
-  });
-});
+AQ.configurarAcessoBombeiros(showToast);
 
 })();

@@ -9,6 +9,19 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
 
   const AQ = global.AQ || (global.AQ = {});
 
+  AQ.configurarAcessoBombeiros = function (avisar) {
+    document.querySelectorAll("[data-acesso-bombeiros]").forEach(link => {
+      link.addEventListener("click", event => {
+        const perfil = AQ.auth.current?.perfil;
+        if (!perfil) return;
+        event.preventDefault();
+        if (perfil === "admin") location.assign("painel-admin.html");
+        else if (perfil === "bombeiro") location.assign("painel-bombeiro.html");
+        else avisar("O painel é restrito ao Corpo de Bombeiros. Entre com uma conta de bombeiro.");
+      });
+    });
+  };
+
   AQ.feedbackAtualizacao = function (botao, estado) {
     botao.dataset.atualizacao = estado;
     const aviso = botao.parentElement.querySelector(".aviso-atualizacao");

@@ -103,6 +103,15 @@ w.AQ.reports={submit:async (data,files,key,proof,recording)=>{sends++;submittedP
 w.eval(read('denuncia.js'));await new Promise(r=>setImmediate(r));
 const el=id=>w.document.getElementById(id);
 el('description').value=payload.descricao;el('city').value='Cuiabá';el('streetName').value='Rua Teste';el('lgpdConsent').checked=true;
+const linkBombeiros=w.document.querySelector('footer [data-acesso-bombeiros]');
+assert.equal(linkBombeiros.getAttribute('href'),'entrar.html');
+w.AQ.auth.current={perfil:'cidadao'};
+const cliqueBombeiros=new w.MouseEvent('click',{bubbles:true,cancelable:true});
+assert.equal(linkBombeiros.dispatchEvent(cliqueBombeiros),false);
+assert.match(el('toast').textContent,/painel é restrito/);
+assert.equal(el('description').value,payload.descricao);
+w.AQ.auth.current=null;
+
 assert.equal(el('access').value,'');assert.equal(el('access').required,false);
 for(const [group,value] of [['typeChips','queimada'],['riskGroup','nao']])w.document.querySelector(`#${group} [data-value="${value}"]`).click();
 const submit=()=>el('reportForm').dispatchEvent(new w.Event('submit',{cancelable:true}));

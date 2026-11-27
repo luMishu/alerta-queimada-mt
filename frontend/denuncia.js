@@ -64,6 +64,8 @@ function showToast(msg){
   clearTimeout(window.toastTimer);
   window.toastTimer = setTimeout(() => toast.classList.remove("show"), 3200);
 }
+AQ.configurarAcessoBombeiros(showToast);
+
 function closeMenu(){
   mainNav.classList.remove("open");
   menuBtn.setAttribute("aria-expanded", "false");
