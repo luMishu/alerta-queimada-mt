@@ -917,6 +917,13 @@
     session = getSession();
     if (!session || !session.data) return; // deslogado: mantém o header original
 
+    if (session.role === "user") {
+      document.querySelectorAll('a[href="acompanhar.html"]').forEach(link => {
+        link.href = "minhas-denuncias.html";
+      });
+      const inicio = document.querySelector("[data-inicio-no-menu]");
+      if (inicio) inicio.hidden = true;
+    }
     injectCSS();
 
     const target = findSlot();

@@ -12,7 +12,9 @@
   }
   AQ.authReady = AQ.auth.refresh().then(profile => {
     document.documentElement.dataset.podeDenunciar = String(!profile || profile.perfil === 'cidadao');
-    const painel = painelDoPerfil(profile);
+    const painel = page === 'acompanhar.html' && profile?.perfil === 'cidadao'
+      ? 'minhas-denuncias.html'
+      : painelDoPerfil(profile);
     if (painel) {
       location.replace(painel);
       throw Object.assign(Error('Acesso redirecionado ao painel do perfil.'), { code: 'painel_do_perfil' });

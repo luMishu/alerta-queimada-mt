@@ -1,5 +1,6 @@
 (() => {
   const key = 'denuncia_comprovante';
+  const pagina = location.pathname.split('/').pop().replace(/\.html$/, '');
   function show(ticket, profile) {
     if (document.getElementById('linkRecoveryTitle')) return;
     const dialog = document.createElement('dialog');
@@ -7,7 +8,7 @@
     dialog.setAttribute('aria-labelledby', 'linkRecoveryTitle');
     dialog.innerHTML = `<div class="link-recovery-content">
       <span class="link-recovery-kicker">ACOMPANHAMENTO</span>
-      <h2 id="linkRecoveryTitle">${location.pathname.endsWith('/denuncia.html') ? 'Denúncia enviada com sucesso' : 'Vincular denúncia à sua conta?'}</h2>
+      <h2 id="linkRecoveryTitle">${pagina === 'denuncia' ? 'Denúncia enviada com sucesso' : 'Vincular denúncia à sua conta?'}</h2>
       <p class="link-recovery-account"></p>
       <p class="link-recovery-privacy">Se quiser acompanhar esta denúncia, entre ou crie uma conta. Depois, confirme o vínculo em Minhas denúncias.</p>
       <p role="alert" class="link-recovery-error"></p>
@@ -33,7 +34,7 @@
       try {
         await AQ.reports.claim(ticket.proof, profile.id);
         sessionStorage.removeItem(key);
-        if (location.pathname.endsWith('/minhas-denuncias.html')) location.reload();
+        if (pagina === 'minhas-denuncias') location.reload();
         else location.assign('minhas-denuncias.html');
       } catch (error) {
         dialog.querySelector('[role="alert"]').textContent = error.message;
@@ -42,7 +43,7 @@
       }
     };
     const leaveSubmission = () => {
-      if (location.pathname.endsWith('/denuncia.html')) location.assign('acompanhar.html');
+      if (pagina === 'denuncia') location.assign('acompanhar.html');
     };
     dialog.querySelector('[data-decline]').onclick = () => {
       sessionStorage.removeItem(key);
@@ -74,7 +75,7 @@
       show(ticket, profile);
     },
   };
-  if (location.pathname.endsWith('/minhas-denuncias.html') || location.pathname.endsWith('/acompanhar.html')) {
+  if (pagina === 'minhas-denuncias' || pagina === 'acompanhar') {
     AQ.authReady.then(profile => {
       const ticket = JSON.parse(sessionStorage.getItem(key) || 'null');
       if (!ticket || (profile && profile.perfil !== 'cidadao')) return;

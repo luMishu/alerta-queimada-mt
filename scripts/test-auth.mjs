@@ -142,10 +142,11 @@ for (const [perfil, destino] of [['admin', 'painel-admin.html'], ['bombeiro', 'p
       AQ, setInterval() {}, document: { documentElement: { dataset }, addEventListener() {} },
       location: { pathname: '/' + pagina, replace: endereco => { redirecionamento = endereco; } }
     });
-    const deveRedirecionar = Boolean(destino && pagina.replace(/\.html$/, '') !== destino.replace(/\.html$/, ''));
+    const destinoEsperado = perfil === 'cidadao' && pagina === 'acompanhar.html' ? 'minhas-denuncias.html' : destino;
+    const deveRedirecionar = Boolean(destinoEsperado && pagina.replace(/\.html$/, '') !== destinoEsperado.replace(/\.html$/, ''));
     if (deveRedirecionar) {
       await assert.rejects(AQ.authReady, erro => erro.code === 'painel_do_perfil');
-      assert.equal(redirecionamento, destino);
+      assert.equal(redirecionamento, destinoEsperado);
     } else {
       await AQ.authReady;
       assert.equal(redirecionamento, undefined);
