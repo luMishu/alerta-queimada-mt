@@ -179,3 +179,25 @@ não publicado** no Cloudflare.
 - Telefone único: o mesmo número estava em 2 perfis. Por decisão do usuário, ele foi tirado do
   perfil do operador (`lui…`) e a migration foi aplicada (versão `20261126232718`; o arquivo local,
   que o amigo tinha chamado de `20261126000100`, foi renomeado para bater com produção).
+
+## 14. Testes do envio de denúncias e correções (26/11)
+
+Testes no navegador com o envio interceptado (nada gravado em produção), conferindo o que o site
+mandaria contra a validação real do servidor (`validation.mjs`). Funcionava: campos obrigatórios,
+município pelo IBGE, envio sem duplicar, anexos, áudio (gravação simulada aceita pelo servidor),
+rascunho e celular. Problemas encontrados e corrigidos no PR
+[#6](https://github.com/luMishu/fire-force/pull/6):
+
+| Problema | Correção |
+| --- | --- |
+| Formulário vazio só avisava dos termos | Lista "Faltam N itens" acima do botão, com tudo de uma vez |
+| Anexo inválido dizia "Preencha os campos obrigatórios" | Mensagem diz o que falta |
+| Ponto fora de MT trocava o município e só o servidor recusava | Mesma área do servidor no GPS, busca e mapa; envio bloqueado com aviso |
+| Contato, via e referência acima do limite eram apagados pelo servidor | `maxlength` e checagem iguais ao servidor |
+| Protocolo não aparecia depois do envio | As três confirmações mostram o protocolo com botão Copiar |
+| Cancelar deixava erros de tipo e risco | Cancelar limpa tudo |
+| Rascunho dizia "Nenhum ponto selecionado" | Ponto aparece antes de o mapa carregar |
+| No celular, o VLibras cobria o "193" | Botão no canto inferior direito |
+
+Teste novo em `scripts/test-reports.mjs` (38 testes passando). PRs #5 e #6 mergeados na `main` a
+pedido do usuário (merges `e6d9a6a` e `76e0446`). Pacote do site: `dist/alerta-queimada-2026-11-26T23-59-51-074Z`.

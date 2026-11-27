@@ -29,12 +29,13 @@ mais antigo, de outubro).
   acompanhar, a pessoa entra na conta; a denúncia anônima pode ser vinculada depois.
 - **Supabase já está na versão nova:** as 9 migrations dele aplicadas e função `denuncias` **v15**
   (26/11). `telegram-webhook` v9 continua no ar.
-- **O site no ar ainda é o antigo** — publicar o pacote novo é a prioridade 1 de
-  [07-pendencias.md](07-pendencias.md).
+- **O site no ar ainda é o antigo** — publicar o pacote `dist/alerta-queimada-2026-11-26T23-59-51-074Z` é a prioridade 1 de
+  [07-pendencias.md](07-pendencias.md). Ele já inclui as correções do formulário de denúncia
+  (PR #6: lista de pendências, ponto fora de MT, protocolo na confirmação).
 - Todas as migrations do repositório estão aplicadas, inclusive a de telefone único (o número
   repetido foi tirado do perfil do operador `lui…`).
 - Esta pasta, o `CONTINUIDADE-FIRE-FORCE.md`, os documentos de `backend/` e as regras do README
-  (que o amigo tinha apagado) voltaram pela branch `fix/restaura-docs-e-producao`.
+  (que o amigo tinha apagado) voltaram pelo PR #5. PRs #5 e #6 já estão na `main`.
 
 ## Texto para colar num chat novo
 

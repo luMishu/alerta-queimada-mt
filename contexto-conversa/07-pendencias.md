@@ -9,9 +9,12 @@ mas o site no ar ainda é o antigo. Enquanto isso:
 - a página antiga "Acompanhar denúncia" por protocolo dá erro (a consulta pública foi removida);
 - o site antigo deixa digitar o município livremente, e o banco agora recusa nome fora do IBGE.
 
-Como fazer: `node scripts/prepare-site.cjs` e enviar a pasta `dist/alerta-queimada-<data>/`
-(ver [05-como-publicar-e-testar.md](05-como-publicar-e-testar.md)). **Não use** a pasta
-SITE-FIREFORCE-PUBLICAR nem os pacotes `dist/fire-force-*`: são do site antigo.
+O pacote pronto, gerado da `main` com os PRs #5 e #6, é **`dist/alerta-queimada-2026-11-26T23-59-51-074Z`** (77 arquivos,
+conferido arquivo por arquivo com `frontend/`). Enviar essa pasta em Cloudflare → Workers & Pages →
+`fire-force` → Create deployment → Production (ver
+[05-como-publicar-e-testar.md](05-como-publicar-e-testar.md)). **Não use** a SITE-FIREFORCE-PUBLICAR,
+os pacotes `dist/fire-force-*` nem o `alerta-queimada-2026-11-26T23-25-03-402Z` (sem as correções do
+formulário).
 
 ## 2. Telefone único — feito em 26/11
 
@@ -25,7 +28,9 @@ Se o operador quiser um telefone no perfil, precisa ser outro número.
 - 25/11: PR [#4](https://github.com/luMishu/fire-force/pull/4) mergeado (`7f8adb6`).
 - 26/11: o amigo mandou 26 commits direto na `main` (versão dele). Esta pasta, o
   `CONTINUIDADE-FIRE-FORCE.md`, os documentos de `backend/` e as regras do README, que ele tinha
-  apagado, voltaram pela branch `fix/restaura-docs-e-producao`.
+  apagado, voltaram pelo PR [#5](https://github.com/luMishu/fire-force/pull/5) (merge `e6d9a6a`).
+- 26/11: correções do formulário de denúncia pelo PR
+  [#6](https://github.com/luMishu/fire-force/pull/6) (merge `76e0446`).
 - Combinar com o amigo: mudanças pela branch + Pull Request, não direto na `main`.
 
 ## 4. Testar tudo de ponta a ponta (pelo celular), depois de publicar o site
@@ -66,13 +71,11 @@ Já resolvidos pela versão dele: ícones Lucide agora ficam no projeto
 (`frontend/bibliotecas/icones/`); CSP e `Permissions-Policy` no `_headers`; a consulta por
 protocolo (e o bug do limite local dela) saiu do site.
 
+Corrigidos em 26/11 (PR #6 ou já na versão do amigo): Cancelar deixando erros, limites de texto
+diferentes do servidor, ponto fora de MT, microfone aberto duas vezes, protocolo sem aparecer.
+
 **Prioridade média**
-- Depois de "Cancelar", a lista "Faltam N itens" e os erros continuam no formulário vazio.
-- Limites diferentes entre site e servidor (contato com `maxlength=160` no HTML e 150 no servidor;
-  rua, bairro e referência sem `maxlength`); o servidor apaga o excesso sem avisar.
-- Mapa aceita ponto fora de MT; o erro só aparece no envio, sem marcar o campo.
-- Dois cliques rápidos em "Gravar" abrem o microfone duas vezes.
-- Endereço com vírgulas soltas (",  — , Cuiabá") quando só há município.
+- Endereço com vírgulas soltas (",  — , Cuiabá") quando só há município (reconferir nos painéis).
 
 **Prioridade baixa**
 - Minhas denúncias: filtro sem resultado diz "Você ainda não registrou nenhuma ocorrência".
