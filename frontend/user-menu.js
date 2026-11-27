@@ -47,8 +47,6 @@
     list:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>',
     plus:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
     gauge:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l4-4"/><path d="M3.5 18a9 9 0 1 1 17 0"/></svg>',
-    moon:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
-    sun:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
     logout:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>',
     close:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
     mapPin:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
@@ -97,7 +95,8 @@
   .aq-um-wrap.open .aq-chev{transform:rotate(180deg)}
   .aq-btn-name{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-  .aq-sair-celular{display:none}
+  .aq-um-wrap .aq-sair-conta{width:auto;white-space:normal}
+  .admin-explorer .aq-um-wrap{flex-direction:column;align-items:stretch;gap:6px}
 
   .aq-menu{
     position:absolute;top:calc(100% + 10px);right:0;width:262px;
@@ -132,7 +131,6 @@
   .aq-item.danger{color:var(--danger,#dc2626)}
   .aq-item.danger:hover{background:var(--danger-soft,#fee2e2)}
   .aq-item.danger svg{color:var(--danger,#dc2626)}
-  .aq-item .aq-tail{margin-left:auto;flex:none;font-size:11.5px;color:var(--muted,#888);font-weight:700}
 
   /* ---------- Modal ---------- */
   .aq-overlay{
@@ -260,7 +258,7 @@
     .aq-menu{position:static;width:100%;box-shadow:none;margin:0;
       opacity:1;transform:none;pointer-events:auto;display:none}
     .aq-um-wrap.open .aq-menu{display:block}
-    .aq-um-wrap:not(.open) .aq-sair-celular{display:flex;justify-content:center}
+    .aq-um-wrap .aq-sair-conta{justify-content:center}
   }
   `;
 
@@ -312,13 +310,6 @@
     toastEl.classList.add("show");
     clearTimeout(toastEl._t);
     toastEl._t = setTimeout(function () { toastEl.classList.remove("show"); }, 3000);
-  }
-
-  function currentTheme() {
-    return document.documentElement.getAttribute("data-theme") || "light";
-  }
-  function setTheme(theme) {
-    window.AQTheme.apply(theme, false);
   }
 
   /* ====================== MODAL DE PERFIL ====================== */
@@ -477,8 +468,6 @@
               </div>
             </div>
             <button class="aq-b primary" id="aqSavePass" style="margin-top:4px">Alterar senha</button>
-            <div class="aq-sep" style="margin:20px 0"></div>
-            <button class="aq-b danger" id="aqLogoutAll">Sair da conta neste dispositivo</button>
           </div>
 
           <!-- PREFERÊNCIAS -->
@@ -497,14 +486,6 @@
               <p id="aqTelegramEstado" role="status"></p>
               <a href="https://t.me/${esc(window.FIRE_FORCE_SUPABASE.telegramBot)}" target="_blank" rel="noopener noreferrer">Abrir o bot do Telegram</a>
             ` : ""}
-            <label class="aq-switch">
-              <input type="checkbox" id="p_temaDark" ${currentTheme() === "dark" ? "checked" : ""} />
-              <span class="aq-track"></span>
-              <span class="aq-sw-txt">
-                <strong>Tema escuro</strong>
-                <span>Melhor para uso noturno e em campo.</span>
-              </span>
-            </label>
           </div>
 
         </div>
@@ -605,12 +586,6 @@
         nova.value ? r.label : "Use letras, números e símbolos";
     });
 
-    /* Tema em tempo real */
-    q("#p_temaDark").addEventListener("change", function (e) {
-      setTheme(e.target.checked ? "dark" : "light");
-      renderButton();
-    });
-
     /* ---------- Foto de perfil ---------- */
     const fotoPrev  = q("#aqFotoPrev");
     const fotoInput = q("#aqFotoInput");
@@ -685,8 +660,6 @@
     /* Alterar senha */
     q("#aqSavePass").addEventListener("click", function () { salvarSenha(overlay); });
 
-    /* Sair */
-    q("#aqLogoutAll").addEventListener("click", function () { logout(); });
   }
 
   function mark(overlay, id, erro, msg) {
@@ -856,7 +829,6 @@
     const u = session.data;
     const info = ROLE_INFO[session.role];
     const primeiro = (u.nome || "Conta").split(" ")[0];
-    const dark = currentTheme() === "dark";
 
     wrap.innerHTML = `
       <button class="aq-avatar-btn" id="aqAvatarBtn" aria-controls="aqMenuConta" aria-expanded="false" title="Sua conta">
@@ -878,13 +850,8 @@
         <div class="aq-sep"></div>
         <button class="aq-item" data-act="perfil">${I.user} <span class="aq-item-label">Meu perfil</span></button>
         <button class="aq-item" data-act="seguranca">${I.shield} <span class="aq-item-label">Segurança e senha</span></button>
-        <button class="aq-item" data-act="tema">
-          ${dark ? I.sun : I.moon} <span class="aq-item-label">Tema</span> <span class="aq-tail">${dark ? "Escuro" : "Claro"}</span>
-        </button>
-        <div class="aq-sep"></div>
-        <button class="aq-item danger" data-act="sair">${I.logout} <span class="aq-item-label">Sair da conta</span></button>
       </div>
-      <button type="button" class="aq-item danger aq-sair-celular" data-act="sair">${I.logout} <span class="aq-item-label">Sair da conta</span></button>`;
+      <button type="button" class="aq-item danger aq-sair-conta" data-act="sair">${I.logout} <span class="aq-item-label">Sair da conta</span></button>`;
 
     const btn = wrap.querySelector("#aqAvatarBtn");
     btn.addEventListener("click", function (e) {
@@ -899,15 +866,9 @@
         const act = item.dataset.act;
         if (act === "perfil") { setMenuOpen(false); openModal("dados"); }
         else if (act === "seguranca") { setMenuOpen(false); openModal("seguranca"); }
-        else if (act === "tema") {
-          setTheme(currentTheme() === "dark" ? "light" : "dark");
-          renderButton();
-          setMenuOpen(true);
-          wrap.querySelector('[data-act="tema"]').focus();
-        }
         else if (act === "sair") {
           setMenuOpen(false);
-          wrap.querySelector("#aqAvatarBtn").focus();
+          item.focus();
           AQ.confirm({
             titulo: "Sair da conta",
             mensagem: "Você precisará entrar de novo para acompanhar suas denúncias.",

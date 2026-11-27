@@ -99,7 +99,7 @@ window.AQHeatmapLayer.bindTheme = function(map, overlay) {
   const apply = () => {
     const theme = root.dataset.theme === 'dark' ? 'dark' : 'light';
     map.setOptions({ styles: theme === 'dark' ? darkStyles : lightStyles });
-    overlay.setTheme(theme);
+    overlay?.setTheme(theme);
   };
   new MutationObserver(apply).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   apply();

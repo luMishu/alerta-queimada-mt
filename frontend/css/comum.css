@@ -3315,3 +3315,8 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
     flex-wrap: wrap;
   }
 }
+
+
+html:not([data-pode-denunciar="true"]) [data-requer-denuncia] {
+  display: none !important;
+}

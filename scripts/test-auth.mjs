@@ -122,3 +122,26 @@ rw.document.getElementById('recNewPass').value='Teste12!';rw.document.getElement
 await submitRecovery();assert.match(rw.document.getElementById('toast').textContent,/senhas não conferem/);assert.equal(resets,0);
 rw.document.getElementById('recNewPass2').value='Teste12!';await submitRecovery();assert.equal(resets,1);
 recovery.window.close();console.log('PASS: recuperação preserva privacidade e não permite trocar senha com código inválido.');
+
+
+for (const [perfil, destino] of [['admin', 'painel-admin.html'], ['bombeiro', 'painel-bombeiro.html'], ['cidadao', null], [null, null]]) {
+  for (const pagina of ['index.html', 'denuncia.html']) {
+    const dataset = {};
+    let redirecionamento;
+    const AQ = { auth: { refresh: async () => perfil ? { perfil } : null } };
+    vm.runInNewContext(source('session-guard.js'), {
+      AQ, document: { documentElement: { dataset } },
+      location: { pathname: '/' + pagina, replace: endereco => { redirecionamento = endereco; } }
+    });
+    const deveRedirecionar = pagina === 'denuncia.html' && destino;
+    if (deveRedirecionar) {
+      await assert.rejects(AQ.authReady, erro => erro.code === 'denuncia_restrita');
+      assert.equal(redirecionamento, destino);
+    } else {
+      await AQ.authReady;
+      assert.equal(redirecionamento, undefined);
+    }
+    assert.equal(dataset.podeDenunciar, String(!destino));
+  }
+}
+console.log('PASS: cidadão e visitante podem denunciar; bombeiro e administrador retornam ao respectivo painel.');
