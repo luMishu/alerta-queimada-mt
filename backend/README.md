@@ -120,6 +120,20 @@ triagem e segurança, publique a função atualizada `denuncias` depois das migr
 contas e relatos fictícios. Acompanhe os bloqueios em redes compartilhadas
 antes de alterar os limites ou aplicar em produção.
 
+### Relatos da mesma ocorrência
+
+A migration `20261128000500_vinculos_operacionais.sql` adiciona **Conferir
+relatos relacionados** ao detalhe nos painéis de bombeiro e administrador.
+A equipe pode abrir sugestões por distância e horário e confirmar um vínculo
+entre dois relatos com justificativa. Os dois lados passam a mostrar essa
+relação direta. O administrador pode desfazê-la com justificativa. As decisões
+ficam na auditoria com autor, horário e motivo.
+
+O vínculo é operacional. Cada relato mantém seu estado, histórico, anexos e
+permissões. O cidadão continua vendo somente os próprios relatos e a lista
+operacional não expõe identificação do denunciante. Não há alteração de
+estado, rejeição ou aviso automático decorrente do vínculo.
+
 ## Publicação
 
 1. Autentique a CLI e vincule o projeto autorizado. Confira as migrations

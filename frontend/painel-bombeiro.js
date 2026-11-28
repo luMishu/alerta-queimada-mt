@@ -200,6 +200,7 @@ function openDetails(protocol){
   lucide.createIcons();
 
   AQ.operations.mountIndicios(modalBody,r);
+  AQ.operations.mountRelacoes(modalBody,r,openDetails);
   AQ.operations.mountMedia(modalBody,r,showToast);
   AQ.operations.mountStatus(modalBody,r,async()=>{await reloadReports();closeModal();},showToast);
 }

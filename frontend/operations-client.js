@@ -82,9 +82,16 @@
     },
     async logs(){
       await requireRole(true);
-      const {data,error}=await client.from('logs_auditoria').select('id,ator_id,acao,entidade,registro_id,criado_em').order('criado_em',{ascending:false}).limit(100);
+      const {data,error}=await client.from('logs_auditoria').select('id,ator_id,acao,entidade,registro_id,justificativa:dados_novos->>justificativa,criado_em').order('criado_em',{ascending:false}).limit(100);
       if(error)throw failure(error);
-      return data.map(l=>({quando:Date.parse(l.criado_em),usuario:l.ator_id||'Serviço do sistema',acao:l.acao,detalhe:`${l.entidade} · ${l.registro_id||''}`}));
+      return data.map(l => {
+        const relacao = l.entidade === 'vinculos_operacionais';
+        const acao = relacao ? ({ INSERT:'Vinculou relatos', DELETE:'Desfez vínculo de relatos' }[l.acao] || l.acao) : l.acao;
+        return {
+          quando: Date.parse(l.criado_em), usuario: l.ator_id || 'Serviço do sistema', acao,
+          detalhe: `${relacao ? 'Relação operacional' : l.entidade} · ${l.registro_id || ''}${relacao && l.justificativa ? ' · ' + l.justificativa : ''}`
+        };
+      });
     },
     async resumoSeguranca(){return rpc('resumo_seguranca');},
     async denunciasComIndicios(){return rpc('listar_denuncias_com_indicios');},
@@ -153,6 +160,109 @@
           botao.disabled = false;
         }
       };
+    },
+    mountRelacoes(container, record, abrirDetalhe){
+      const bloco = document.createElement('section');
+      const titulo = document.createElement('h4');
+      titulo.textContent = 'Relatos da mesma ocorrência';
+      const abrir = document.createElement('button');
+      abrir.type = 'button';
+      abrir.className = 'btn btn-outline btn-sm';
+      abrir.textContent = 'Conferir relatos relacionados';
+      const aviso = document.createElement('p');
+      aviso.setAttribute('role','status');
+      const lista = document.createElement('div');
+      bloco.append(titulo, abrir, aviso, lista);
+      container.append(bloco);
+
+      function adicionarGrupo(rotulo, relatos, vinculados) {
+        const tituloGrupo = document.createElement('h5');
+        tituloGrupo.textContent = rotulo;
+        lista.append(tituloGrupo);
+        if (!relatos.length) {
+          const vazio = document.createElement('p');
+          vazio.textContent = 'Nenhum relato nesta lista.';
+          lista.append(vazio);
+          return;
+        }
+        for (const relato of relatos) {
+          const item = document.createElement('div');
+          item.className = 'relacao-operacional';
+          const texto = document.createElement('p');
+          const data = new Date(relato.criado_em).toLocaleString('pt-BR');
+          texto.textContent = `${relato.municipio || 'Município não informado'} · ${data} · ${relato.protocolo}`;
+          const detalhe = document.createElement('button');
+          detalhe.type = 'button';
+          detalhe.className = 'btn btn-outline btn-sm';
+          detalhe.textContent = 'Abrir relato';
+          detalhe.onclick = () => abrirDetalhe(relato.protocolo);
+          item.append(texto, detalhe);
+          if (vinculados) {
+            const motivo = document.createElement('p');
+            motivo.textContent = 'Motivo do vínculo: ' + relato.justificativa;
+            item.append(motivo);
+          }
+          if (!vinculados || AQ.auth.current?.perfil === 'admin') {
+            const form = document.createElement('form');
+            const rotuloMotivo = document.createElement('label');
+            rotuloMotivo.textContent = 'Justificativa da decisão';
+            const motivo = document.createElement('textarea');
+            motivo.required = true;
+            motivo.minLength = 10;
+            motivo.maxLength = 500;
+            motivo.rows = 2;
+            rotuloMotivo.append(motivo);
+            const acao = document.createElement('button');
+            acao.type = 'submit';
+            acao.className = 'btn btn-outline btn-sm';
+            acao.textContent = vinculados ? 'Desfazer vínculo' : 'Confirmar mesma ocorrência';
+            form.append(rotuloMotivo, acao);
+            form.onsubmit = async evento => {
+              evento.preventDefault();
+              if (acao.disabled) return;
+              if (motivo.value.trim().length < 10) {
+                aviso.textContent = 'Informe uma justificativa de pelo menos 10 caracteres.';
+                motivo.focus();
+                return;
+              }
+              acao.disabled = true;
+              try {
+                const alterado = await rpc('alterar_relacao_operacional', {
+                  p_relato: record.id, p_outro: relato.id, p_vincular: !vinculados,
+                  p_justificativa: motivo.value.trim()
+                });
+                await carregar(alterado
+                  ? (vinculados ? 'Vínculo desfeito.' : 'Relatos vinculados.')
+                  : 'O vínculo já havia sido atualizado.');
+                abrir.focus();
+              } catch (erro) {
+                aviso.textContent = erro.message;
+              } finally {
+                acao.disabled = false;
+              }
+            };
+            item.append(form);
+          }
+          lista.append(item);
+        }
+      }
+      async function carregar(mensagem = '') {
+        abrir.disabled = true;
+        aviso.textContent = 'Carregando relatos…';
+        try {
+          const dados = await rpc('listar_relacoes_operacionais', {p_relato: record.id});
+          if (!dados) throw Error('Ocorrência indisponível.');
+          lista.replaceChildren();
+          adicionarGrupo('Vínculos confirmados', dados.vinculados, true);
+          adicionarGrupo('Possíveis relatos da mesma ocorrência', dados.sugestoes, false);
+          aviso.textContent = mensagem;
+        } catch {
+          aviso.textContent = 'Não foi possível consultar os relatos relacionados agora.';
+        } finally {
+          abrir.disabled = false;
+        }
+      }
+      abrir.onclick = () => carregar();
     },
     mountMedia(container,record,notify){
       AQ.reports.mountMedia(container,record.arquivos,notify);

@@ -9,12 +9,23 @@ async function setup(page,role='admin',initialListError=null){
   w.lucide={createIcons(){}};w.eval(source('account-utils.js'));
   w.localStorage.setItem('reports',JSON.stringify([{protocolo:'DEMO-FORJADA'}]));w.localStorage.setItem('admin',JSON.stringify({perfil:'admin'}));
   const profile={id:'admin-id',nome:'Admin Teste',email:'admin@example.invalid',perfil:role,ativo:true};
-  let report=raw(),error=null,listError=initialListError,statusCalls=0,userCalls=0,listCalls=0,authCalls=0;
+  let linkOperacional=false, report=raw(),error=null,listError=initialListError,statusCalls=0,userCalls=0,listCalls=0,authCalls=0;
   const users=[{id:'admin-id',nome:'Admin Teste',email:profile.email,papel:'administrador',ativo:true,criado_em:'2026-10-26'},{id:'citizen-id',nome:'Cidadão Teste',email:'citizen@example.invalid',papel:'cidadao',ativo:true,criado_em:'2026-10-26'}];
   const client={
     rpc:async(name,args)=>{
       if(name==='listar_ocorrencias'){listCalls++;return listError?{error:listError}:{data:[report]};}
       if(name==='listar_usuarios_painel')return{data:users};
+      if(name==='listar_relacoes_operacionais'){
+        const vizinho={id:'vizinho',protocolo:'QMD-2026-'+'C'.repeat(32),municipio:'Cuiabá',criado_em:report.criado_em,justificativa:'Mesmo local e mesma hora'};
+        return {data:{vinculados:linkOperacional?[vizinho]:[],sugestoes:linkOperacional?[]:[vizinho]}};
+      }
+      if(name==='alterar_relacao_operacional'){
+        assert.equal(args.p_relato,report.id);
+        assert.equal(args.p_outro,'vizinho');
+        assert.ok(args.p_justificativa.length>=10);
+        linkOperacional=args.p_vincular;
+        return{data:true};
+      }
       if(name==='listar_avisos_email')return{data:[]};
       if(name==='listar_denuncias_com_indicios')return{data:[{
         id:report.id,protocolo:report.protocolo,municipio:'Cuiabá',criado_em:report.criado_em,envio_anonimo:true,
@@ -94,6 +105,17 @@ for(const page of ['painel-admin','painel-bombeiro']){
   assert.equal(rotuloProtocolo.textContent,'Protocolo');
   assert.equal(rotuloProtocolo.getAttribute('aria-hidden'),'true');
   assert.equal(w.document.querySelector('.email-message-form'),null);
+  const botaoRelacoes=[...w.document.querySelectorAll('button')].find(b=>b.textContent==='Conferir relatos relacionados');
+  botaoRelacoes.click();
+  await flush();
+  const fazerVinculo=w.document.querySelector('.relacao-operacional form');
+  fazerVinculo.querySelector('textarea').value='Mesmo local e mesma hora';
+  fazerVinculo.dispatchEvent(new w.Event('submit',{cancelable:true}));
+  await flush();
+  assert.match(botaoRelacoes.parentElement.querySelector('[role=status]').textContent,/Relatos vinculados/);
+  const desfazer=[...w.document.querySelectorAll('.relacao-operacional button')].find(b=>b.textContent==='Desfazer vínculo');
+  assert.equal(Boolean(desfazer),page==='painel-admin');
+
   const verIndicios=[...w.document.querySelectorAll('button')].find(botao=>botao.textContent==='Ver indícios');
   verIndicios.click();
   await flush();

@@ -390,4 +390,40 @@ await act(oid,osid,'operador');
 await assert.rejects(parecido(),/Acesso restrito/);
 await db.exec('reset role');
 console.log('PASS: limite móvel expira em 60 segundos e o aviso de duplicidade consulta a própria conta.');
+const relacoes = async relato => (await db.query(
+  'select public.listar_relacoes_operacionais($1) as dados',[relato]
+)).rows[0].dados;
+const relacionar = async (a,b,vincular,motivo) => (await db.query(
+  'select public.alterar_relacao_operacional($1,$2,$3,$4) as alterado',[a,b,vincular,motivo]
+)).rows[0].alterado;
+const motivo = 'Mesmo trecho da rodovia e horário conferido';
+await act(id,sid,'cidadao');
+await assert.rejects(relacoes(alvoTriagem),/Acesso restrito/);
+await assert.rejects(relacionar(alvoTriagem,vizinhaTriagem,true,motivo),/Acesso restrito/);
+await act(oid,osid,'operador');
+assert.equal((await relacoes(alvoTriagem)).sugestoes[0].id,vizinhaTriagem);
+await assert.rejects(relacionar(alvoTriagem,alvoTriagem,true,motivo),/dois relatos/);
+assert.equal(await relacionar(alvoTriagem,vizinhaTriagem,true,motivo),true);
+assert.equal(await relacionar(vizinhaTriagem,alvoTriagem,true,motivo),false);
+const confirmados = (await relacoes(vizinhaTriagem)).vinculados;
+assert.equal(confirmados[0].id,alvoTriagem);
+assert.equal(confirmados[0].justificativa,motivo);
+assert.equal(Object.hasOwn(confirmados[0],'denunciante_id'),false);
+await assert.rejects(relacionar(alvoTriagem,vizinhaTriagem,false,motivo),/Acesso restrito/);
+await act(aid,asid,'administrador');
+const motivoDesfazer = 'Equipe confirmou incêndios diferentes';
+assert.equal(await relacionar(alvoTriagem,vizinhaTriagem,false,motivoDesfazer),true);
+assert.equal((await relacoes(alvoTriagem)).vinculados.length,0);
+await db.exec('reset role');
+const auditoriaVinculos = (await db.query(
+  "select ator_id,acao,dados_novos->>'justificativa' motivo from public.logs_auditoria where entidade='vinculos_operacionais' order by acao desc"
+)).rows;
+assert.deepEqual(auditoriaVinculos,[
+  {ator_id:oid,acao:'INSERT',motivo},
+  {ator_id:aid,acao:'DELETE',motivo:motivoDesfazer},
+]);
+const originais=(await db.query('select id,status from public.denuncias where id in ($1,$2)',[alvoTriagem,vizinhaTriagem])).rows;
+assert.equal(originais.length,2);
+assert.ok(originais.every(relato=>relato.status==='recebida'));
+console.log('PASS: vínculo operacional simétrico e auditado preserva os relatos e só o administrador pode desfazer.');
 await db.close();
