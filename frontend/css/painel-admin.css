@@ -1445,3 +1445,18 @@ button {
   padding-inline-start: 1.25rem;
   overflow-wrap: anywhere;
 }
+
+
+.seguranca-denuncias {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+.seguranca-denuncias button {
+  max-width: 100%;
+  height: auto;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -64,6 +64,12 @@ os limiares ou considerar bloqueios adicionais.
 
 ### Aba Segurança, senhas e rajadas
 
+A migration `20261128000300_lista_indicios_administracao.sql` adiciona
+**Denúncias para revisar** à aba de segurança. A consulta analisa até 60 relatos
+abertos mais recentes das últimas 24 horas e lista até 20 com indícios. Inclui
+envios anônimos, inclusive os vinculados depois, sem identificar a conta no
+resultado. Os indícios orientam a revisão e não alteram o atendimento.
+
 A aba **Segurança** é exclusiva do administrador. Mostra dados agregados das
 últimas 24 horas, janelas de rajada que atingiram o limite e até dez contas com
 cinco ou mais falhas de senha nos últimos 15 minutos. O horário das 0h às 5h
@@ -94,7 +100,7 @@ nem contar cada tentativa adicional.
 
 O bombeiro continua com **Ver indícios** por ocorrência, sem acesso aos
 indicadores de login. O cidadão vê o aviso somente quando atinge um limite
-do servidor. Para testar em homologação, aplique as duas migrations de
+do servidor. Para testar em homologação, aplique as migrations de
 triagem e segurança, publique a função atualizada `denuncias` e teste com
 contas e relatos fictícios. Acompanhe os bloqueios em redes compartilhadas
 antes de alterar os limites ou aplicar em produção.

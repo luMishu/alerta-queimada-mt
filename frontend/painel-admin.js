@@ -556,6 +556,37 @@ async function atualizarPainel(manual = false){
     carregandoPainel=false;botaoAtualizar.disabled=false;
   }
 }
+async function carregarDenunciasSeguranca() {
+  const estado = document.getElementById("segurancaDenunciasEstado");
+  const lista = document.getElementById("segurancaDenuncias");
+  estado.textContent = "Consultando denúncias…";
+  lista.replaceChildren();
+  try {
+    const registros = await AQ.operations.denunciasComIndicios();
+    for (const registro of registros) {
+      const sinais = [];
+      if (registro.indicios.risco === "atencao_prioritaria") sinais.push("Atenção prioritária");
+      if (registro.indicios.proximas) sinais.push("Possível mesma ocorrência");
+      if (registro.indicios.volume_repetido) sinais.push("Volume elevado por conta");
+      const linha = document.createElement("li");
+      const botao = document.createElement("button");
+      botao.type = "button";
+      botao.className = "btn btn-outline btn-sm";
+      botao.textContent = [registro.municipio, fmtDate(registro.criado_em), registro.envio_anonimo ? "Envio anônimo" : "Envio com conta", ...sinais].join(" · ");
+      botao.onclick = async () => {
+        if (!reports.some(item => item.protocolo === registro.protocolo)) await atualizarPainel();
+        openOccDetails(registro.protocolo);
+      };
+      linha.append(botao);
+      lista.append(linha);
+    }
+    estado.textContent = registros.length ? "Se necessário, abra o detalhe para comparar os relatos." :
+      "Nenhum indício nos relatos recentes analisados.";
+  } catch {
+    estado.textContent = "Não foi possível consultar as denúncias com indícios.";
+  }
+}
+
 const botaoSeguranca = document.getElementById("atualizarSeguranca");
 async function carregarSeguranca() {
   if (botaoSeguranca.disabled) return;
@@ -564,6 +595,7 @@ async function carregarSeguranca() {
   const lista = document.getElementById("segurancaContas");
   botaoSeguranca.disabled = true;
   estado.textContent = "Consultando indicadores…";
+  const consultaDenuncias = carregarDenunciasSeguranca();
   try {
     const dados = await AQ.operations.resumoSeguranca();
     const campos = {
@@ -591,6 +623,7 @@ async function carregarSeguranca() {
     lista.replaceChildren();
     estado.textContent = "Não foi possível consultar a segurança. Confira a configuração do ambiente e tente novamente.";
   } finally {
+    await consultaDenuncias;
     botaoSeguranca.disabled = false;
   }
 }

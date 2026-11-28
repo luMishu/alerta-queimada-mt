@@ -352,9 +352,17 @@ for (let tentativa=0; tentativa<4; tentativa++) {
 const resumoSeguranca = async () => (await db.query('select public.resumo_seguranca() as dados')).rows[0].dados;
 await act(oid,osid,'operador');
 await assert.rejects(resumoSeguranca(),/Acesso restrito/);
+await assert.rejects(db.query('select public.listar_denuncias_com_indicios()'),/Acesso restrito/);
 await assert.rejects(verificarSenha(id,true),/permission denied/);
 await act(aid,asid,'administrador');
 const resumo = await resumoSeguranca();
+const listaTriagem = (await db.query('select public.listar_denuncias_com_indicios() as dados')).rows[0].dados;
+const vizinha = listaTriagem.find(registro => registro.id === vizinhaTriagem);
+assert.equal(vizinha.envio_anonimo,true);
+assert.equal(vizinha.indicios.proximas,1);
+assert.equal(Object.hasOwn(vizinha,'denunciante_id'),false);
+assert.equal(listaTriagem.find(registro => registro.id === alvoTriagem).indicios.volume_repetido,true);
+
 assert.equal(resumo.falhas_senha,5);
 assert.equal(resumo.verificacoes_validas,1);
 assert.equal(resumo.janelas_rajada_atingidas,1);

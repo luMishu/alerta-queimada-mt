@@ -16,6 +16,10 @@ async function setup(page,role='admin',initialListError=null){
       if(name==='listar_ocorrencias'){listCalls++;return listError?{error:listError}:{data:[report]};}
       if(name==='listar_usuarios_painel')return{data:users};
       if(name==='listar_avisos_email')return{data:[]};
+      if(name==='listar_denuncias_com_indicios')return{data:[{
+        id:report.id,protocolo:report.protocolo,municipio:'Cuiabá',criado_em:report.criado_em,envio_anonimo:true,
+        indicios:{risco:'revisar',proximas:2,volume_repetido:false}
+      }]};
       if(name==='resumo_seguranca')return{data:{
         falhas_senha:6,verificacoes_validas:3,verificacoes_validas_madrugada:1,janelas_rajada_atingidas:2,
         contas_em_atencao:[{nome:'Cidadão Teste',falhas_recentes:5}]
@@ -48,6 +52,12 @@ for(const page of ['painel-admin','painel-bombeiro']){
     await flush();
     assert.equal(w.document.getElementById('conteudo-seguranca').hidden,false);
     assert.equal(w.document.getElementById('segurancaRajadas').textContent,'2');
+    const denunciaEmSeguranca=w.document.querySelector('#segurancaDenuncias button');
+    assert.match(denunciaEmSeguranca.textContent,/Envio anônimo · Possível mesma ocorrência/);
+    denunciaEmSeguranca.click();
+    assert.ok(w.document.getElementById('occModalOverlay').classList.contains('open'));
+    w.document.getElementById('occModalClose').click();
+
     assert.match(w.document.getElementById('segurancaContas').textContent,/Cidadão Teste · 5 tentativas/);
 
     assert.equal(w.document.getElementById('gestaoUF').options.length,28);
