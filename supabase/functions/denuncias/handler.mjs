@@ -44,9 +44,10 @@ export function createHandler({admin,secret,origins=['http://127.0.0.1:5500','ht
       const limit=async(key,max,seconds)=>{
         const {data,error}=await admin.rpc('consumir_limite_denuncias',{p_chave:key,p_limite:max,p_segundos:seconds});
         if(error)throw Error('rate_backend');
-        if(!data)throw new InputError('Muitas solicitações. Aguarde antes de tentar novamente.',429);
+        if(!data)throw new InputError('Muitas tentativas de envio. Aguarde e tente novamente. Em caso de perigo imediato, ligue 193.',429);
       };
       // O limite por origem vem antes do global.
+      await limit('envio-rajada:'+digest,3,60);
       await limit('envio:'+digest,10,3600);
       await limit('envio-global',500,3600);
       const reader=req.body?.getReader(), chunks=[];let total=0;

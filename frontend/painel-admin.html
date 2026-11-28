@@ -97,6 +97,9 @@
           <button id="aba-auditoria" type="button" data-admin-tab="auditoria" role="tab" aria-controls="conteudo-auditoria" aria-selected="false">
             Auditoria
           </button>
+          <button id="aba-seguranca" type="button" data-admin-tab="seguranca" role="tab" aria-controls="conteudo-seguranca" aria-selected="false">
+            Segurança
+          </button>
           <button id="aba-operacao" type="button" data-admin-tab="operacao" role="tab" aria-controls="conteudo-operacao" aria-selected="false">
             Operação
           </button>
@@ -415,6 +418,29 @@
                 </thead>
                 <tbody id="logBody"></tbody>
               </table>
+            </div>
+          </div>
+        </section>
+        <section id="conteudo-seguranca" role="tabpanel" aria-labelledby="aba-seguranca" hidden>
+          <div class="card" id="seguranca">
+            <div class="card-head">
+              <div>
+                <h3 class="card-title">Monitoramento de segurança</h3>
+                <p class="card-sub">Indicadores das últimas 24 horas. Horário de Cuiabá.</p>
+              </div>
+              <button id="atualizarSeguranca" type="button" class="btn btn-outline">Atualizar indicadores</button>
+            </div>
+            <div class="analysis-surface">
+              <p id="segurancaEstado" role="status"></p>
+              <dl id="segurancaResumo" class="seguranca-resumo" hidden>
+                <div><dt>Senhas incorretas</dt><dd id="segurancaFalhas"></dd></div>
+                <div><dt>Senhas verificadas</dt><dd id="segurancaValidas"></dd></div>
+                <div><dt>Senhas verificadas entre 0h e 5h</dt><dd id="segurancaMadrugada"></dd></div>
+                <div><dt>Janelas com bloqueio de rajadas</dt><dd id="segurancaRajadas"></dd></div>
+              </dl>
+              <h4>Contas com pelo menos 5 falhas em 15 minutos</h4>
+              <ul id="segurancaContas"></ul>
+              <p class="card-sub">A atividade de madrugada é informativa. Os sinais pedem revisão e não mudam a situação das denúncias.</p>
             </div>
           </div>
         </section>

@@ -16,6 +16,10 @@ async function setup(page,role='admin',initialListError=null){
       if(name==='listar_ocorrencias'){listCalls++;return listError?{error:listError}:{data:[report]};}
       if(name==='listar_usuarios_painel')return{data:users};
       if(name==='listar_avisos_email')return{data:[]};
+      if(name==='resumo_seguranca')return{data:{
+        falhas_senha:6,verificacoes_validas:3,verificacoes_validas_madrugada:1,janelas_rajada_atingidas:2,
+        contas_em_atencao:[{nome:'Cidadão Teste',falhas_recentes:5}]
+      }};
       if(name==='consultar_indicios_triagem'){assert.equal(args.p_denuncia,'report-id');return{data:{
         risco:'atencao_prioritaria',volume_repetido:true,proximas:2,tem_coordenadas:true
       }};}
@@ -40,6 +44,12 @@ for(const page of ['painel-admin','painel-bombeiro']){
   assert.equal(w.document.getElementById('mapCount').textContent,'0 com localização no mapa · 1 sem coordenadas');
   if(page==='painel-admin'){
     assert.equal(w.document.getElementById('gestaoTotal').textContent,'2');
+    w.document.getElementById('aba-seguranca').click();
+    await flush();
+    assert.equal(w.document.getElementById('conteudo-seguranca').hidden,false);
+    assert.equal(w.document.getElementById('segurancaRajadas').textContent,'2');
+    assert.match(w.document.getElementById('segurancaContas').textContent,/Cidadão Teste · 5 tentativas/);
+
     assert.equal(w.document.getElementById('gestaoUF').options.length,28);
     assert.equal(w.document.getElementById('gestaoCitizens').textContent,'1');
     assert.match(w.document.getElementById('gestaoTopRegions').textContent,/Cuiabá/);

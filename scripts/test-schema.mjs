@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const db = new PGlite();
 await db.exec(`
-create role anon; create role authenticated; create role service_role bypassrls;
+create role anon; create role authenticated; create role supabase_auth_admin; create role service_role bypassrls;
 create schema auth; create schema extensions;
 create schema storage;
 create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
@@ -335,4 +335,31 @@ assert.equal(vinculoAnterior.volume_repetido,false);
 assert.equal(vinculoAnterior.tem_coordenadas,false);
 await db.exec('reset role');
 console.log('PASS: indícios de triagem isolam permissões, não atribuem denúncia anônima vinculada à conta e comparam localização e risco.');
+const verificarSenha = async (conta, valid) => (await db.query(
+  'select public.registrar_verificacao_senha($1) as dados',
+  [JSON.stringify({user_id:conta,valid})]
+)).rows[0].dados;
+await db.exec('set role supabase_auth_admin');
+for (let tentativa=0; tentativa<5; tentativa++) {
+  assert.deepEqual(await verificarSenha(id,false),{decision:'continue'});
+}
+assert.deepEqual(await verificarSenha(id,true),{decision:'continue'});
+await db.exec('reset role');
+await db.exec('set role service_role');
+for (let tentativa=0; tentativa<4; tentativa++) {
+  assert.equal((await db.query("select public.consumir_limite_denuncias('envio-rajada:teste',3,60) as permitido")).rows[0].permitido,tentativa<3);
+}
+const resumoSeguranca = async () => (await db.query('select public.resumo_seguranca() as dados')).rows[0].dados;
+await act(oid,osid,'operador');
+await assert.rejects(resumoSeguranca(),/Acesso restrito/);
+await assert.rejects(verificarSenha(id,true),/permission denied/);
+await act(aid,asid,'administrador');
+const resumo = await resumoSeguranca();
+assert.equal(resumo.falhas_senha,5);
+assert.equal(resumo.verificacoes_validas,1);
+assert.equal(resumo.janelas_rajada_atingidas,1);
+assert.equal(resumo.contas_em_atencao[0].conta,id);
+assert.equal(resumo.contas_em_atencao[0].falhas_recentes,5);
+await db.exec('reset role');
+console.log('PASS: hook monitora tentativas sem bloquear senha válida, resumo é exclusivo da administração e rajada é limitada.');
 await db.close();

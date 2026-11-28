@@ -86,6 +86,7 @@
       if(error)throw failure(error);
       return data.map(l=>({quando:Date.parse(l.criado_em),usuario:l.ator_id||'Serviço do sistema',acao:l.acao,detalhe:`${l.entidade} · ${l.registro_id||''}`}));
     },
+    async resumoSeguranca(){return rpc('resumo_seguranca');},
     async emails(id){await requireRole(true);return rpc('listar_avisos_email',{p_denuncia:id});},
     mountEmails(container,record){
       if(AQ.auth.current?.perfil!=='admin')return;

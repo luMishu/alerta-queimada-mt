@@ -62,6 +62,43 @@ Em homologação, use `npm test` e teste com relatos fictícios em horários e
 locais próximos. Compare as sugestões com a triagem humana antes de ajustar
 os limiares ou considerar bloqueios adicionais.
 
+### Aba Segurança, senhas e rajadas
+
+A aba **Segurança** é exclusiva do administrador. Mostra dados agregados das
+últimas 24 horas, janelas de rajada que atingiram o limite e até dez contas com
+cinco ou mais falhas de senha nos últimos 15 minutos. O horário das 0h às 5h
+segue Cuiabá e conta somente verificações de senha que o provedor marcou como
+válidas. Horário e falhas anteriores não impedem um acesso com senha correta.
+
+O Supabase Auth continua responsável por validar senhas e aplicar o limite de
+tentativas da API de autenticação. Para coletar as verificações de senha, use
+um projeto de homologação com suporte ao hook **Password Verification Attempt**
+e configure a função PostgreSQL `public.registrar_verificacao_senha` em
+**Authentication → Hooks**, depois de aplicar
+`20261128000200_monitoramento_seguranca.sql`. O aplicativo não precisa de
+um provedor externo adicional. O hook recebe eventos de verificação de senha,
+não registra a senha nem cobre OAuth, códigos de e-mail ou tentativas de nomes
+de conta desconhecidos que não chegam à verificação. Sem hook configurado,
+a aba informa que não há dados de verificações. A tabulação usa o identificador
+da conta, os totais por minuto e a hora. Registros acima de sete dias são
+removidos quando há novas verificações.
+
+O servidor de denúncias aceita até três tentativas por origem na mesma janela
+de um minuto, inclusive para visitante. A quarta recebe HTTP 429 e uma
+orientação para esperar, com o número 193 em caso de perigo imediato. O
+formulário mantém os dados preenchidos. Os limites anteriores por hora,
+por conta e global continuam válidos. A origem usa o identificador derivado
+que o servidor já utiliza. Redes compartilhadas também dividem essa cota.
+O painel mostra quantas janelas chegaram ao bloqueio, sem divulgar a origem
+nem contar cada tentativa adicional.
+
+O bombeiro continua com **Ver indícios** por ocorrência, sem acesso aos
+indicadores de login. O cidadão vê o aviso somente quando atinge um limite
+do servidor. Para testar em homologação, aplique as duas migrations de
+triagem e segurança, publique a função atualizada `denuncias` e teste com
+contas e relatos fictícios. Acompanhe os bloqueios em redes compartilhadas
+antes de alterar os limites ou aplicar em produção.
+
 ## Publicação
 
 1. Autentique a CLI e vincule o projeto autorizado. Confira as migrations

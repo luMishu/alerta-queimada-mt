@@ -44,6 +44,7 @@
     if (/sending.*email|smtp/i.test(text)) return 'O provedor não conseguiu enviar o e-mail. Contate o administrador para verificar o SMTP.';
     if (code === 'email_not_confirmed') return 'Confirme seu e-mail com o código recebido antes de entrar.';
     if (code === 'invalid_credentials') return 'E-mail ou senha incorretos.';
+    if (error?.status === 429 || code === 'over_request_rate_limit') return 'Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.';
     if (/rate|too many|seconds/i.test(text)) return 'Muitas solicitações. Aguarde um minuto e tente novamente.';
     if (/otp|token.*expired/i.test(text)) return 'Código inválido ou expirado. Confira o e-mail ou peça outro código.';
     if (/email_address_not_authorized|email.*not.*allowed|email.*not.*authorized/i.test(code + text)) return 'O envio de e-mail precisa ser liberado pelo administrador no SMTP do Supabase.';

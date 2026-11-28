@@ -59,10 +59,10 @@ validSession=true;response=await handler(authRequest.clone());assert.equal(respo
 allow=false;response=await handler(request());assert.equal(response.status,429);allow=true;
 // O limite por origem vem antes do global: quem já estourou o seu não consome o de todos.
 limitKeys.length=0;response=await handler(request());assert.equal(response.status,200);
-assert.equal(limitKeys.length,2);assert.ok(limitKeys[0].startsWith('envio:'));assert.equal(limitKeys[1],'envio-global');
-allow=key=>!key.startsWith('envio:');limitKeys.length=0;
+assert.equal(limitKeys.length,3);assert.ok(limitKeys[0].startsWith('envio-rajada:'));assert.ok(limitKeys[1].startsWith('envio:'));assert.equal(limitKeys[2],'envio-global');
+allow=key=>!key.startsWith('envio-rajada:');limitKeys.length=0;
 response=await handler(request());assert.equal(response.status,429);
-assert.equal(limitKeys.length,1);assert.ok(limitKeys[0].startsWith('envio:'));
+assert.equal(limitKeys.length,1);assert.ok(limitKeys[0].startsWith('envio-rajada:'));
 allow=true;limitKeys.length=0;
 response=await handler(new Request('https://example.invalid',{method:'POST',headers:{Origin:'https://untrusted.invalid'}}));assert.equal(response.status,403);
 response=await handler(new Request('https://example.invalid',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({protocolo:protocol})}));assert.equal(response.status,403);

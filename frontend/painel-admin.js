@@ -556,6 +556,46 @@ async function atualizarPainel(manual = false){
     carregandoPainel=false;botaoAtualizar.disabled=false;
   }
 }
+const botaoSeguranca = document.getElementById("atualizarSeguranca");
+async function carregarSeguranca() {
+  if (botaoSeguranca.disabled) return;
+  const estado = document.getElementById("segurancaEstado");
+  const resumo = document.getElementById("segurancaResumo");
+  const lista = document.getElementById("segurancaContas");
+  botaoSeguranca.disabled = true;
+  estado.textContent = "Consultando indicadores…";
+  try {
+    const dados = await AQ.operations.resumoSeguranca();
+    const campos = {
+      segurancaFalhas: dados.falhas_senha,
+      segurancaValidas: dados.verificacoes_validas,
+      segurancaMadrugada: dados.verificacoes_validas_madrugada,
+      segurancaRajadas: dados.janelas_rajada_atingidas
+    };
+    for (const [id, valor] of Object.entries(campos)) {
+      document.getElementById(id).textContent = Number(valor).toLocaleString("pt-BR");
+    }
+    lista.replaceChildren();
+    for (const conta of dados.contas_em_atencao) {
+      const item = document.createElement("li");
+      item.textContent = `${conta.nome} · ${conta.falhas_recentes} tentativas incorretas`;
+      lista.append(item);
+    }
+    resumo.hidden = false;
+    const semContas = dados.contas_em_atencao.length === 0 ? " Nenhuma conta passou do limiar recente." : "";
+    estado.textContent = Number(dados.falhas_senha) + Number(dados.verificacoes_validas) === 0
+      ? "Nenhuma verificação de senha registrada no período. A coleta depende da integração ativada no Supabase."
+      : "Indicadores atualizados." + semContas;
+  } catch {
+    resumo.hidden = true;
+    lista.replaceChildren();
+    estado.textContent = "Não foi possível consultar a segurança. Confira a configuração do ambiente e tente novamente.";
+  } finally {
+    botaoSeguranca.disabled = false;
+  }
+}
+botaoSeguranca.onclick = carregarSeguranca;
+
 const tabs = [...document.querySelectorAll('[data-admin-tab]')];
 function selecionarAba(selected) {
   for (const tab of tabs) {
@@ -564,6 +604,7 @@ function selecionarAba(selected) {
     tab.tabIndex = 0;
     document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
   }
+  if (selected.dataset.adminTab === 'seguranca') void carregarSeguranca();
   if (selected.dataset.adminTab === 'operacao') {
     solicitarMapaAdmin();
     requestAnimationFrame(() => {
