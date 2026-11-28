@@ -89,8 +89,9 @@ a aba informa que não há dados de verificações. A tabulação usa o identifi
 da conta, os totais por minuto e a hora. Registros acima de sete dias são
 removidos quando há novas verificações.
 
-O servidor de denúncias aceita até três tentativas por origem na mesma janela
-de um minuto, inclusive para visitante. A quarta recebe HTTP 429 e uma
+O servidor de denúncias aceita até três tentativas por origem nos últimos
+60 segundos, inclusive para visitante. A janela é móvel e o banco serializa
+tentativas simultâneas pela mesma origem. A quarta recebe HTTP 429 e uma
 orientação para esperar, com o número 193 em caso de perigo imediato. O
 formulário mantém os dados preenchidos. Os limites anteriores por hora,
 por conta e global continuam válidos. A origem usa o identificador derivado
@@ -98,10 +99,24 @@ que o servidor já utiliza. Redes compartilhadas também dividem essa cota.
 O painel mostra quantas janelas chegaram ao bloqueio, sem divulgar a origem
 nem contar cada tentativa adicional.
 
+A migration `20261128000400_rajada_movel_e_aviso_duplicidade.sql` habilita
+a janela móvel e a verificação de relatos parecidos. Em envios identificados,
+o cidadão recebe um aviso quando já existe relato aberto do mesmo tipo e
+município, nos últimos 30 minutos, a até 500 m ou com via e número/bairro
+correspondentes na ausência de coordenadas. A consulta retorna apenas
+um sinal sobre os envios identificados da própria conta. Ele pode revisar,
+acompanhar em outra aba ou continuar se houver informação nova.
+
+Quando o navegador já obteve uma posição com precisão de até 1 km, o
+formulário também pede revisão se o ponto informado do fogo estiver a mais
+de 5 km, descontada a margem de precisão. A comparação ocorre no navegador,
+inclusive em envios anônimos. A posição do dispositivo não vai para a API
+como uma segunda coordenada e o resultado não afeta a triagem ou a cota.
+
 O bombeiro continua com **Ver indícios** por ocorrência, sem acesso aos
 indicadores de login. O cidadão vê o aviso somente quando atinge um limite
 do servidor. Para testar em homologação, aplique as migrations de
-triagem e segurança, publique a função atualizada `denuncias` e teste com
+triagem e segurança, publique a função atualizada `denuncias` depois das migrations e teste com
 contas e relatos fictícios. Acompanhe os bloqueios em redes compartilhadas
 antes de alterar os limites ou aplicar em produção.
 

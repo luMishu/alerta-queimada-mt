@@ -49,6 +49,12 @@
         group.append(button,link);if(player)group.append(player);group.append(hint);container.appendChild(group);
       });
     },
+    async verificarRelatoParecido({tipo, endereco}){
+      const {data,error}=await client.rpc('verificar_relato_parecido',{p_relato:{tipo,endereco}})
+        .abortSignal(AbortSignal.timeout(2500));
+      if (error) throw error;
+      return data === true;
+    },
     async submit(data,files,key,proof,recording){
       const form=new FormData();form.append('dados',JSON.stringify(data));form.append('chave',key);
       for(const file of files)form.append('arquivos',file);

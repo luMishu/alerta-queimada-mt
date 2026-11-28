@@ -728,6 +728,43 @@ function limparRascunho(){
   sessionStorage.removeItem(FORM_DRAFT_KEY);
 }
 
+function pontoDistante(ponto) {
+  const atual = window.AQLocation?.getCached();
+  if (!ponto || !atual || !Number.isFinite(atual.accuracy) || atual.accuracy > 1000) return false;
+  const rad = valor => valor * Math.PI / 180;
+  const a = Math.sin(rad(ponto.latitude - atual.latitude) / 2) ** 2
+    + Math.cos(rad(atual.latitude)) * Math.cos(rad(ponto.latitude))
+    * Math.sin(rad(ponto.longitude - atual.longitude) / 2) ** 2;
+  const distancia = 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
+  return distancia > 5 + atual.accuracy / 1000;
+}
+
+async function confirmarEnvio(duplicata, distante) {
+  if (!duplicata && !distante) return true;
+  const janela = document.createElement("dialog");
+  janela.className = "link-recovery-dialog";
+  janela.setAttribute("aria-labelledby", "tituloRevisarEnvio");
+  janela.innerHTML = `<div class="link-recovery-content">
+    <h2 id="tituloRevisarEnvio">Confira antes de enviar</h2>
+    ${duplicata ? "<p>Sua conta já enviou um relato parecido nesse local recentemente. Acompanhe o registro ou envie outro se houver informação nova.</p>" : ""}
+    ${distante ? "<p>O ponto indicado fica longe da posição obtida neste navegador. Se você avistou o fogo de longe ou saiu do local, pode continuar após conferir o ponto.</p>" : ""}
+    <form method="dialog" class="link-recovery-actions">
+      <button type="submit" value="revisar" class="btn btn-outline" autofocus>Voltar ao formulário</button>
+      ${duplicata ? '<a class="btn btn-outline" href="minhas-denuncias.html" target="_blank" rel="noopener">Acompanhar em outra aba</a>' : ""}
+      <button type="submit" value="enviar" class="btn btn-primary">Enviar mesmo assim</button>
+    </form>
+  </div>`;
+  const resultado = new Promise(resolver => {
+    janela.addEventListener("close", () => {
+      janela.remove();
+      resolver(janela.returnValue === "enviar");
+    }, { once: true });
+  });
+  document.body.append(janela);
+  janela.showModal();
+  return resultado;
+}
+
 /* SUBMIT */
 let submitting=false, submissionKey=crypto.randomUUID(), submissionSignature='', proof;
 reportForm.addEventListener("submit", async (e) => {
@@ -813,6 +850,13 @@ reportForm.addEventListener("submit", async (e) => {
   const submitBtn=reportForm.querySelector('button[type="submit"]'),original=submitBtn.innerHTML;
   submitBtn.disabled=true;submitBtn.textContent='Enviando denúncia e anexos...';cancelBtn.disabled=true;
   try {
+    let duplicata = false;
+    if (novaDenuncia.vincular && AQ.reports.verificarRelatoParecido) {
+      submitBtn.textContent = "Conferindo relato…";
+      duplicata = await AQ.reports.verificarRelatoParecido(novaDenuncia).catch(() => false);
+    }
+    if (!await confirmarEnvio(duplicata, pontoDistante(coords))) return;
+    submitBtn.textContent = "Enviando denúncia e anexos...";
     if (!novaDenuncia.vincular && !proof) {
       const claim = await AQ.reportClaim.prepare();
       proof = claim.secret;

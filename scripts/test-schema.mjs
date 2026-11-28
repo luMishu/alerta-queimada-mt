@@ -370,4 +370,24 @@ assert.equal(resumo.contas_em_atencao[0].conta,id);
 assert.equal(resumo.contas_em_atencao[0].falhas_recentes,5);
 await db.exec('reset role');
 console.log('PASS: hook monitora tentativas sem bloquear senha válida, resumo é exclusivo da administração e rajada é limitada.');
+const origemMovel = 'd'.repeat(64);
+await db.exec('set role service_role');
+const consumirRajada = async () => (await db.query(
+  'select public.consumir_rajada_denuncias($1) as permitido',[origemMovel]
+)).rows[0].permitido;
+for (let tentativa=0; tentativa<4; tentativa++) assert.equal(await consumirRajada(),tentativa<3);
+await db.query("update private.limites_denuncias set janela=janela-interval '61 seconds' where chave=$1",
+  ['envio-movel:'+origemMovel]);
+assert.equal(await consumirRajada(),true);
+const parecido = async (ponto = coordenadas) => (await db.query(
+  'select public.verificar_relato_parecido($1) as existe',
+  [JSON.stringify({tipo:payload.tipo,endereco:{...payload.endereco,coordenadas:ponto}})]
+)).rows[0].existe;
+await act(id,sid,'cidadao');
+assert.equal(await parecido(),true);
+assert.equal(await parecido({ latitude:-15.62, longitude:-56.1 }),false);
+await act(oid,osid,'operador');
+await assert.rejects(parecido(),/Acesso restrito/);
+await db.exec('reset role');
+console.log('PASS: limite móvel expira em 60 segundos e o aviso de duplicidade consulta a própria conta.');
 await db.close();

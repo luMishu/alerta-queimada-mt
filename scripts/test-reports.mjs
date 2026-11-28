@@ -24,6 +24,7 @@ let allow=true,existing=null,writeError=false,stored=null,uploads=0,removed=0,va
 const limitKeys=[];
 const admin={
   rpc:async(name,args)=>{
+    if(name==='consumir_rajada_denuncias'){const chave='envio-rajada:'+args.p_origem;limitKeys.push(chave);return{data:typeof allow==='function'?allow(chave):allow};}
     if(name==='consumir_limite_denuncias'){limitKeys.push(args.p_chave);return{data:typeof allow==='function'?allow(args.p_chave):allow};}
     if(name==='verificar_sessao_denuncia')return{data:validSession};
     if(name==='consultar_denuncia_publica')return{data:{protocolo:protocol,status:'recebida',municipio:'Cuiabá'}};

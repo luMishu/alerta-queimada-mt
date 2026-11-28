@@ -41,13 +41,16 @@ export function createHandler({admin,secret,origins=['http://127.0.0.1:5500','ht
       const ip=(req.headers.get('x-forwarded-for')||'unknown').split(',').at(-1).trim();
       const bytes=new TextEncoder().encode(secret+':'+ip);
       const digest=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(b=>b.toString(16).padStart(2,'0')).join('');
+      const avisoLimite='Muitas tentativas de envio. Aguarde e tente novamente. Em caso de perigo imediato, ligue 193.';
       const limit=async(key,max,seconds)=>{
         const {data,error}=await admin.rpc('consumir_limite_denuncias',{p_chave:key,p_limite:max,p_segundos:seconds});
         if(error)throw Error('rate_backend');
-        if(!data)throw new InputError('Muitas tentativas de envio. Aguarde e tente novamente. Em caso de perigo imediato, ligue 193.',429);
+        if(!data)throw new InputError(avisoLimite,429);
       };
       // O limite por origem vem antes do global.
-      await limit('envio-rajada:'+digest,3,60);
+      const { data: podeEnviar, error: erroRajada } = await admin.rpc('consumir_rajada_denuncias', { p_origem: digest });
+      if (erroRajada) throw Error('rate_backend');
+      if (!podeEnviar) throw new InputError(avisoLimite,429);
       await limit('envio:'+digest,10,3600);
       await limit('envio-global',500,3600);
       const reader=req.body?.getReader(), chunks=[];let total=0;
