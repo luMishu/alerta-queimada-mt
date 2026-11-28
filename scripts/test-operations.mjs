@@ -16,6 +16,9 @@ async function setup(page,role='admin',initialListError=null){
       if(name==='listar_ocorrencias'){listCalls++;return listError?{error:listError}:{data:[report]};}
       if(name==='listar_usuarios_painel')return{data:users};
       if(name==='listar_avisos_email')return{data:[]};
+      if(name==='consultar_indicios_triagem'){assert.equal(args.p_denuncia,'report-id');return{data:{
+        risco:'atencao_prioritaria',volume_repetido:true,proximas:2,tem_coordenadas:true
+      }};}
       if(name==='atualizar_status_ocorrencia'){statusCalls++;if(error)return{error};assert.equal(args.p_versao,report.versao);report={...report,status:args.p_status,versao:report.versao+1};return{};}
       if(name==='editar_usuario_painel'){userCalls++;const u=users.find(u=>u.id===args.p_id);u.nome=args.p_nome;u.papel=args.p_papel;u.ativo=args.p_ativo;return{};}
       throw Error(name);
@@ -71,6 +74,11 @@ for(const page of ['painel-admin','painel-bombeiro']){
   assert.equal(rotuloProtocolo.textContent,'Protocolo');
   assert.equal(rotuloProtocolo.getAttribute('aria-hidden'),'true');
   assert.equal(w.document.querySelector('.email-message-form'),null);
+  const verIndicios=[...w.document.querySelectorAll('button')].find(botao=>botao.textContent==='Ver indícios');
+  verIndicios.click();
+  await flush();
+  assert.match(verIndicios.parentElement.querySelector('[role=status]').textContent,/Atenção prioritária.*2 relato\(s\).*Volume recente/);
+
   assert.match(w.document.body.textContent,/Situação do fogo/);
   assert.equal(w.document.body.textContent.includes('contato privado'),page==='painel-admin');
   const form=w.document.querySelector('.status-update-form');assert.ok(form);

@@ -145,6 +145,7 @@ function openOccDetails(protocol){
         </div>`).join("")}
     </div>
   `;
+  AQ.operations.mountIndicios(occModalBody,r);
   AQ.operations.mountMedia(occModalBody,r,showToast);
   AQ.operations.mountEmails(occModalBody,r);
   AQ.operations.mountStatus(occModalBody,r,async()=>{await atualizarPainel();closeOccModal();},showToast);

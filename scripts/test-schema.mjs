@@ -306,4 +306,33 @@ assert.equal(await claim(legacySecret,id),false);
 await db.exec('reset role');
 console.log('PASS: vínculo com a função de envio anterior exige o segredo, inclusive após login.');
 console.log('PASS: vínculo, isolamento de áudio e validação de município no banco.');
+// As mesmas ocorrências geram sinais distintos de risco, volume e localização.
+const alvoTriagem = 'abababab-1111-4111-8111-111111111111';
+const vizinhaTriagem = 'abababab-2222-4222-8222-222222222222';
+const coordenadas = {latitude:-15.6,longitude:-56.1};
+const relatar = (idEnvio, usuario, sessao, pos, risco) => db.query(
+  'select public.registrar_denuncia($1,gen_random_uuid(),$2,$3,$4,$5)',
+  [idEnvio,usuario,sessao,JSON.stringify({...payload,riscoAVidaResposta:risco,endereco:{...payload.endereco,coordenadas:pos}}),'[]']
+);
+await db.exec('set role service_role');
+await relatar(vizinhaTriagem,null,null,{latitude:-15.609,longitude:-56.1},'nao');
+await relatar('abababab-3333-4333-8333-333333333333',null,null,{latitude:-15.64,longitude:-56.1},'nao');
+await relatar('abababab-4444-4444-8444-444444444444',id,sid,null,'nao');
+await relatar('abababab-5555-4555-8555-555555555555',id,sid,null,'nao');
+await relatar('abababab-6666-4666-8666-666666666666',id,sid,null,'nao');
+await relatar(alvoTriagem,id,sid,coordenadas,'sim');
+const indicios = async idEnvio => (await db.query('select public.consultar_indicios_triagem($1) as dados',[idEnvio])).rows[0].dados;
+await db.exec('reset role');
+await db.exec('set role anon');
+await assert.rejects(indicios(alvoTriagem),/permission denied/);
+await act(id,sid,'cidadao');
+await assert.rejects(indicios(alvoTriagem),/Acesso restrito/);
+await act(oid,osid,'operador');
+assert.deepEqual(await indicios(alvoTriagem),{risco:'atencao_prioritaria',volume_repetido:true,proximas:1,tem_coordenadas:true});
+assert.deepEqual(await indicios(vizinhaTriagem),{risco:'revisar',volume_repetido:false,proximas:1,tem_coordenadas:true});
+const vinculoAnterior=await indicios(legacyId);
+assert.equal(vinculoAnterior.volume_repetido,false);
+assert.equal(vinculoAnterior.tem_coordenadas,false);
+await db.exec('reset role');
+console.log('PASS: indícios de triagem isolam permissões, não atribuem denúncia anônima vinculada à conta e comparam localização e risco.');
 await db.close();

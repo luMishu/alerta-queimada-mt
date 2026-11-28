@@ -36,6 +36,32 @@ cidadão e o comprovante privado gerado no envio. A RPC
 `vincular_envio_anonimo` valida o comprovante temporário e impede sua
 reutilização. A consulta por protocolo público está desativada.
 
+## Experimento de triagem na branch mecanismo
+
+A migration `20261128000100_indicios_para_triagem.sql` habilita **Ver indícios**
+no detalhe da ocorrência para o bombeiro e o administrador. Os sinais são
+calculados pelo banco quando a equipe consulta:
+
+- **Volume por conta** marca a partir de quatro envios identificados da mesma
+  conta em uma hora, incluindo o relato analisado. O vínculo posterior de uma
+  denúncia anônima não entra nessa contagem.
+- **Relatos próximos** usa as coordenadas da ocorrência. Considera até 2 km e
+  até 30 minutos antes ou depois, com contagem limitada a dez. Sem coordenadas,
+  o painel informa que não houve comparação. Relatos próximos podem reforçar
+  a ocorrência e merecem leitura em conjunto.
+- **Atenção prioritária** é sugerida quando há risco à vida ou quando foi
+  informado fogo ativo de tamanho grande ou muito grande.
+
+Os sinais não mudam o status da ocorrência nem bloqueiam o envio. O servidor
+já limita os envios por origem, por conta autenticada e pelo volume total.
+O experimento não coleta a posição separada do denunciante. Uma distância
+grande entre o denunciante e o fogo pode indicar que ele avistou fumaça de
+longe ou já saiu para um lugar seguro.
+
+Em homologação, use `npm test` e teste com relatos fictícios em horários e
+locais próximos. Compare as sugestões com a triagem humana antes de ajustar
+os limiares ou considerar bloqueios adicionais.
+
 ## Publicação
 
 1. Autentique a CLI e vincule o projeto autorizado. Confira as migrations

@@ -116,6 +116,42 @@
         (proximo?item('Próximo de',proximo,true):'')+
         (AQ.auth.current?.perfil==='admin' && record.contato?item('Contato informado',record.contato,true):'');
     },
+    mountIndicios(container, record){
+      const secao = document.createElement('section');
+      const titulo = document.createElement('h4');
+      titulo.textContent = 'Indícios para triagem';
+      const botao = document.createElement('button');
+      botao.type = 'button';
+      botao.className = 'btn btn-outline btn-sm';
+      botao.textContent = 'Ver indícios';
+      const aviso = document.createElement('p');
+      aviso.setAttribute('role','status');
+      secao.append(titulo, botao, aviso);
+      container.append(secao);
+      botao.onclick = async () => {
+        botao.disabled = true;
+        aviso.textContent = 'Consultando…';
+        try {
+          const indicios = await rpc('consultar_indicios_triagem', { p_denuncia: record.id });
+          if (!indicios) throw Error('Ocorrência indisponível.');
+          const linhas = [
+            indicios.risco === 'atencao_prioritaria'
+              ? 'Atenção prioritária sugerida pelas informações do relato.'
+              : 'Risco a avaliar pela equipe.',
+            indicios.tem_coordenadas
+              ? (indicios.proximas ? `${indicios.proximas === 10 ? '10 ou mais' : indicios.proximas} relato(s) próximo(s) no tempo e no local. Podem se referir ao mesmo incêndio.`
+                : 'Nenhum relato próximo encontrado na janela analisada.')
+              : 'Sem coordenadas da ocorrência para comparar com outros relatos.'
+          ];
+          if (indicios.volume_repetido) linhas.push('Volume recente elevado associado à conta deste envio. Revise antes de tomar qualquer medida.');
+          aviso.textContent = linhas.join(' ');
+        } catch {
+          aviso.textContent = 'Não foi possível consultar os indícios. A triagem pode continuar.';
+        } finally {
+          botao.disabled = false;
+        }
+      };
+    },
     mountMedia(container,record,notify){
       AQ.reports.mountMedia(container,record.arquivos,notify);
     },

@@ -199,6 +199,7 @@ function openDetails(protocol){
   document.body.style.overflow="hidden";
   lucide.createIcons();
 
+  AQ.operations.mountIndicios(modalBody,r);
   AQ.operations.mountMedia(modalBody,r,showToast);
   AQ.operations.mountStatus(modalBody,r,async()=>{await reloadReports();closeModal();},showToast);
 }
