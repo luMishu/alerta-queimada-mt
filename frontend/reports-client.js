@@ -49,6 +49,15 @@
         group.append(button,link);if(player)group.append(player);group.append(hint);container.appendChild(group);
       });
     },
+    async statusMecanismo(){
+      const resposta = await fetch(config.url+'/functions/v1/denuncias',{
+        headers:{apikey:config.publishableKey}, cache:'no-store',signal:AbortSignal.timeout(4000)
+      });
+      if (resposta.status === 405) return 'funcao_antiga';
+      const dados = await resposta.json();
+      if (dados.mecanismo !== 'mecanismo-v1') throw Error('Diagnóstico indisponível.');
+      return dados.pronto === true ? 'pronto' : 'banco_pendente';
+    },
     async verificarRelatoParecido({tipo, endereco}){
       const {data,error}=await client.rpc('verificar_relato_parecido',{p_relato:{tipo,endereco}})
         .abortSignal(AbortSignal.timeout(2500));

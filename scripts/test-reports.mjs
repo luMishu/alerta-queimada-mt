@@ -24,6 +24,7 @@ let allow=true,existing=null,writeError=false,stored=null,uploads=0,removed=0,va
 const limitKeys=[];
 const admin={
   rpc:async(name,args)=>{
+    if(name==='status_mecanismo_denuncias')return {data:true};
     if(name==='consumir_rajada_denuncias'){const chave='envio-rajada:'+args.p_origem;limitKeys.push(chave);return{data:typeof allow==='function'?allow(chave):allow};}
     if(name==='consumir_limite_denuncias'){limitKeys.push(args.p_chave);return{data:typeof allow==='function'?allow(args.p_chave):allow};}
     if(name==='verificar_sessao_denuncia')return{data:validSession};
@@ -38,6 +39,10 @@ const admin={
   storage:{from:()=>({upload:async()=>{uploads++;return uploads===uploadErrorAt?{error:{message:'upload error'}}:{};},remove:async()=>{removed++;return{};}})}
 };
 const handler=createHandler({admin,secret:'TEST-ONLY-SECRET'});
+const testeEstado=await handler(new Request('https://example.invalid'));
+assert.equal(testeEstado.status,200);
+assert.deepEqual(await testeEstado.json(),{mecanismo:'mecanismo-v1',pronto:true});
+
 const request=(data=payload,files=[],proof=null,recording=null)=>{
   const body=new FormData();body.append('dados',JSON.stringify(data));body.append('chave',crypto.randomUUID());for(const f of files)body.append('arquivos',f);if(proof)body.append('comprovante',proof);if(recording)body.append('audio',recording);
   return new Request('https://example.invalid',{method:'POST',headers:{Origin:'http://localhost:5500'},body});
@@ -292,6 +297,10 @@ try {
   assert.match(dialog.textContent,/Denúncia enviada com sucesso/);
   assert.equal(dialog.querySelector('[data-claim]').textContent,'Entrar ou criar conta');
   assert.equal(JSON.parse(submissionWindow.sessionStorage.getItem('denuncia_comprovante')).proof,secret);
+  const segundo=(await submissionWindow.AQ.reportClaim.prepare()).secret;
+  submissionWindow.AQ.reportClaim.offer(segundo,null);
+  assert.deepEqual(JSON.parse(submissionWindow.sessionStorage.getItem('denuncia_comprovante')).map(ticket=>ticket.proof),[segundo,secret]);
+
   assert.doesNotMatch(dialog.textContent,new RegExp(secret));
 } finally {
   submissionDom.window.close();

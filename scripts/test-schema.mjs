@@ -1,6 +1,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import { createHandler } from '../supabase/functions/denuncias/handler.mjs';
 const db = new PGlite();
 await db.exec(`
 create role anon; create role authenticated; create role supabase_auth_admin; create role service_role bypassrls;
@@ -426,4 +427,48 @@ const originais=(await db.query('select id,status from public.denuncias where id
 assert.equal(originais.length,2);
 assert.ok(originais.every(relato=>relato.status==='recebida'));
 console.log('PASS: vínculo operacional simétrico e auditado preserva os relatos e só o administrador pode desfazer.');
+// Integra a função Edge aos contadores, permissões e gravação reais do banco local.
+await db.exec('set role service_role');
+const rpcIntegracao = {
+  status_mecanismo_denuncias: [[], ''],
+  consumir_rajada_denuncias: [['p_origem'], '$1'],
+  consumir_limite_denuncias: [['p_chave','p_limite','p_segundos'], '$1,$2,$3'],
+  verificar_sessao_denuncia: [['p_usuario','p_sessao'], '$1,$2'],
+  registrar_denuncia: [['p_id','p_chave','p_usuario','p_sessao','p_dados','p_midias'], '$1,$2,$3,$4,$5,$6'],
+};
+const edgeIntegrado = createHandler({
+  secret: 'teste-integracao-seguranca',
+  admin: {
+    async rpc(nome, args = {}) {
+      const [chaves, parametros] = rpcIntegracao[nome];
+      try {
+        const {rows} = await db.query(`select public.${nome}(${parametros}) as resultado`, chaves.map(chave => {
+          const valor = args[chave];
+          return valor && typeof valor === 'object' ? JSON.stringify(valor) : valor;
+        }));
+        return {data:rows[0].resultado};
+      } catch (error) { return {error}; }
+    },
+    from: () => ({select: () => ({eq: (_campo,chave) => ({async maybeSingle(){
+      const {rows} = await db.query('select id,protocolo,denunciante_id from public.denuncias where chave_envio=$1',[chave]);
+      return {data:rows[0] ?? null};
+    }})})}),
+    auth:{getUser:async()=>({data:{user:{id,email_confirmed_at:'2026-11-28'}}})}
+  }
+});
+const cabecalhosTeste = {origin:'http://localhost:5500','x-forwarded-for':'192.0.2.44'};
+let retorno = await edgeIntegrado(new Request('https://exemplo.invalid',{headers:cabecalhosTeste}));
+assert.deepEqual(await retorno.json(),{mecanismo:'mecanismo-v1',pronto:true});
+for (const [indice, vincular] of [false,true,false,true,false].entries()) {
+  const dados = {...payload,vincular,situacao:'ativo',riscoAVidaResposta:'nao',equipeNoLocal:'nao-sei',privacidade:{aceito:true}};
+  const body = new FormData();
+  body.set('dados',JSON.stringify(dados));
+  body.set('chave',crypto.randomUUID());
+  const headers = {...cabecalhosTeste};
+  if (vincular) headers.authorization = 'Bearer teste.' + btoa(JSON.stringify({session_id:sid})) + '.teste';
+  retorno = await edgeIntegrado(new Request('https://exemplo.invalid',{method:'POST',headers,body}));
+  assert.equal(retorno.status,indice<3?200:429,await retorno.text());
+}
+await db.exec('reset role');
+console.log('PASS: função Edge e banco compartilham a mesma rajada entre denúncias anônimas e logadas.');
 await db.close();

@@ -1,6 +1,25 @@
 (() => {
   const key = 'denuncia_comprovante';
   const pagina = location.pathname.split('/').pop().replace(/\.html$/, '');
+  function comprovantes() {
+    const salvo = JSON.parse(sessionStorage.getItem(key) || 'null');
+    const lista = Array.isArray(salvo) ? salvo : [salvo];
+    return lista.filter(item => item && /^[a-f0-9]{64}$/.test(item.proof) && item.until > Date.now());
+  }
+
+  function guardar(lista) {
+    if (!lista.length) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, JSON.stringify(lista.length === 1 ? lista[0] : lista));
+  }
+
+  function remover(ticket) {
+    const restantes = comprovantes().filter(item => item.proof !== ticket.proof);
+    guardar(restantes);
+    const action = document.querySelector('[data-open-claim]');
+    if (action) action.hidden = restantes.length === 0;
+    return restantes[0];
+  }
+
   function show(ticket, profile) {
     if (document.getElementById('linkRecoveryTitle')) return;
     const dialog = document.createElement('dialog');
@@ -33,7 +52,7 @@
       actions.forEach(action => { action.disabled = true; });
       try {
         await AQ.reports.claim(ticket.proof, profile.id);
-        sessionStorage.removeItem(key);
+        remover(ticket);
         if (pagina === 'minhas-denuncias') location.reload();
         else location.assign('minhas-denuncias.html');
       } catch (error) {
@@ -45,14 +64,17 @@
     const leaveSubmission = () => {
       if (pagina === 'denuncia') location.assign('acompanhar.html');
     };
+    let proximo;
     dialog.querySelector('[data-decline]').onclick = () => {
-      sessionStorage.removeItem(key);
-      const action = document.querySelector('[data-open-claim]');
-      if (action) action.hidden = true;
+      proximo = remover(ticket);
       dialog.close();
     };
     dialog.querySelector('[data-later]').onclick = () => dialog.close();
-    dialog.addEventListener('close', () => { dialog.remove(); leaveSubmission(); }, { once: true });
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      if (pagina !== 'denuncia' && proximo) show(proximo, AQ.auth.current);
+      else leaveSubmission();
+    }, { once: true });
     document.body.append(dialog);
     dialog.showModal();
   }
@@ -71,23 +93,22 @@
     },
     offer(proof, profile) {
       const ticket = { proof, until: Date.now() + 7 * 86400000 };
-      sessionStorage.setItem(key, JSON.stringify(ticket));
+      guardar([ticket, ...comprovantes().filter(item => item.proof !== proof)]);
       show(ticket, profile);
     },
   };
   if (pagina === 'minhas-denuncias' || pagina === 'acompanhar') {
     AQ.authReady.then(profile => {
-      const ticket = JSON.parse(sessionStorage.getItem(key) || 'null');
+      const lista = comprovantes();
+      guardar(lista);
+      const ticket = lista[0];
       if (!ticket || (profile && profile.perfil !== 'cidadao')) return;
-      if (ticket.until <= Date.now()) {
-        sessionStorage.removeItem(key);
-        return;
-      }
       const action = document.querySelector('[data-open-claim]');
       if (action) {
         action.hidden = false;
         action.onclick = () => {
-          if (sessionStorage.getItem(key)) show(ticket, AQ.auth.current);
+          const atual = comprovantes()[0];
+          if (atual) show(atual, AQ.auth.current);
         };
       }
       show(ticket, profile);

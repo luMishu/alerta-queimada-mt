@@ -134,6 +134,23 @@ permissões. O cidadão continua vendo somente os próprios relatos e a lista
 operacional não expõe identificação do denunciante. Não há alteração de
 estado, rejeição ou aviso automático decorrente do vínculo.
 
+### Conferir a versão usada no teste
+
+O formulário da branch avisa quando a função publicada é antiga ou quando
+as migrations do mecanismo estão pendentes. O diagnóstico é somente leitura.
+No endereço da função `/functions/v1/denuncias`, o método GET deve retornar
+`{"mecanismo":"mecanismo-v1","pronto":true}` depois da publicação da função
+e da aplicação das migrations. O código 405 indica a função anterior, e
+503 com `pronto:false` indica que o banco ainda não confirmou os recursos.
+
+Para conferir o limite, faça quatro envios válidos em menos de 60 segundos,
+na mesma rede, alternando envios anônimos e identificados. O quarto deve
+receber o aviso. Em envios anônimos, o formulário também avisa sobre um
+relato parecido enviado recentemente na mesma aba. Guarda só a assinatura
+local, sem consultar denúncias de outras pessoas. Cada envio anônimo tem seu
+próprio comprovante de vínculo, preservado na aba até confirmar, dispensar
+ou expirar.
+
 ## Publicação
 
 1. Autentique a CLI e vincule o projeto autorizado. Confira as migrations

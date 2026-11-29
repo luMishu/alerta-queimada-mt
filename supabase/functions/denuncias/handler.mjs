@@ -7,11 +7,16 @@ export function createHandler({admin,secret,origins=['http://127.0.0.1:5500','ht
     const headers={'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin',
       'X-Content-Type-Options':'nosniff',
       'Access-Control-Allow-Headers':'authorization, apikey, content-type, x-client-info',
-      'Access-Control-Allow-Methods':'POST, OPTIONS'};
+      'Access-Control-Allow-Methods':'GET, POST, OPTIONS'};
     if(origin&&origins.includes(origin))headers['Access-Control-Allow-Origin']=origin;
     const respond=(body,status=200)=>new Response(JSON.stringify(body),{status,headers});
     if(origin&&!origins.includes(origin))return respond({error:'Origem não autorizada.'},403);
     if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
+    if (req.method === 'GET') {
+      const {data,error} = await admin.rpc('status_mecanismo_denuncias');
+      const pronto = !error && data === true;
+      return respond({ mecanismo: 'mecanismo-v1', pronto }, pronto ? 200 : 503);
+    }
     if(req.method!=='POST')return respond({error:'Método não permitido.'},405);
     const staged=[];let committed=false, attemptedCommit=false, writeSucceeded=false, reportId=null;
     async function cleanupStaged(){
