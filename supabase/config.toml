@@ -448,3 +448,6 @@ verify_jwt = false
 # Mesmo esquema de status-emails: JWT no gateway E chave do executor conferida no banco.
 [functions.telegram-notify]
 verify_jwt = true
+
+[functions.login-protegido]
+verify_jwt = false

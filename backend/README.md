@@ -80,19 +80,27 @@ O indicador **Contas com login recente** usa o último login registrado pelo
 Supabase Auth. Cada conta conta uma vez na janela de 24 horas, incluindo logins
 por métodos como o Google. Ele funciona sem o hook e não mede senhas erradas.
 
-O Supabase Auth continua responsável por validar senhas e aplicar o limite de
-tentativas da API de autenticação. Para coletar as verificações de senha, use
-um projeto de homologação com suporte ao hook **Password Verification Attempt**
-e configure a função PostgreSQL `public.registrar_verificacao_senha` em
-**Authentication → Hooks → Password Verification Attempt → Postgres**, depois de aplicar
-`20261128000200_monitoramento_seguranca.sql`. Salve o hook no projeto usado pelo frontend. Uma falha já entra no contador.
-São necessárias cinco falhas em 15 minutos para a conta aparecer na lista de atenção. O hook recebe eventos de verificação de senha,
-não registra a senha nem cobre OAuth, códigos de e-mail ou tentativas de nomes
-de conta desconhecidos que não chegam à verificação. Sem hook configurado,
-a aba mostra um travessão nos indicadores de senha. A disponibilidade depende
-do plano. Confira os [requisitos do hook no Supabase](https://supabase.com/docs/guides/auth/auth-hooks/password-verification-hook). A tabulação usa o identificador
-da conta, os totais por minuto e a hora. Registros acima de sete dias são
-removidos quando há novas verificações.
+O login por senha do site passa pela Edge Function `login-protegido`,
+disponível no plano Free. O Supabase Auth valida a senha e emite a sessão.
+O servidor guarda contagens e horários, sem guardar a senha ou o IP em claro.
+Cinco falhas em 15 minutos suspendem a combinação de e-mail e origem por
+30 minutos. Após cada prazo, três novas falhas aumentam a espera para uma,
+duas e até quatro horas. Uma senha válida na mesma origem encerra a sequência.
+A etapa volta ao início após 24 horas sem novas falhas contabilizadas.
+
+A partir de cinco falhas recentes de uma conta confirmada, o administrador
+pode consultar o alerta e o titular recebe um aviso após entrar no site.
+Os alertas são gerados no máximo uma vez por hora por conta. A proteção cobre
+o login por senha do site. O endpoint público de autenticação do Supabase,
+o Google e os códigos de recuperação continuam sob os controles do Supabase
+Auth. Horário de madrugada é informativo. Mantenha o hook de senhas desligado
+neste fluxo para evitar duplicidade na contagem.
+
+Ao publicar, aplique a migration `20261130000400_protecao_login.sql`, publique
+`login-protegido` com `--no-verify-jwt` e então publique o frontend. A função
+aceita as mesmas origens configuradas em `REPORT_ALLOWED_ORIGINS`. Inclua o
+endereço do site nessa variável e, se estiver testando localmente, o endereço
+local correspondente.
 
 O servidor de denúncias aceita até três tentativas por origem nos últimos
 60 segundos, inclusive para visitante. A janela é móvel e o banco serializa

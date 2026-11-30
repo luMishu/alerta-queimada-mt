@@ -619,6 +619,21 @@ async function carregarSeguranca() {
   botaoSeguranca.disabled = true;
   estado.textContent = "Consultando indicadores…";
   const consultaDenuncias = carregarDenunciasSeguranca();
+  const estadoAlertas = document.getElementById("segurancaAlertasEstado");
+  const listaAlertas = document.getElementById("segurancaAlertasLogin");
+  estadoAlertas.textContent = "Consultando alertas…";
+  const consultaAlertas = AQ.operations.alertasLogin().then(eventos => {
+    const horario = new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Cuiaba'});
+    listaAlertas.replaceChildren(...eventos.map(evento => {
+      const item = document.createElement("li");
+      item.textContent = `${evento.nome} · ${evento.falhas} tentativas incorretas · ${horario.format(new Date(evento.criado_em))}`;
+      return item;
+    }));
+    estadoAlertas.textContent = eventos.length ? "" : "Nenhum alerta no período.";
+  }).catch(() => {
+    listaAlertas.replaceChildren();
+    estadoAlertas.textContent = "Não foi possível consultar os alertas de login.";
+  });
   try {
     const dados = await AQ.operations.resumoSeguranca();
     const haVerificacoes = Number(dados.falhas_senha) + Number(dados.verificacoes_validas) > 0;
@@ -644,14 +659,14 @@ async function carregarSeguranca() {
     resumo.hidden = false;
     const semContas = dados.contas_em_atencao.length === 0 ? " Nenhuma conta passou do limiar recente." : "";
     estado.textContent = !haVerificacoes
-      ? "Sem dados de verificação de senha no período. A coleta depende do hook Password Verification Attempt no Supabase. Contas com login recente incluem diferentes métodos de autenticação."
+      ? "Sem dados de verificação de senha no período. As verificações são coletadas no login por senha do Alerta Queimada."
       : "Indicadores atualizados." + semContas;
   } catch {
     resumo.hidden = true;
     lista.replaceChildren();
     estado.textContent = "Não foi possível consultar a segurança. Confira a configuração do ambiente e tente novamente.";
   } finally {
-    await consultaDenuncias;
+    await Promise.all([consultaDenuncias,consultaAlertas]);
     botaoSeguranca.disabled = false;
   }
 }

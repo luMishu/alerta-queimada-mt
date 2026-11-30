@@ -93,6 +93,7 @@
         };
       });
     },
+    async alertasLogin(){return rpc('alertas_login_administracao');},
     async resumoSeguranca(){return rpc('resumo_seguranca');},
     async denunciasComIndicios(){return rpc('listar_denuncias_com_indicios');},
     async emails(id){await requireRole(true);return rpc('listar_avisos_email',{p_denuncia:id});},

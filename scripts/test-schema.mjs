@@ -481,4 +481,52 @@ for (const [indice, vincular] of [false,true,false,true,false].entries()) {
 }
 await db.exec('reset role');
 console.log('PASS: função Edge e banco compartilham a mesma rajada entre denúncias anônimas e logadas.');
+// Fluxo do login no plano Free, com bloqueios e avisos servidos pelo banco.
+const chaveLogin = 'c'.repeat(64);
+const reservaLogin = '12345678-1234-4234-8234-123456789012';
+const reservarLogin = async () => (await db.query(
+  'select public.reservar_login_protegido($1,$2) as ok',[chaveLogin,reservaLogin]
+)).rows[0].ok;
+const concluirLogin = async resultado => db.query(
+  'select public.concluir_login_protegido($1,$2,$3,$4)',[chaveLogin,reservaLogin,'two@example.invalid',resultado]
+);
+for (const [limite,minutos] of [[5,30],[3,60],[3,120],[3,240],[3,240]]) {
+  for (let tentativa=0; tentativa<limite; tentativa++) {
+    await db.exec('set role service_role');
+    assert.equal(await reservarLogin(),true);
+    assert.equal(await reservarLogin(),false);
+    await concluirLogin('falha');
+    await db.exec('reset role');
+  }
+  await db.exec('set role service_role');
+  assert.equal(await reservarLogin(),false);
+  await db.exec('reset role');
+  const {espera} = (await db.query(
+    'select round(extract(epoch from bloqueado_ate-now())/60)::int espera from private.protecao_login where chave=$1',[chaveLogin]
+  )).rows[0];
+  assert.equal(espera,minutos);
+  await db.query("update private.protecao_login set bloqueado_ate=now()-interval '1 second' where chave=$1",[chaveLogin]);
+}
+await db.exec('set role service_role');
+assert.equal(await reservarLogin(),true);
+await concluirLogin('sucesso');
+await db.exec('reset role');
+assert.equal((await db.query('select 1 from private.protecao_login where chave=$1',[chaveLogin])).rows.length,0);
+await act(id,sid,'cidadao');
+assert.equal((await db.query('select public.meu_alerta_login() as alerta')).rows[0].alerta,null);
+await assert.rejects(reservarLogin(),/permission denied/);
+await assert.rejects(db.query('select public.alertas_login_administracao()'),/Acesso restrito/);
+await act(aid,asid,'administrador');
+const eventosLogin = (await db.query('select public.alertas_login_administracao() as eventos')).rows[0].eventos;
+assert.equal(eventosLogin.length,1);
+assert.equal(eventosLogin[0].falhas,5);
+await db.exec('reset role');
+const sessaoOutra = '12345678-1234-4234-8234-123456789013';
+await db.query('insert into auth.sessions(id,user_id) values ($1,$2)',[sessaoOutra,other]);
+await act(other,sessaoOutra,'cidadao');
+const alertaLogin = (await db.query('select public.meu_alerta_login() as alerta')).rows[0].alerta;
+assert.equal(alertaLogin.falhas,5);
+assert.equal((await db.query('select public.meu_alerta_login($1) as alerta',[alertaLogin.id])).rows[0].alerta,null);
+await db.exec('reset role');
+console.log('PASS: bloqueio progressivo, reserva concorrente, aviso privado e visibilidade administrativa.');
 await db.close();

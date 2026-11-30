@@ -1,3 +1,4 @@
+import { criarLoginProtegido } from '../supabase/functions/login-protegido/handler.mjs';
 import { JSDOM } from 'jsdom';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -22,9 +23,12 @@ const client = { auth:{
   },
   verifyOtp:async()=>({data:{user},error:otpError}),
 }, from:()=>({select:()=>({eq:()=>({single:async()=>({data:profile,error:profileError})})})}) };
-const context={ window:{AQ:{},FIRE_FORCE_SUPABASE:{url:'https://example.invalid',publishableKey:'public'},supabase:{createClient:()=>client},dispatchEvent(){}}, localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}, CustomEvent:class{},location:{origin:'https://example.invalid',pathname:'/login.html'}};
+let transporte;
+const context={ URL, window:{AQ:{},FIRE_FORCE_SUPABASE:{url:'https://example.invalid',publishableKey:'public'},supabase:{createClient:(_url,_key,options)=>{transporte=options.global.fetch;return client;}},fetch:async url=>url,dispatchEvent(){}}, localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)}, CustomEvent:class{},location:{origin:'https://example.invalid',pathname:'/login.html'}};
 vm.runInNewContext(source('auth-client.js'),context);
 const auth=context.window.AQ.auth;
+assert.equal(await transporte('https://example.invalid/auth/v1/token?grant_type=password'),'https://example.invalid/functions/v1/login-protegido');
+assert.equal(await transporte('https://example.invalid/auth/v1/token?grant_type=refresh_token'),'https://example.invalid/auth/v1/token?grant_type=refresh_token');
 assert.match(auth.message({code:'form_validation',message:'As senhas não conferem.'}),/As senhas não conferem/);
 assert.match(auth.message({code:'weak_password'}),/8 caracteres/);
 assert.equal(storage.has('admin'),false);
@@ -155,3 +159,41 @@ for (const [perfil, destino] of [['admin', 'painel-admin.html'], ['bombeiro', 'p
   }
 }
 console.log('PASS: cidadão e visitante acessam o início e a denúncia; bombeiro e administrador retornam ao respectivo painel.');
+
+const resultadosLogin = [];
+let reservar = true;
+let respostaAuth = Response.json({code:'invalid_credentials'},{status:400});
+let chamadasAuth = 0;
+const loginProtegido = criarLoginProtegido({
+  admin:{async rpc(nome,args) {
+    assert.equal(Object.hasOwn(args,'password'),false);
+    if (nome==='concluir_login_protegido') resultadosLogin.push(args.p_resultado);
+    return {data:nome==='reservar_login_protegido' ? reservar : true};
+  }},
+  url:'https://example.invalid',chavePublica:'publica',segredo:'chave-teste',
+  origens:['https://site.example.invalid'],
+  consultar:async (url,opcoes) => {
+    chamadasAuth++;
+    assert.match(url,/grant_type=password$/);
+    assert.equal(JSON.parse(opcoes.body).email,'teste@example.invalid');
+    return respostaAuth;
+  }
+});
+const requisicaoLogin = () => new Request('https://example.invalid/functions/v1/login-protegido',{
+  method:'POST',
+  headers:{origin:'https://site.example.invalid','x-forwarded-for':'192.0.2.1'},
+  body:JSON.stringify({email:'Teste@example.invalid',password:'senha-teste'})
+});
+assert.equal((await loginProtegido(requisicaoLogin())).status,400);
+assert.deepEqual(resultadosLogin,['falha']);
+reservar=false;
+assert.equal((await loginProtegido(requisicaoLogin())).status,429);
+assert.equal(chamadasAuth,1);
+reservar=true;
+respostaAuth=Response.json({code:'over_request_rate_limit'},{status:429});
+assert.equal((await loginProtegido(requisicaoLogin())).status,429);
+assert.equal(resultadosLogin.at(-1),'outro');
+respostaAuth=Response.json({access_token:'token',refresh_token:'renovacao'});
+assert.equal((await (await loginProtegido(requisicaoLogin())).json()).access_token,'token');
+assert.equal(resultadosLogin.at(-1),'sucesso');
+console.log('PASS: login encaminhado ao Auth, bloqueio evita nova verificação e erro do provedor não conta como senha errada.');

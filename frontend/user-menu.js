@@ -941,6 +941,44 @@
     };
   }
 
+  async function montarAlertaLogin() {
+    const main = document.querySelector('main');
+    if (!main) return;
+    const cliente = AQ.auth.client;
+    const {data: alerta, error} = await cliente.rpc('meu_alerta_login');
+    if (error || !alerta) return;
+
+    const aviso = document.createElement('section');
+    aviso.className = 'card alerta-seguranca-login';
+    aviso.setAttribute('aria-label', 'Segurança da sua conta');
+    const resumo = document.createElement('p');
+    resumo.setAttribute('role', 'status');
+    const horario = new Date(alerta.criado_em).toLocaleString('pt-BR',{timeZone:'America/Cuiaba'});
+    resumo.textContent = `Em ${horario} (horário de Cuiabá), registramos ${alerta.falhas} tentativas recentes de login com senha incorreta na sua conta. Se você não reconhece essas tentativas, revise a segurança da conta.`;
+    const revisar = document.createElement('button');
+    revisar.type = 'button';
+    revisar.className = 'btn btn-primary';
+    revisar.textContent = 'Revisar segurança da conta';
+    revisar.onclick = () => openModal('seguranca');
+    const dispensar = document.createElement('button');
+    dispensar.type = 'button';
+    dispensar.className = 'btn btn-outline';
+    dispensar.textContent = 'Marcar como lido';
+    dispensar.onclick = async () => {
+      dispensar.disabled = true;
+      try {
+        const {error} = await cliente.rpc('meu_alerta_login',{p_lido:alerta.id});
+        if (error) throw error;
+        aviso.remove();
+      } catch {
+        dispensar.disabled = false;
+        toast('Não foi possível marcar o alerta como lido. Tente novamente.');
+      }
+    };
+    aviso.append(resumo,revisar,dispensar);
+    main.prepend(aviso);
+  }
+
   async function mount() {
     try { await AQ.authReady; } catch (_) { return; }
     session = getSession();
@@ -969,6 +1007,7 @@
 
     renderButton();
     montarBotaoSair();
+    void montarAlertaLogin().catch(() => {});
 
     /* Fecha ao clicar fora / ESC */
     window.addEventListener("resize", posicionarMenuDaConta);

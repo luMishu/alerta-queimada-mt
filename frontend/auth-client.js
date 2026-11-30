@@ -2,7 +2,17 @@
   'use strict';
   const AQ = window.AQ = window.AQ || {};
   const config = window.FIRE_FORCE_SUPABASE;
+  const urlSupabase = new URL(config.url);
+  function buscarSupabase(recurso, opcoes) {
+    const url = new URL(typeof recurso === 'string' || recurso instanceof URL ? recurso : recurso.url);
+    if (url.origin === urlSupabase.origin && url.pathname === '/auth/v1/token'
+        && url.searchParams.get('grant_type') === 'password') {
+      return window.fetch(new URL('/functions/v1/login-protegido', urlSupabase).href, opcoes);
+    }
+    return window.fetch(recurso, opcoes);
+  }
   const client = window.supabase.createClient(config.url, config.publishableKey, {
+    global: { fetch: buscarSupabase },
     // PKCE: o retorno do Google traz só um código de uso único, trocado em login.js
     // (detectSessionInUrl fica desligado para a troca ser explícita e controlada).
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' }
@@ -43,6 +53,7 @@
     if (code === 'reauthentication_needed') return 'Confirme seu acesso novamente antes de alterar a senha.';
     if (/sending.*email|smtp/i.test(text)) return 'O provedor não conseguiu enviar o e-mail. Contate o administrador para verificar o SMTP.';
     if (code === 'email_not_confirmed') return 'Confirme seu e-mail com o código recebido antes de entrar.';
+    if (code === 'temporarily_unavailable') return 'O login está indisponível no momento. Tente novamente mais tarde.';
     if (code === 'invalid_credentials') return 'E-mail ou senha incorretos.';
     if (error?.status === 429 || code === 'over_request_rate_limit') return 'Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.';
     if (/rate|too many|seconds/i.test(text)) return 'Muitas solicitações. Aguarde um minuto e tente novamente.';

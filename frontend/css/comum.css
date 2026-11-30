@@ -3349,3 +3349,13 @@ html:not([data-pode-denunciar="true"]) [data-requer-denuncia] {
     align-self: center;
   }
 }
+
+.alerta-seguranca-login {
+  margin: 1rem auto;
+  padding: 1rem;
+  width: min(calc(100% - 2rem), 54rem);
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem;
+}
+.alerta-seguranca-login p { flex-basis: 100%; margin: 0; }

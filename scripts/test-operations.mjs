@@ -27,6 +27,7 @@ async function setup(page,role='admin',initialListError=null){
         linkOperacional=args.p_vincular;
         return{data:true};
       }
+      if(name==='alertas_login_administracao')return {data:[{nome:'Conta com alerta',falhas:5,criado_em:'2026-10-26T10:00:00Z'}]};
       if(name==='listar_avisos_email')return{data:[]};
       if(name==='listar_denuncias_com_indicios')return{data:[{
         id:report.id,protocolo:report.protocolo,municipio:'Cuiabá',criado_em:report.criado_em,envio_anonimo:true,
@@ -65,6 +66,7 @@ for(const page of ['painel-admin','painel-bombeiro']){
     assert.equal(w.document.getElementById('conteudo-seguranca').hidden,false);
     assert.equal(w.document.getElementById('segurancaRajadas').textContent,'2');
     assert.equal(w.document.getElementById('segurancaAcessos').textContent,'4');
+    assert.match(w.document.getElementById('segurancaAlertasLogin').textContent,/Conta com alerta · 5 tentativas/);
     const denunciaEmSeguranca=w.document.querySelector('#segurancaDenuncias button');
     assert.match(denunciaEmSeguranca.textContent,/Envio anônimo · Possível mesma ocorrência/);
     denunciaEmSeguranca.click();
