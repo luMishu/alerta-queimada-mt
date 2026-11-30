@@ -53,6 +53,8 @@
     if (code === 'reauthentication_needed') return 'Confirme seu acesso novamente antes de alterar a senha.';
     if (/sending.*email|smtp/i.test(text)) return 'O provedor não conseguiu enviar o e-mail. Contate o administrador para verificar o SMTP.';
     if (code === 'email_not_confirmed') return 'Confirme seu e-mail com o código recebido antes de entrar.';
+    if (code === 'login_resta_uma') return 'E-mail ou senha incorretos. Resta uma tentativa antes do bloqueio.';
+    if (code === 'login_restam_duas') return 'E-mail ou senha incorretos. Restam duas tentativas antes do bloqueio.';
     if (code === 'login_bloqueado') return 'Aguarde antes de tentar entrar com este e-mail novamente.';
     if (code === 'login_limite_rede') return 'A rede atingiu o limite de tentativas. Aguarde um minuto.';
     if (code === 'login_limite_provedor') return 'O Supabase limitou temporariamente novos logins. Aguarde e tente novamente.';

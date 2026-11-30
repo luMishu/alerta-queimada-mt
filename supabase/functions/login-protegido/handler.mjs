@@ -46,7 +46,7 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
       let resultado = 'outro';
       let conclusao;
       function concluir() {
-        return conclusao ??= rpc('concluir_login_com_estado',{...reserva,p_email:email,p_resultado:resultado});
+        return conclusao ??= rpc('concluir_login_com_tentativas',{...reserva,p_email:email,p_resultado:resultado});
       }
       try {
         // Repetições de uma conta já bloqueada não consomem a cota da rede.
@@ -68,7 +68,10 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
         if (!resposta.ok && code==='invalid_credentials') {
           // Concluir e consultar o bloqueio na mesma transação do banco.
           resultado = 'falha';
-          if (await concluir()) return bloqueado();
+          const restantes = await concluir();
+          if (restantes===0) return bloqueado();
+          if (restantes===1) return responder(400,{code:'login_resta_uma',msg:'E-mail ou senha incorretos. Resta uma tentativa antes do bloqueio.'});
+          if (restantes===2) return responder(400,{code:'login_restam_duas',msg:'E-mail ou senha incorretos. Restam duas tentativas antes do bloqueio.'});
           return responder(400,{code:'invalid_credentials',msg:'E-mail ou senha incorretos.'});
         }
         if (resposta.status===429) {
