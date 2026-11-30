@@ -319,8 +319,8 @@ const relatar = (idEnvio, usuario, sessao, pos, risco) => db.query(
   [idEnvio,usuario,sessao,JSON.stringify({...payload,riscoAVidaResposta:risco,endereco:{...payload.endereco,coordenadas:pos}}),'[]']
 );
 await db.exec('set role service_role');
-await relatar(vizinhaTriagem,null,null,{latitude:-15.60013,longitude:-56.1},'nao');
-await relatar(distanteTriagem,null,null,{latitude:-15.6045,longitude:-56.1},'nao');
+await relatar(vizinhaTriagem,null,null,{latitude:-15.60089,longitude:-56.1},'nao');
+await relatar(distanteTriagem,null,null,{latitude:-15.59909,longitude:-56.1},'nao');
 await relatar('abababab-4444-4444-8444-444444444444',id,sid,null,'nao');
 await relatar('abababab-5555-4555-8555-555555555555',id,sid,null,'nao');
 await relatar('abababab-6666-4666-8666-666666666666',id,sid,null,'nao');
@@ -429,8 +429,8 @@ await act(oid,osid,'operador');
 assert.equal((await relacoes(alvoTriagem)).sugestoes[0].id,vizinhaTriagem);
 await assert.rejects(relacionar(alvoTriagem,alvoTriagem,true,motivo),/dois relatos/);
 assert.equal((await relacoes(alvoTriagem)).sugestoes.some(r=>r.id===distanteTriagem),false);
-await assert.rejects(relacionar(alvoTriagem,distanteTriagem,true,motivo),/20 metros/);
-await assert.rejects(relacionar(alvoTriagem,legacyId,true,motivo),/20 metros/);
+await assert.rejects(relacionar(alvoTriagem,distanteTriagem,true,motivo),/100 metros/);
+await assert.rejects(relacionar(alvoTriagem,legacyId,true,motivo),/100 metros/);
 assert.equal(await relacionar(alvoTriagem,vizinhaTriagem,true,motivo),true);
 assert.equal(await relacionar(vizinhaTriagem,alvoTriagem,true,motivo),false);
 assert.deepEqual(await agrupamentos(), [[...[alvoTriagem, vizinhaTriagem].sort(), alvoTriagem]]);

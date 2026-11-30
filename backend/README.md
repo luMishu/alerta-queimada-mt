@@ -155,7 +155,7 @@ existentes são numerados pela data de criação. O código anterior continua
 associado ao registro e as permissões de acesso continuam as mesmas.
 
 O vínculo e a sugestão de mesmo foco usam o ponto do fogo no mapa.
-Novos vínculos exigem dois pontos a até 20 metros. A sugestão também
+Novos vínculos exigem dois pontos a até 100 metros. A sugestão também
 compara horários em uma janela de 30 minutos antes ou depois do relato.
 A lista **Denúncias para revisar** considera apenas relatos em aberto
 registrados nas últimas 24 horas e é atualizada enquanto a aba Segurança

@@ -150,7 +150,7 @@
               ? 'Atenção prioritária sugerida pelas informações do relato.'
               : 'Risco a avaliar pela equipe.',
             indicios.tem_coordenadas
-              ? (indicios.proximas ? `${indicios.proximas === 10 ? '10 ou mais' : indicios.proximas} relato(s) próximo(s) a até 20 metros e com horário próximo. Podem se referir ao mesmo incêndio.`
+              ? (indicios.proximas ? `${indicios.proximas === 10 ? '10 ou mais' : indicios.proximas} relato(s) próximo(s) a até 100 metros e com horário próximo. Podem se referir ao mesmo incêndio.`
                 : 'Nenhum relato próximo encontrado na janela analisada.')
               : 'Sem coordenadas da ocorrência para comparar com outros relatos.'
           ];
@@ -272,7 +272,9 @@
         lista.append(tituloGrupo);
         if (!relatos.length) {
           const vazio = document.createElement('p');
-          vazio.textContent = 'Nenhum relato nesta lista.';
+          vazio.textContent = vinculados
+            ? 'Nenhum vínculo confirmado.'
+            : 'Nenhum relato disponível para vincular. A sugestão usa pontos do fogo a até 100 metros e uma diferença de até 30 minutos.';
           lista.append(vazio);
           return;
         }
