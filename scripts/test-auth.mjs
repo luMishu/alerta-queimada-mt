@@ -170,7 +170,7 @@ console.log('PASS: cidadão e visitante acessam o início e a denúncia; bombeir
 
 const resultadosLogin = [];
 const bloqueios = new Map();
-let cotaRede = 0;
+const cotasPorRede = new Map();
 let respostaAuth = () => Response.json({error_code:'invalid_credentials'},{status:400});
 let chamadasAuth = 0;
 const loginProtegido = criarLoginProtegido({
@@ -182,7 +182,11 @@ const loginProtegido = criarLoginProtegido({
       if (args.p_resultado==='falha') bloqueios.set(args.p_chave,(bloqueios.get(args.p_chave) || 0)+1);
       return {data:(bloqueios.get(args.p_chave) || 0)>=5};
     }
-    if (nome==='consumir_limite_denuncias') return {data:++cotaRede<=40};
+    if (nome==='consumir_limite_denuncias') {
+      const quantidade = (cotasPorRede.get(args.p_chave) || 0)+1;
+      cotasPorRede.set(args.p_chave,quantidade);
+      return {data:quantidade<=40};
+    }
     return {data:true};
   }},
   url:'https://example.invalid',chavePublica:'publica',segredo:'chave-teste',
@@ -205,13 +209,13 @@ assert.equal(preflight.status,204);
 assert.equal(preflight.headers.get('access-control-allow-origin'),origemSite);
 assert.match(preflight.headers.get('access-control-allow-headers'),/x-supabase-api-version/);
 
-const requisicaoLogin = (email='Bombeiro@example.invalid') => new Request(destinoLogin,{
+const requisicaoLogin = (email='Bombeiro@example.invalid', ip='192.0.2.1') => new Request(destinoLogin,{
   method:'POST',
-  headers:{origin:origemSite,'x-forwarded-for':'192.0.2.1'},
+  headers:{origin:origemSite,'x-forwarded-for':ip},
   body:JSON.stringify({email,password:'senha-teste'})
 });
 for (let i=0; i<5; i++) {
-  const falha = await loginProtegido(requisicaoLogin());
+  const falha = await loginProtegido(requisicaoLogin('Bombeiro@example.invalid', '192.0.2.' + (i+1)));
   assert.equal(falha.status,i<4?400:429);
   assert.equal((await falha.json()).error_code,i<4?'invalid_credentials':'login_bloqueado');
 }
@@ -222,11 +226,16 @@ for (let i=0; i<45; i++) {
   assert.equal((await bloqueado.json()).error_code,'login_bloqueado');
 }
 assert.equal(chamadasAuth,5);
-assert.equal(cotaRede,5);
+assert.equal(cotasPorRede.size,5);
+assert.equal([...cotasPorRede.values()].reduce((a,b)=>a+b,0),5);
 respostaAuth=email=> {
   assert.equal(email,'admin@example.invalid');
   return Response.json({access_token:'token',refresh_token:'renovacao'});
 };
+const contaBloqueadaOutraRede = await loginProtegido(requisicaoLogin('BOMBEIRO@example.invalid','192.0.2.90'));
+assert.equal(contaBloqueadaOutraRede.status,429);
+assert.equal((await contaBloqueadaOutraRede.json()).error_code,'login_bloqueado');
+assert.equal(chamadasAuth,5);
 const adminLogin = await loginProtegido(requisicaoLogin('Admin@example.invalid'));
 assert.equal(adminLogin.status,200);
 assert.equal((await adminLogin.json()).access_token,'token');
@@ -235,4 +244,26 @@ respostaAuth=()=>Response.json({code:'over_request_rate_limit'},{status:429});
 const limiteProvedor = await loginProtegido(requisicaoLogin('Admin@example.invalid'));
 assert.equal((await limiteProvedor.json()).error_code,'login_limite_provedor');
 assert.equal(resultadosLogin.at(-1),'outro');
-console.log('PASS: CORS do SDK, bloqueio do bombeiro sem afetar o administrador na mesma rede e limite do provedor identificado.');
+console.log('PASS: CORS do SDK, bloqueio do bombeiro mesmo com mudança de IP e administrador livre na mesma rede e limite do provedor identificado.');
+
+const alertaPersistente = {id:1,falhas:5,criado_em:'2026-11-29T15:00:00Z'};
+for (let entrada=0; entrada<2; entrada++) {
+  const painel = new JSDOM('<main></main>',{url:'https://example.invalid/painel-bombeiro.html',runScripts:'outside-only'});
+  try {
+    painel.window.AQ = {
+      authReady:Promise.resolve(),
+      auth:{current:{id:'bombeiro-teste',perfil:'bombeiro'},client:{rpc:async (nome,args)=>{
+        assert.equal(nome,'meu_alerta_login');
+        assert.equal(args,undefined);
+        return {data:alertaPersistente};
+      }}}
+    };
+    painel.window.eval(source('user-menu.js'));
+    await new Promise(resolve=>setTimeout(resolve,35));
+    const alerta = painel.window.document.querySelector('.alerta-seguranca-login');
+    assert.match(alerta?.textContent,/5 tentativas recentes/);
+    alerta.querySelector('button:last-child').click();
+    assert.equal(painel.window.document.querySelector('.alerta-seguranca-login'),null);
+  } finally { painel.window.close(); }
+}
+console.log('PASS: ocultar o aviso não impede que ele apareça na próxima entrada.');

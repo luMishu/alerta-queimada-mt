@@ -963,18 +963,8 @@
     const dispensar = document.createElement('button');
     dispensar.type = 'button';
     dispensar.className = 'btn btn-outline';
-    dispensar.textContent = 'Marcar como lido';
-    dispensar.onclick = async () => {
-      dispensar.disabled = true;
-      try {
-        const {error} = await cliente.rpc('meu_alerta_login',{p_lido:alerta.id});
-        if (error) throw error;
-        aviso.remove();
-      } catch {
-        dispensar.disabled = false;
-        toast('Não foi possível marcar o alerta como lido. Tente novamente.');
-      }
-    };
+    dispensar.textContent = 'Ocultar nesta página';
+    dispensar.onclick = () => aviso.remove();
     aviso.append(resumo,revisar,dispensar);
     main.prepend(aviso);
   }
@@ -990,6 +980,8 @@
       });
     }
     injectCSS();
+
+    void montarAlertaLogin().catch(() => {});
 
     const target = findSlot();
     if (!target) return;
@@ -1007,7 +999,6 @@
 
     renderButton();
     montarBotaoSair();
-    void montarAlertaLogin().catch(() => {});
 
     /* Fecha ao clicar fora / ESC */
     window.addEventListener("resize", posicionarMenuDaConta);

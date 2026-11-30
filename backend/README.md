@@ -83,14 +83,15 @@ por métodos como o Google. Ele funciona sem o hook e não mede senhas erradas.
 O login por senha do site passa pela Edge Function `login-protegido`,
 disponível no plano Free. O Supabase Auth valida a senha e emite a sessão.
 O servidor guarda contagens e horários, sem guardar a senha ou o IP em claro.
-Cinco falhas em 15 minutos suspendem a combinação de e-mail e origem por
+Cinco falhas em 15 minutos suspendem o login por senha daquele e-mail por
 30 minutos, inclusive se a mesma senha incorreta for repetida. A tentativa
 que atinge o limite já mostra o aviso. Após cada prazo, três novas falhas aumentam a espera para uma,
-duas e até quatro horas. Uma senha válida na mesma origem encerra a sequência.
+duas e até quatro horas. Uma senha válida depois da liberação encerra a sequência. A cota da rede é separada.
 A etapa volta ao início após 24 horas sem novas falhas contabilizadas.
 
 A partir de cinco falhas recentes de uma conta confirmada, o administrador
-pode consultar o alerta e o titular recebe um aviso após entrar no site.
+pode consultar o alerta e o titular recebe um aviso após entrar no site. Ocultar o aviso na página
+não o dispensa nas entradas seguintes durante sua retenção de 30 dias.
 Os alertas são gerados no máximo uma vez por hora por conta. A proteção cobre
 o login por senha do site. O endpoint público de autenticação do Supabase,
 o Google e os códigos de recuperação continuam sob os controles do Supabase

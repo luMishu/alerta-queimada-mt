@@ -37,7 +37,8 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
         return responder(400,{code:'invalid_credentials',msg:'E-mail ou senha incorretos.'});
       }
       const origemHash = await assinar('origem:'+ip);
-      const chave = await assinar('login:'+JSON.stringify([origemHash,email]));
+      // O bloqueio acompanha o e-mail mesmo se a origem mudar entre tentativas.
+      const chave = await assinar('login-conta:'+email);
       const reserva = {p_chave:chave,p_reserva:crypto.randomUUID()};
       if (!await rpc('reservar_login_protegido',reserva)) {
         return bloqueado();
