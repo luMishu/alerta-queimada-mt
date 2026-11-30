@@ -197,7 +197,11 @@ function openDetails(protocol){
       ${AQ.operations.detailsHtml(r)}
     </div>
 
-    <h4 style="font-size:13px;font-weight:800;margin:22px 0 10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Histórico</h4>
+    <div class="triagem-detalhe">
+      <div data-triagem-atualizacao></div>
+      <div class="triagem-detalhe-contexto" data-triagem-contexto></div>
+    </div>
+    <h4 class="triagem-historico-titulo">Histórico</h4>
     <div class="timeline">
       ${historico.map((h,i)=>`
         <div class="tl-item">
@@ -214,11 +218,13 @@ function openDetails(protocol){
   document.body.style.overflow="hidden";
   lucide.createIcons();
 
-  AQ.operations.mountGrupo(modalBody,r,openDetails,gruposDeRelatos,allReports);
-  AQ.operations.mountIndicios(modalBody,r);
-  const blocoRelacoes = AQ.operations.mountRelacoes(modalBody,r,openDetails,async () => {
+  const contextoTriagem = modalBody.querySelector('[data-triagem-contexto]');
+  const atualizacaoTriagem = modalBody.querySelector('[data-triagem-atualizacao]');
+  AQ.operations.mountGrupo(contextoTriagem,r,openDetails,gruposDeRelatos,allReports);
+  AQ.operations.mountIndicios(contextoTriagem,r);
+  const blocoRelacoes = AQ.operations.mountRelacoes(contextoTriagem,r,openDetails,async () => {
     await atualizarAgrupamentoDaLista();
-    if (modalBody.contains(blocoRelacoes)) AQ.operations.mountGrupo(modalBody,r,openDetails,gruposDeRelatos,allReports);
+    if (modalBody.contains(blocoRelacoes)) AQ.operations.mountGrupo(contextoTriagem,r,openDetails,gruposDeRelatos,allReports);
   });
   AQ.operations.mountMedia(modalBody,r,showToast);
   const referencia = document.createElement("details");
@@ -229,7 +235,7 @@ function openDetails(protocol){
   codigoCompleto.textContent = r.protocolo || "—";
   referencia.append(rotuloReferencia, codigoCompleto);
   modalBody.append(referencia);
-  AQ.operations.mountStatus(modalBody,r,async()=>{await reloadReports();closeModal();},showToast,gruposDeRelatos,allReports);
+  AQ.operations.mountStatus(atualizacaoTriagem,r,async()=>{await reloadReports();closeModal();},showToast,gruposDeRelatos,allReports);
 }
 
 function closeModal(){ modalOverlay.classList.remove("open"); document.body.style.overflow=""; }

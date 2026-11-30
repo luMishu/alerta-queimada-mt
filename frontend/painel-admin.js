@@ -57,6 +57,7 @@ function fmtDate(ts){
 
 /* ============== OCORRÊNCIAS ============== */
 let occStatusFilter = "";
+const occViewFilter = document.getElementById("occViewFilter");
 
 let gruposDeRelatos = new Map();
 async function carregarAgrupamentos() {
@@ -80,8 +81,11 @@ function renderOcc(){
   if(occStatusFilter) arr = arr.filter(r => r.status === occStatusFilter);
 
   const totalRelatos = arr.length;
-  arr = AQ.operations.agruparRelatos(arr, gruposDeRelatos, reports);
-  document.getElementById("occCount").textContent = `${arr.length} na lista · ${totalRelatos} relatos`;
+  const todosOsRelatos = occViewFilter.value === "todos";
+  if (!todosOsRelatos) arr = AQ.operations.agruparRelatos(arr, gruposDeRelatos, reports);
+  document.getElementById("occCount").textContent = todosOsRelatos
+    ? `${totalRelatos} ${totalRelatos === 1 ? "relato" : "relatos"}`
+    : `${arr.length} na lista · ${totalRelatos} relatos`;
 
   if(arr.length === 0){
     body.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted);font-weight:600">Nenhuma ocorrência encontrada com esse filtro.</td></tr>`;
@@ -91,9 +95,13 @@ function renderOcc(){
 
   body.innerHTML = arr.map(r => {
     const st = STATUS_MAP[r.status] || STATUS_MAP.pendente;
+    const principal = gruposDeRelatos.get(r.id);
+    const vinculo = todosOsRelatos && principal
+      ? (principal === r.id ? "Relato principal" : "Relato vinculado")
+      : r.totalGrupo > 1 ? `${r.totalGrupo} relatos no grupo` : "";
     return `
       <tr>
-        <td><span class="td-protocol">${AQ.esc(AQ.operations.codigoCurto(r))}</span>${r.totalGrupo > 1 ? `<span class="td-sub">${r.totalGrupo} relatos vinculados</span>` : ""}</td>
+        <td><span class="td-protocol">${AQ.esc(AQ.operations.codigoCurto(r))}</span>${vinculo ? `<span class="td-sub">${vinculo}</span>` : ""}</td>
         <td>${AQ.esc(r.endereco?.municipio) || "—"}</td>
         <td>${AQ.esc(TYPE_LABEL[r.tipo]) || "—"}</td>
         <td><span class="badge ${st.cls}"><i data-lucide="${st.icon}"></i>${st.label}</span></td>
@@ -150,7 +158,11 @@ function openOccDetails(protocol){
       ${!r.anonima && r.userEmail ? `<div class="info-item" style="grid-column:1/-1"><div class="label">Denunciante</div><div class="value">${AQ.esc(r.userEmail)}</div></div>` : `<div class="info-item" style="grid-column:1/-1"><div class="label">Denunciante</div><div class="value" style="color:var(--muted)">Anônima</div></div>`}
     </div>
 
-    <h4 style="font-size:13px;font-weight:800;margin:22px 0 10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Histórico</h4>
+    <div class="triagem-detalhe">
+      <div data-triagem-atualizacao></div>
+      <div class="triagem-detalhe-contexto" data-triagem-contexto></div>
+    </div>
+    <h4 class="triagem-historico-titulo">Histórico</h4>
     <div class="timeline">
       ${historico.map(h => `
         <div class="tl-item">
@@ -163,16 +175,18 @@ function openOccDetails(protocol){
         </div>`).join("")}
     </div>
   `;
-  AQ.operations.mountGrupo(occModalBody,r,openOccDetails,gruposDeRelatos,reports);
-  AQ.operations.mountIndicios(occModalBody,r);
-  const blocoRelacoes = AQ.operations.mountRelacoes(occModalBody,r,openOccDetails,async () => {
+  const contextoTriagem = occModalBody.querySelector('[data-triagem-contexto]');
+  const atualizacaoTriagem = occModalBody.querySelector('[data-triagem-atualizacao]');
+  AQ.operations.mountGrupo(contextoTriagem,r,openOccDetails,gruposDeRelatos,reports);
+  AQ.operations.mountIndicios(contextoTriagem,r);
+  const blocoRelacoes = AQ.operations.mountRelacoes(contextoTriagem,r,openOccDetails,async () => {
     await atualizarAgrupamentoDaLista();
     if (!document.getElementById("conteudo-seguranca").hidden) await carregarDenunciasSeguranca();
-    if (occModalBody.contains(blocoRelacoes)) AQ.operations.mountGrupo(occModalBody,r,openOccDetails,gruposDeRelatos,reports);
+    if (occModalBody.contains(blocoRelacoes)) AQ.operations.mountGrupo(contextoTriagem,r,openOccDetails,gruposDeRelatos,reports);
   });
   AQ.operations.mountMedia(occModalBody,r,showToast);
   AQ.operations.mountEmails(occModalBody,r);
-  AQ.operations.mountStatus(occModalBody,r,async()=>{await atualizarPainel();closeOccModal();},showToast,gruposDeRelatos,reports);
+  AQ.operations.mountStatus(atualizacaoTriagem,r,async()=>{await atualizarPainel();closeOccModal();},showToast,gruposDeRelatos,reports);
   occModalOverlay.classList.add("open" );
   document.body.style.overflow = "hidden";
   lucide.createIcons();
@@ -186,6 +200,7 @@ document.getElementById("occModalClose").addEventListener("click", closeOccModal
 document.getElementById("occModalCloseBtn").addEventListener("click", closeOccModal);
 occModalOverlay.addEventListener("click", (e) => { if(e.target === occModalOverlay) closeOccModal(); });
 
+occViewFilter.addEventListener("change", renderOcc);
 document.getElementById("occStatusFilter").addEventListener("change", (e) => {
   occStatusFilter = e.target.value;
   renderOcc();

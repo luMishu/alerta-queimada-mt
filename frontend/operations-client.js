@@ -128,6 +128,7 @@
     },
     mountIndicios(container, record){
       const secao = document.createElement('section');
+      secao.className = 'triagem-detalhe-card';
       const titulo = document.createElement('h4');
       titulo.textContent = 'Indícios para triagem';
       const botao = document.createElement('button');
@@ -252,6 +253,7 @@
     },
     mountRelacoes(container, record, abrirDetalhe, aoAlterar){
       const bloco = document.createElement('section');
+      bloco.className = 'triagem-detalhe-card';
       const titulo = document.createElement('h4');
       titulo.textContent = 'Relatos da mesma ocorrência';
       const abrir = document.createElement('button');

@@ -1,26 +1,126 @@
-.status-update-form{display:grid;gap:12px;margin:24px 0;padding:16px;border:1px solid var(--border);border-radius:12px}
-.status-update-form label{display:grid;gap:6px;font-size:14px;font-weight:700}
-.status-update-form select,.status-update-form textarea{box-sizing:border-box;width:100%;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);color:var(--text);font:inherit}
-.status-update-form p{font-size:12px;color:var(--muted);margin:0}
-.td-protocol,.modal-sub{overflow-wrap:anywhere}
-
-
-.relacao-operacional {
-  padding: 12px;
-  margin-block: 8px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+.td-protocol,
+.modal-sub {
   overflow-wrap: anywhere;
 }
 
+.triagem-detalhe {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+  margin-block: 1.25rem;
+}
+
+.triagem-detalhe-contexto,
+.triagem-detalhe-card,
+.status-update-form {
+  display: grid;
+  gap: .75rem;
+  min-width: 0;
+}
+
+.triagem-detalhe-card,
+.status-update-form,
+.relacao-operacional {
+  padding: clamp(.875rem, 2vw, 1.25rem);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card-bg);
+  overflow-wrap: anywhere;
+}
+
+.status-update-form {
+  background: var(--card-soft);
+  gap: 1rem;
+}
+
+.triagem-detalhe-card h4,
+.triagem-detalhe-card h5,
+.status-update-form h4 {
+  margin: 0;
+}
+
+.triagem-detalhe-card h5 {
+  margin-block: .75rem .25rem;
+}
+
+.triagem-detalhe-card p,
+.status-update-form p {
+  margin: 0;
+  font-size: .875rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.triagem-detalhe-card [role="status"]:empty {
+  display: none;
+}
+
+.triagem-detalhe :is(button, summary) {
+  justify-self: start;
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+}
+
+.status-update-form label,
 .relacao-operacional form,
 .relacao-operacional label {
   display: grid;
-  gap: 8px;
-  margin-top: 8px;
+  gap: .5rem;
+  font-size: .875rem;
+  font-weight: 700;
 }
 
+.status-update-form select,
+.status-update-form textarea,
 .relacao-operacional textarea {
+  box-sizing: border-box;
   width: 100%;
   min-width: 0;
+  padding: .75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card-bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.triagem-detalhe textarea {
+  resize: vertical;
+}
+
+.triagem-detalhe :is(button, summary, select, textarea):focus-visible {
+  outline: 2px solid var(--orange);
+  outline-offset: 3px;
+}
+
+.relacao-operacional {
+  margin-block: .5rem;
+}
+
+.triagem-detalhe-contexto > .relacao-operacional {
+  margin: 0;
+}
+
+.relacao-operacional form {
+  margin-block-start: .75rem;
+}
+
+.relacao-operacional summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.grupo-relatos ul {
+  display: grid;
+  gap: .5rem;
+  padding: 0;
+  margin-block: .75rem 0;
+  list-style: none;
+}
+
+.triagem-historico-titulo {
+  margin-block: 1.25rem .625rem;
+  font-size: .875rem;
 }

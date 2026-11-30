@@ -4,16 +4,20 @@ import assert from 'node:assert/strict';
 const source=file=>fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8');
 const flush=async()=>{for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r));};
 const raw=()=>({id:'report-id',numero_operacional:1,protocolo:'QMD-2026-'+'B'.repeat(32),status:'recebida',versao:1,criado_em:'2026-10-26T10:00:00Z',descricao:'Uma ocorrência de teste para a triagem.',anonima:false,userEmail:'citizen@example.invalid',detalhes:{tipo:'queimada',gravidade:'medio',riscoAVidaResposta:'sim',endereco:{municipio:'Cuiabá',nomeVia:'Rua Teste'},contato:'contato privado'},historico_status:[{status_novo:'recebida',criado_em:'2026-10-26',observacao:'Registro inicial'}],midias_denuncia:[{id:'m1',caminho_storage:'report-id/teste.png',tipo_midia:'imagem'}]});
-async function setup(page,role='admin',initialListError=null){
+async function setup(page,role='admin',initialListError=null,comRelatoVinculado=false){
   const dom=new JSDOM(source(page+'.html'),{url:'https://example.invalid/'+page+'.html',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
   w.lucide={createIcons(){}};w.eval(source('account-utils.js'));
   w.localStorage.setItem('reports',JSON.stringify([{protocolo:'DEMO-FORJADA'}]));w.localStorage.setItem('admin',JSON.stringify({perfil:'admin'}));
   const profile={id:'admin-id',nome:'Admin Teste',email:'admin@example.invalid',perfil:role,ativo:true};
-  let linkOperacional=false, report=raw(),error=null,listError=initialListError,statusCalls=0,userCalls=0,listCalls=0,authCalls=0;
+  let linkOperacional=comRelatoVinculado, report=raw(),error=null,listError=initialListError,statusCalls=0,userCalls=0,listCalls=0,authCalls=0;
   const users=[{id:'admin-id',nome:'Admin Teste',email:profile.email,papel:'administrador',ativo:true,criado_em:'2026-10-26'},{id:'citizen-id',nome:'Cidadão Teste',email:'citizen@example.invalid',papel:'cidadao',ativo:true,criado_em:'2026-10-26'}];
   const client={
     rpc:async(name,args)=>{
-      if(name==='listar_ocorrencias'){listCalls++;return listError?{error:listError}:{data:[report]};}
+      if(name==='listar_ocorrencias'){
+        listCalls++;
+        const vinculado={...report,id:'vizinho',numero_operacional:2,protocolo:'QMD-2026-'+'C'.repeat(32),status:'em_analise'};
+        return listError?{error:listError}:{data:comRelatoVinculado?[report,vinculado]:[report]};
+      }
       if(name==='listar_usuarios_painel')return{data:users};
       if(name==='listar_agrupamentos_operacionais')return {data:linkOperacional?[['report-id','vizinho','report-id'],['vizinho','terceiro','report-id']]:[]};
       if(name==='listar_relacoes_operacionais'){
@@ -215,6 +219,31 @@ for(const page of ['painel-admin','painel-bombeiro']){
   domCleanup(test);
 }
 function domCleanup(test){test.dom.window.close();}
+const visaoRelatos = await setup('painel-admin','admin',null,true);
+const docRelatos = visaoRelatos.w.document;
+const alternarRelatos = docRelatos.getElementById('occViewFilter');
+const filtroStatus = docRelatos.getElementById('occStatusFilter');
+const mudarFiltro = (campo,valor) => {
+  campo.value=valor;
+  campo.dispatchEvent(new visaoRelatos.w.Event('change'));
+};
+const linhasOcorrencias = () => [...docRelatos.querySelectorAll('#occBody tr')];
+assert.equal(linhasOcorrencias().length,1);
+assert.match(linhasOcorrencias()[0].textContent,/2 relatos no grupo/);
+mudarFiltro(alternarRelatos,'todos');
+assert.equal(linhasOcorrencias().length,2);
+assert.match(linhasOcorrencias()[1].textContent,/Relato vinculado/);
+mudarFiltro(filtroStatus,'analise');
+assert.equal(linhasOcorrencias().length,1);
+assert.match(linhasOcorrencias()[0].textContent,/QMD-000002/);
+linhasOcorrencias()[0].querySelector('button').click();
+assert.ok(docRelatos.querySelector('[data-triagem-atualizacao] .status-update-form'));
+assert.ok(docRelatos.querySelector('[data-triagem-contexto] .triagem-detalhe-card'));
+mudarFiltro(filtroStatus,'');
+mudarFiltro(alternarRelatos,'grupos');
+assert.equal(linhasOcorrencias().length,1);
+domCleanup(visaoRelatos);
+console.log('PASS: Operação alterna relatos agrupados e individuais e combina a exibição com o filtro de situação.');
 const denied=await setup('painel-admin','cidadao');assert.equal(denied.listCalls,0);domCleanup(denied);
 for(const f of ['painel-admin.js','painel-bombeiro.js','relatorios.js'])assert.doesNotMatch(source(f),/localStorage/);
 const partial=await setup('painel-admin','admin',{code:'42501'});
