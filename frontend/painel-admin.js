@@ -737,16 +737,13 @@ function abrirSecao() {
   const tab = tabs.find(item => item.dataset.adminTab === section);
   if (tab) selecionarAba(tab);
 }
-document.querySelectorAll('#mainNav a[href^="#"]').forEach(link => {
-  link.addEventListener('click', () => {
-    const target = document.getElementById(link.hash.slice(1));
-    const tab = tabs.find(item => item.getAttribute('aria-controls') === target?.closest('[role="tabpanel"]')?.id);
-    if (tab) selecionarAba(tab);
-  });
-});
 window.addEventListener('hashchange', abrirSecao);
 abrirSecao();
 await atualizarPainel();
-setInterval(()=>{if(!document.hidden)atualizarPainel();},60000);
+setInterval(() => {
+  if (document.hidden) return;
+  void atualizarPainel();
+  if (!document.getElementById("conteudo-seguranca").hidden) void carregarSeguranca();
+}, 60000);
 
 })();

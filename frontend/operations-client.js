@@ -150,7 +150,7 @@
               ? 'Atenção prioritária sugerida pelas informações do relato.'
               : 'Risco a avaliar pela equipe.',
             indicios.tem_coordenadas
-              ? (indicios.proximas ? `${indicios.proximas === 10 ? '10 ou mais' : indicios.proximas} relato(s) próximo(s) no tempo e no local. Podem se referir ao mesmo incêndio.`
+              ? (indicios.proximas ? `${indicios.proximas === 10 ? '10 ou mais' : indicios.proximas} relato(s) próximo(s) a até 20 metros e com horário próximo. Podem se referir ao mesmo incêndio.`
                 : 'Nenhum relato próximo encontrado na janela analisada.')
               : 'Sem coordenadas da ocorrência para comparar com outros relatos.'
           ];

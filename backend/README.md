@@ -154,6 +154,13 @@ A referência exibida nos painéis, relatórios e avisos usa o formato `QMD-0000
 existentes são numerados pela data de criação. O código anterior continua
 associado ao registro e as permissões de acesso continuam as mesmas.
 
+O vínculo e a sugestão de mesmo foco usam o ponto do fogo no mapa.
+Novos vínculos exigem dois pontos a até 20 metros. A sugestão também
+compara horários em uma janela de 30 minutos antes ou depois do relato.
+A lista **Denúncias para revisar** considera apenas relatos em aberto
+registrados nas últimas 24 horas e é atualizada enquanto a aba Segurança
+está em exibição.
+
 Novos vínculos partem do relato principal para relatos avulsos. Ao abrir
 um relato já vinculado, a equipe pode seguir para o principal. A aba
 **Segurança** reúne os indícios por grupo. A proximidade entre relatos já
