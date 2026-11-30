@@ -181,7 +181,7 @@ function openDetails(protocol){
   const sv=SEV_MAP[r.gravidade]||{label:"Não informada",cls:"",weight:0};
   const historico=r.historico||[{status:"pendente",data:r.criadaEm,nota:"Denúncia registrada."}];
 
-  modalProtocol.textContent="Referência " + AQ.operations.codigoCurto(r.protocolo);
+  modalProtocol.textContent="Referência " + AQ.operations.codigoCurto(r);
   modalBody.innerHTML=`
     <div class="info-grid">
       <div class="info-item"><div class="label">Status</div><div class="value"><span class="badge ${st.cls}"><i data-lucide="${st.icon}"></i>${st.label}</span></div></div>

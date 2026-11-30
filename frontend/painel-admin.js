@@ -93,7 +93,7 @@ function renderOcc(){
     const st = STATUS_MAP[r.status] || STATUS_MAP.pendente;
     return `
       <tr>
-        <td><span class="td-protocol">${AQ.esc(AQ.operations.codigoCurto(r.protocolo))}</span>${r.totalGrupo > 1 ? `<span class="td-sub">${r.totalGrupo} relatos vinculados</span>` : ""}</td>
+        <td><span class="td-protocol">${AQ.esc(AQ.operations.codigoCurto(r))}</span>${r.totalGrupo > 1 ? `<span class="td-sub">${r.totalGrupo} relatos vinculados</span>` : ""}</td>
         <td>${AQ.esc(r.endereco?.municipio) || "—"}</td>
         <td>${AQ.esc(TYPE_LABEL[r.tipo]) || "—"}</td>
         <td><span class="badge ${st.cls}"><i data-lucide="${st.icon}"></i>${st.label}</span></td>
@@ -127,7 +127,7 @@ function openOccDetails(protocol){
   const st = STATUS_MAP[r.status] || STATUS_MAP.pendente;
   const historico = r.historico || [{ status:"pendente", data:r.criadaEm, nota:"Denúncia registrada." }];
 
-  occModalProtocol.textContent = r.protocolo;
+  occModalProtocol.textContent = AQ.operations.codigoCurto(r);
   occModalBody.innerHTML = `
     <div class="info-grid">
       <div class="info-item"><div class="label">Status</div><div class="value"><span class="badge ${st.cls}"><i data-lucide="${st.icon}"></i>${st.label}</span></div></div>
@@ -621,14 +621,19 @@ async function carregarSeguranca() {
   const consultaDenuncias = carregarDenunciasSeguranca();
   try {
     const dados = await AQ.operations.resumoSeguranca();
+    const haVerificacoes = Number(dados.falhas_senha) + Number(dados.verificacoes_validas) > 0;
     const campos = {
+      segurancaAcessos: dados.contas_com_login_recente,
       segurancaFalhas: dados.falhas_senha,
       segurancaValidas: dados.verificacoes_validas,
       segurancaMadrugada: dados.verificacoes_validas_madrugada,
       segurancaRajadas: dados.janelas_rajada_atingidas
     };
     for (const [id, valor] of Object.entries(campos)) {
-      document.getElementById(id).textContent = Number(valor).toLocaleString("pt-BR");
+      const indicadorSenha = !["segurancaAcessos", "segurancaRajadas"].includes(id);
+      document.getElementById(id).textContent = valor == null || (indicadorSenha && !haVerificacoes)
+        ? "—"
+        : Number(valor).toLocaleString("pt-BR");
     }
     lista.replaceChildren();
     for (const conta of dados.contas_em_atencao) {
@@ -638,8 +643,8 @@ async function carregarSeguranca() {
     }
     resumo.hidden = false;
     const semContas = dados.contas_em_atencao.length === 0 ? " Nenhuma conta passou do limiar recente." : "";
-    estado.textContent = Number(dados.falhas_senha) + Number(dados.verificacoes_validas) === 0
-      ? "Nenhuma verificação de senha registrada no período. No Supabase, confira Authentication → Hooks → Password Verification Attempt."
+    estado.textContent = !haVerificacoes
+      ? "Sem dados de verificação de senha no período. A coleta depende do hook Password Verification Attempt no Supabase. Contas com login recente incluem diferentes métodos de autenticação."
       : "Indicadores atualizados." + semContas;
   } catch {
     resumo.hidden = true;

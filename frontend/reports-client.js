@@ -4,7 +4,7 @@
   const statuses={recebida:'pendente',em_analise:'analise',validada:'analise',encaminhada:'em_andamento',resolvida:'concluida',rejeitada:'invalida',arquivada:'concluida'};
   function fromRow(row){
     const details=row.detalhes||{};
-    return {...details,id:row.id,protocolo:row.protocolo,status:statuses[row.status]||'pendente',rawStatus:row.status,versao:row.versao,anonima:row.anonima??row.denunciante_id===null,userEmail:row.userEmail||null,riscoAVida:details.riscoAVidaResposta==='sim'?true:details.riscoAVidaResposta==='nao'?false:null,criadaEm:Date.parse(row.criado_em),descricao:row.descricao,
+    return {...details,id:row.id,protocolo:row.protocolo,numeroOperacional:row.numero_operacional,status:statuses[row.status]||'pendente',rawStatus:row.status,versao:row.versao,anonima:row.anonima??row.denunciante_id===null,userEmail:row.userEmail||null,riscoAVida:details.riscoAVidaResposta==='sim'?true:details.riscoAVidaResposta==='nao'?false:null,criadaEm:Date.parse(row.criado_em),descricao:row.descricao,
       endereco:details.endereco||{municipio:row.municipio},arquivos:row.midias_denuncia||[],
       historico:(row.historico_status||[]).map(h=>({status:statuses[h.status_novo]||'pendente',data:Date.parse(h.criado_em),nota:h.observacao||''})).sort((a,b)=>a.data-b.data)};
   }

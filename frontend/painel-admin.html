@@ -434,13 +434,14 @@
             <div class="analysis-surface">
               <p id="segurancaEstado" role="status"></p>
               <dl id="segurancaResumo" class="seguranca-resumo" hidden>
+                <div><dt>Contas com login recente</dt><dd id="segurancaAcessos"></dd></div>
                 <div><dt>Senhas incorretas</dt><dd id="segurancaFalhas"></dd></div>
                 <div><dt>Senhas verificadas</dt><dd id="segurancaValidas"></dd></div>
                 <div><dt>Senhas verificadas entre 0h e 5h</dt><dd id="segurancaMadrugada"></dd></div>
                 <div><dt>Janelas com bloqueio de rajadas</dt><dd id="segurancaRajadas"></dd></div>
               </dl>
               <h4>Contas com pelo menos 5 falhas em 15 minutos</h4>
-              <p>Uma senha incorreta já entra no contador. A conta entra nesta lista ao atingir cinco falhas na janela de 15 minutos.</p>
+              <p>Com a coleta de senhas configurada, cada senha incorreta entra no contador. A conta entra nesta lista ao atingir cinco falhas na janela de 15 minutos.</p>
               <ul id="segurancaContas"></ul>
               <h4>Denúncias para revisar</h4>
               <p id="segurancaDenunciasEstado" role="status"></p>

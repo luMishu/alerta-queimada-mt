@@ -12,7 +12,7 @@ create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,na
 alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated,service_role;
 grant select on storage.objects to authenticated;
-create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}', email_confirmed_at timestamptz default now());
+create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}', email_confirmed_at timestamptz default now(), last_sign_in_at timestamptz);
 create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id),not_after timestamptz);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
@@ -126,6 +126,7 @@ await assert.rejects(db.query('select public.listar_ocorrencias()'),/Acesso rest
 await assert.rejects(db.query("select public.atualizar_status_ocorrencia($1,'em_analise','',1)",[reportId]),/Acesso restrito/);
 await act(oid,osid,'operador');
 const opRows=(await db.query('select public.listar_ocorrencias() as r')).rows[0].r;
+assert.equal(opRows.find(r=>r.protocolo===saved.protocolo).numero_operacional,1);
 assert.equal(opRows.length,1);assert.equal(opRows[0].detalhes.contato,undefined);assert.equal(opRows[0].userEmail,null);
 assert.equal((await db.query('select * from public.denuncias')).rows.length,0);
 assert.equal((await db.query('select * from public.perfis')).rows.length,1);
@@ -336,6 +337,8 @@ assert.equal(vinculoAnterior.volume_repetido,false);
 assert.equal(vinculoAnterior.tem_coordenadas,false);
 await db.exec('reset role');
 console.log('PASS: indícios de triagem isolam permissões, não atribuem denúncia anônima vinculada à conta e comparam localização e risco.');
+await db.query("update auth.users set last_sign_in_at=now() where id=$1",[id]);
+await db.query("update auth.users set last_sign_in_at=now()-interval '2 days' where id=$1",[other]);
 const verificarSenha = async (conta, valid) => (await db.query(
   'select public.registrar_verificacao_senha($1) as dados',
   [JSON.stringify({user_id:conta,valid})]
@@ -364,6 +367,7 @@ assert.equal(vizinha.indicios.proximas,1);
 assert.equal(Object.hasOwn(vizinha,'denunciante_id'),false);
 assert.equal(listaTriagem.find(registro => registro.id === alvoTriagem).indicios.volume_repetido,true);
 
+assert.equal(resumo.contas_com_login_recente,1);
 assert.equal(resumo.falhas_senha,5);
 assert.equal(resumo.verificacoes_validas,1);
 assert.equal(resumo.janelas_rajada_atingidas,1);

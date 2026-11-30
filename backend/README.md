@@ -76,6 +76,10 @@ cinco ou mais falhas de senha nos últimos 15 minutos. O horário das 0h às 5h
 segue Cuiabá e conta somente verificações de senha que o provedor marcou como
 válidas. Horário e falhas anteriores não impedem um acesso com senha correta.
 
+O indicador **Contas com login recente** usa o último login registrado pelo
+Supabase Auth. Cada conta conta uma vez na janela de 24 horas, incluindo logins
+por métodos como o Google. Ele funciona sem o hook e não mede senhas erradas.
+
 O Supabase Auth continua responsável por validar senhas e aplicar o limite de
 tentativas da API de autenticação. Para coletar as verificações de senha, use
 um projeto de homologação com suporte ao hook **Password Verification Attempt**
@@ -85,7 +89,8 @@ e configure a função PostgreSQL `public.registrar_verificacao_senha` em
 São necessárias cinco falhas em 15 minutos para a conta aparecer na lista de atenção. O hook recebe eventos de verificação de senha,
 não registra a senha nem cobre OAuth, códigos de e-mail ou tentativas de nomes
 de conta desconhecidos que não chegam à verificação. Sem hook configurado,
-a aba informa que não há dados de verificações. A tabulação usa o identificador
+a aba mostra um travessão nos indicadores de senha. A disponibilidade depende
+do plano. Confira os [requisitos do hook no Supabase](https://supabase.com/docs/guides/auth/auth-hooks/password-verification-hook). A tabulação usa o identificador
 da conta, os totais por minuto e a hora. Registros acima de sete dias são
 removidos quando há novas verificações.
 
@@ -133,6 +138,10 @@ A migration `20261130000100_agrupamento_operacional.sql` reúne os relatos
 vinculados numa linha da lista dos dois painéis. Abra **Outros relatos deste
 grupo** nos detalhes para consultar os demais registros. Filtros escolhem um
 representante compatível, e os totais e exportações continuam por relato.
+
+A referência interna da equipe usa o formato `QMD-001`. Os registros
+existentes são numerados pela data de criação. O código anterior continua
+associado ao registro e as permissões de acesso continuam as mesmas.
 
 O vínculo é operacional. Cada relato mantém seu estado, histórico, anexos e
 permissões. O cidadão continua vendo somente os próprios relatos e a lista

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 const source=file=>fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8');
 const flush=async()=>{for(let i=0;i<10;i++)await new Promise(r=>setImmediate(r));};
-const raw=()=>({id:'report-id',protocolo:'QMD-2026-'+'B'.repeat(32),status:'recebida',versao:1,criado_em:'2026-10-26T10:00:00Z',descricao:'Uma ocorrência de teste para a triagem.',anonima:false,userEmail:'citizen@example.invalid',detalhes:{tipo:'queimada',gravidade:'medio',riscoAVidaResposta:'sim',endereco:{municipio:'Cuiabá',nomeVia:'Rua Teste'},contato:'contato privado'},historico_status:[{status_novo:'recebida',criado_em:'2026-10-26',observacao:'Registro inicial'}],midias_denuncia:[{id:'m1',caminho_storage:'report-id/teste.png',tipo_midia:'imagem'}]});
+const raw=()=>({id:'report-id',numero_operacional:1,protocolo:'QMD-2026-'+'B'.repeat(32),status:'recebida',versao:1,criado_em:'2026-10-26T10:00:00Z',descricao:'Uma ocorrência de teste para a triagem.',anonima:false,userEmail:'citizen@example.invalid',detalhes:{tipo:'queimada',gravidade:'medio',riscoAVidaResposta:'sim',endereco:{municipio:'Cuiabá',nomeVia:'Rua Teste'},contato:'contato privado'},historico_status:[{status_novo:'recebida',criado_em:'2026-10-26',observacao:'Registro inicial'}],midias_denuncia:[{id:'m1',caminho_storage:'report-id/teste.png',tipo_midia:'imagem'}]});
 async function setup(page,role='admin',initialListError=null){
   const dom=new JSDOM(source(page+'.html'),{url:'https://example.invalid/'+page+'.html',runScripts:'outside-only',pretendToBeVisual:true}),w=dom.window;
   w.lucide={createIcons(){}};w.eval(source('account-utils.js'));
@@ -33,7 +33,7 @@ async function setup(page,role='admin',initialListError=null){
         indicios:{risco:'revisar',proximas:2,volume_repetido:false}
       }]};
       if(name==='resumo_seguranca')return{data:{
-        falhas_senha:6,verificacoes_validas:3,verificacoes_validas_madrugada:1,janelas_rajada_atingidas:2,
+        contas_com_login_recente:4,falhas_senha:6,verificacoes_validas:3,verificacoes_validas_madrugada:1,janelas_rajada_atingidas:2,
         contas_em_atencao:[{nome:'Cidadão Teste',falhas_recentes:5}]
       }};
       if(name==='consultar_indicios_triagem'){assert.equal(args.p_denuncia,'report-id');return{data:{
@@ -64,6 +64,7 @@ for(const page of ['painel-admin','painel-bombeiro']){
     await flush();
     assert.equal(w.document.getElementById('conteudo-seguranca').hidden,false);
     assert.equal(w.document.getElementById('segurancaRajadas').textContent,'2');
+    assert.equal(w.document.getElementById('segurancaAcessos').textContent,'4');
     const denunciaEmSeguranca=w.document.querySelector('#segurancaDenuncias button');
     assert.match(denunciaEmSeguranca.textContent,/Envio anônimo · Possível mesma ocorrência/);
     denunciaEmSeguranca.click();
@@ -100,6 +101,7 @@ for(const page of ['painel-admin','painel-bombeiro']){
     assert.equal(w.document.getElementById('tableWrap').style.display,'block');
   }
   const details=w.document.querySelector(page==='painel-admin'?'[data-action="view-occ"]':'[data-action="open"]');assert.ok(details,page+': '+w.document.getElementById('toast').textContent);details.click();
+  assert.equal(w.AQ.operations.codigoCurto({numeroOperacional:1}),'QMD-001');
   const tabela = details.closest('table');
   assert.equal(tabela.getAttribute('role'),'table');
   const rotuloProtocolo = tabela.querySelector('tbody .rotulo-celula');

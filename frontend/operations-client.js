@@ -161,7 +161,8 @@
         }
       };
     },
-    codigoCurto(protocolo){
+    codigoCurto({numeroOperacional, protocolo}){
+      if (numeroOperacional) return 'QMD-' + String(numeroOperacional).padStart(3, '0');
       return protocolo ? protocolo.slice(-8) : '—';
     },
     async agrupamentos(){
@@ -219,7 +220,7 @@
         const botao = document.createElement('button');
         botao.type = 'button';
         botao.className = 'btn btn-outline btn-sm';
-        botao.textContent = `${AQ.operations.codigoCurto(relato.protocolo)} · ${new Date(relato.criadaEm).toLocaleString('pt-BR')} · ${labels[relato.status] || 'Ver relato'}`;
+        botao.textContent = `${AQ.operations.codigoCurto(relato)} · ${new Date(relato.criadaEm).toLocaleString('pt-BR')} · ${labels[relato.status] || 'Ver relato'}`;
         botao.onclick = () => abrirDetalhe(relato.protocolo);
         item.append(botao);
         lista.append(item);

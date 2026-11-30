@@ -34,13 +34,18 @@
       <div class="link-recovery-actions">
         <button type="button" class="btn btn-primary" data-claim></button>
         <button type="button" class="btn btn-outline" data-decline>Manter anônima</button>
-        <button type="button" class="btn btn-ghost" data-later>Decidir depois</button>
+        <button type="button" class="btn btn-ghost" data-later>Vincular depois</button>
       </div></div>`;
     const button = dialog.querySelector('[data-claim]');
     const canClaim = profile?.perfil === 'cidadao';
     if (canClaim) {
       dialog.querySelector('.link-recovery-account').textContent = 'Conta: ' + profile.email;
       dialog.querySelector('.link-recovery-privacy').textContent = 'O vínculo libera o acompanhamento nesta conta. Seu e-mail fica oculto para o bombeiro.';
+    }
+    if (pagina === 'denuncia') {
+      dialog.querySelector('.link-recovery-privacy').append(
+        ' Se escolher vincular depois, volte a Minhas denúncias na mesma aba.'
+      );
     }
     button.textContent = canClaim ? 'Vincular à minha conta' : 'Entrar ou criar conta';
     button.onclick = async () => {
@@ -62,7 +67,7 @@
       }
     };
     const leaveSubmission = () => {
-      if (pagina === 'denuncia') location.assign('acompanhar.html');
+      if (pagina === 'denuncia') location.assign('index.html');
     };
     let proximo;
     dialog.querySelector('[data-decline]').onclick = () => {
