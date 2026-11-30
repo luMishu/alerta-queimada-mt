@@ -611,11 +611,32 @@ async function carregarDenunciasSeguranca() {
 }
 
 const botaoSeguranca = document.getElementById("atualizarSeguranca");
+function linhaSeguranca(nome, falhas, horario) {
+  const item = document.createElement("li");
+  const conta = document.createElement("strong");
+  conta.textContent = nome;
+  const quantidade = document.createElement("span");
+  quantidade.className = "seguranca-falhas";
+  quantidade.textContent = `${falhas} tentativas incorretas`;
+  item.append(conta, quantidade);
+  if (horario) {
+    const data = document.createElement("time");
+    data.dateTime = horario;
+    data.textContent = new Date(horario).toLocaleString("pt-BR", {
+      dateStyle:"short",timeStyle:"short",timeZone:"America/Cuiaba"
+    });
+    item.append(data);
+  }
+  return item;
+}
+
 async function carregarSeguranca() {
   if (botaoSeguranca.disabled) return;
   const estado = document.getElementById("segurancaEstado");
   const resumo = document.getElementById("segurancaResumo");
   const lista = document.getElementById("segurancaContas");
+  const estadoContas = document.getElementById("segurancaContasEstado");
+  estadoContas.textContent = "Consultando contas…";
   botaoSeguranca.disabled = true;
   estado.textContent = "Consultando indicadores…";
   const consultaDenuncias = carregarDenunciasSeguranca();
@@ -623,12 +644,9 @@ async function carregarSeguranca() {
   const listaAlertas = document.getElementById("segurancaAlertasLogin");
   estadoAlertas.textContent = "Consultando alertas…";
   const consultaAlertas = AQ.operations.alertasLogin().then(eventos => {
-    const horario = new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short',timeZone:'America/Cuiaba'});
-    listaAlertas.replaceChildren(...eventos.map(evento => {
-      const item = document.createElement("li");
-      item.textContent = `${evento.nome} · ${evento.falhas} tentativas incorretas · ${horario.format(new Date(evento.criado_em))}`;
-      return item;
-    }));
+    listaAlertas.replaceChildren(...eventos.map(evento =>
+      linhaSeguranca(evento.nome, evento.falhas, evento.criado_em)
+    ));
     estadoAlertas.textContent = eventos.length ? "" : "Nenhum alerta no período.";
   }).catch(() => {
     listaAlertas.replaceChildren();
@@ -650,20 +668,18 @@ async function carregarSeguranca() {
         ? "—"
         : Number(valor).toLocaleString("pt-BR");
     }
-    lista.replaceChildren();
-    for (const conta of dados.contas_em_atencao) {
-      const item = document.createElement("li");
-      item.textContent = `${conta.nome} · ${conta.falhas_recentes} tentativas incorretas`;
-      lista.append(item);
-    }
+    lista.replaceChildren(...dados.contas_em_atencao.map(conta =>
+      linhaSeguranca(conta.nome, conta.falhas_recentes)
+    ));
+    estadoContas.textContent = dados.contas_em_atencao.length ? "" : "Nenhuma conta em atenção agora.";
     resumo.hidden = false;
-    const semContas = dados.contas_em_atencao.length === 0 ? " Nenhuma conta passou do limiar recente." : "";
     estado.textContent = !haVerificacoes
       ? "Sem dados de verificação de senha no período. As verificações são coletadas no login por senha do Alerta Queimada."
-      : "Indicadores atualizados." + semContas;
+      : "Indicadores atualizados.";
   } catch {
     resumo.hidden = true;
     lista.replaceChildren();
+    estadoContas.textContent = "Não foi possível consultar as contas em atenção.";
     estado.textContent = "Não foi possível consultar a segurança. Confira a configuração do ambiente e tente novamente.";
   } finally {
     await Promise.all([consultaDenuncias,consultaAlertas]);

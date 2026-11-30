@@ -83,6 +83,14 @@ assert.doesNotMatch(w.document.getElementById('loginForm').textContent,/Já crie
 assert.ok(w.document.getElementById('reenviarCodigo'));
 
 const $=id=>w.document.getElementById(id);
+$('loginEmail').value='bombeiro@example.invalid';
+$('loginPass').value='SenhaDeTeste';
+for (const [codigo,oculto] of [['login_bloqueado',false],['login_limite_rede',true]]) {
+  w.AQ.auth.login=async()=>{throw Object.assign(new Error(codigo),{code:codigo});};
+  $('loginForm').dispatchEvent(new w.Event('submit',{cancelable:true}));
+  await flush();
+  assert.equal($('recuperarLoginBloqueado').hidden,oculto);
+}
 for(const [id,value] of Object.entries({signupName:'Conta de Teste',signupCpf:'52998224725',signupBirth:'02/01/2000',signupCity:'Cuiabá',signupEmail:'test@example.invalid',signupPass:'TestePassword123!',signupPass2:'TestePassword123!'}))$(id).value=value;
 $('signupTerms').checked=true; $('signupNext').click(); assert.equal(w.document.querySelector('.step-pane.active').dataset.step,'2');
 $('signupPass').value='Curta1!'; $('signupPass2').value='Curta1!';

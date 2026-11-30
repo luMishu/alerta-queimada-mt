@@ -440,12 +440,20 @@
                 <div><dt>Senhas verificadas entre 0h e 5h</dt><dd id="segurancaMadrugada"></dd></div>
                 <div><dt>Janelas com bloqueio de rajadas</dt><dd id="segurancaRajadas"></dd></div>
               </dl>
-              <h4>Contas com pelo menos 5 falhas em 15 minutos</h4>
-              <p>O sistema registra falhas do login por senha do Alerta Queimada. A conta entra nesta lista ao atingir cinco falhas na janela de 15 minutos.</p>
-              <ul id="segurancaContas"></ul>
-              <h4>Alertas de login gerados nas últimas 24 horas</h4>
-              <p id="segurancaAlertasEstado" role="status"></p>
-              <ul id="segurancaAlertasLogin"></ul>
+              <div class="seguranca-paineis">
+                <section class="seguranca-grupo" aria-labelledby="segurancaRecentesTitulo">
+                  <h4 id="segurancaRecentesTitulo">Contas em atenção</h4>
+                  <p class="card-sub">Cinco ou mais falhas de senha nos últimos 15 minutos.</p>
+                  <p id="segurancaContasEstado" role="status"></p>
+                  <ul id="segurancaContas" class="seguranca-lista"></ul>
+                </section>
+                <section class="seguranca-grupo" aria-labelledby="segurancaHistoricoTitulo">
+                  <h4 id="segurancaHistoricoTitulo">Histórico de alertas</h4>
+                  <p class="card-sub">Alertas de login gerados nas últimas 24 horas.</p>
+                  <p id="segurancaAlertasEstado" role="status"></p>
+                  <ul id="segurancaAlertasLogin" class="seguranca-lista"></ul>
+                </section>
+              </div>
               <h4>Denúncias para revisar</h4>
               <p id="segurancaDenunciasEstado" role="status"></p>
               <ul id="segurancaDenuncias" class="seguranca-denuncias"></ul>

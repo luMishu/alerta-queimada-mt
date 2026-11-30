@@ -213,7 +213,13 @@
     $('loginErrorBanner').classList.remove('visible');
     check('login');
     try { const profile = await AQ.auth.login(value('loginEmail'), $('loginPass').value); location.assign(destination(profile)); }
-    catch(error) { $('loginErrorText').textContent = AQ.auth.message(error); $('loginErrorBanner').classList.add('visible'); throw error; }
+    catch (error) {
+      $('loginErrorText').textContent = AQ.auth.message(error);
+      const recuperar = $('recuperarLoginBloqueado');
+      if (recuperar) recuperar.hidden = error?.code !== 'login_bloqueado';
+      $('loginErrorBanner').classList.add('visible');
+      throw error;
+    }
   }); };
   setInterval(updateTimer, 1000); window.lucide?.createIcons();
   try {

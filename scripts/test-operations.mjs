@@ -66,14 +66,16 @@ for(const page of ['painel-admin','painel-bombeiro']){
     assert.equal(w.document.getElementById('conteudo-seguranca').hidden,false);
     assert.equal(w.document.getElementById('segurancaRajadas').textContent,'2');
     assert.equal(w.document.getElementById('segurancaAcessos').textContent,'4');
-    assert.match(w.document.getElementById('segurancaAlertasLogin').textContent,/Conta com alerta · 5 tentativas/);
+    assert.equal(w.document.querySelector('#segurancaAlertasLogin strong').textContent,'Conta com alerta');
+    assert.equal(w.document.querySelector('#segurancaAlertasLogin time').dateTime,'2026-10-26T10:00:00Z');
     const denunciaEmSeguranca=w.document.querySelector('#segurancaDenuncias button');
     assert.match(denunciaEmSeguranca.textContent,/Envio anônimo · Possível mesma ocorrência/);
     denunciaEmSeguranca.click();
     assert.ok(w.document.getElementById('occModalOverlay').classList.contains('open'));
     w.document.getElementById('occModalClose').click();
 
-    assert.match(w.document.getElementById('segurancaContas').textContent,/Cidadão Teste · 5 tentativas/);
+    assert.equal(w.document.querySelector('#segurancaContas strong').textContent,'Cidadão Teste');
+    assert.match(w.document.querySelector('#segurancaContas .seguranca-falhas').textContent,/5 tentativas/);
 
     assert.equal(w.document.getElementById('gestaoUF').options.length,28);
     assert.equal(w.document.getElementById('gestaoCitizens').textContent,'1');

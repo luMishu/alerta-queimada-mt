@@ -1528,3 +1528,11 @@ html[data-theme="dark"] .aq-combo-list {
 .form-issues li button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:5px 6px;border-radius:6px;color:var(--text);font-size:13.5px;line-height:1.45}
 .form-issues li button:hover,.form-issues li button:focus-visible{background:color-mix(in srgb,var(--danger) 14%,transparent)}
 .form-issues li button strong{text-decoration:underline;text-underline-offset:3px}
+
+#recuperarLoginBloqueado:not([hidden]) {
+  display: block;
+  margin-top: .5rem;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+}

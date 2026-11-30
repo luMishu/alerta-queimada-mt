@@ -105,7 +105,10 @@
 <form class="auth-form active" id="loginForm" novalidate="">
             <div class="error-banner" id="loginErrorBanner">
               <i data-lucide="alert-circle"></i>
-              <span id="loginErrorText">E-mail ou senha incorretos.</span>
+              <div>
+                <span id="loginErrorText" role="alert">E-mail ou senha incorretos.</span>
+                <a id="recuperarLoginBloqueado" href="recuperar-senha.html" hidden>Redefinir senha por e-mail</a>
+              </div>
             </div>
 
             <div class="field" id="loginEmailField">
