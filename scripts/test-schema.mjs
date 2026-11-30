@@ -517,6 +517,12 @@ for (const [limite,minutos] of [[5,30],[3,60],[3,120],[3,240],[3,240]]) {
     assert.equal(await reservarLogin(),false);
     assert.equal(await concluirLogin('falha'),limite-tentativa-1);
     await db.exec('reset role');
+    if (minutos===30 && (tentativa===1 || tentativa===2)) {
+      await act(aid,asid,'administrador');
+      const contaEmAtencao = (await resumoSeguranca()).contas_em_atencao.find(c=>c.conta===other);
+      assert.equal(contaEmAtencao?.falhas_recentes,tentativa===2?3:undefined);
+      await db.exec('reset role');
+    }
   }
   await db.exec('set role service_role');
   assert.equal(await reservarLogin(),false);
@@ -526,7 +532,9 @@ for (const [limite,minutos] of [[5,30],[3,60],[3,120],[3,240],[3,240]]) {
   )).rows[0];
   assert.equal(espera,minutos);
   await act(aid,asid,'administrador');
-  assert.equal((await resumoSeguranca()).contas_com_login_bloqueado,1);
+  const resumoComBloqueio = await resumoSeguranca();
+  assert.equal(resumoComBloqueio.contas_com_login_bloqueado,1);
+  assert.ok(!resumoComBloqueio.contas_em_atencao.some(c=>c.conta===other));
   await db.exec('reset role');
   await db.query("update private.protecao_login set bloqueado_ate=now()-interval '1 second' where chave=$1",[chaveLogin]);
 }
