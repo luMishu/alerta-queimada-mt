@@ -34,7 +34,7 @@ async function setup(page,role='admin',initialListError=null){
         indicios:{risco:'revisar',proximas:2,volume_repetido:false}
       }]};
       if(name==='resumo_seguranca')return{data:{
-        contas_com_login_recente:4,falhas_senha:6,verificacoes_validas:3,verificacoes_validas_madrugada:1,janelas_rajada_atingidas:2,
+        contas_com_login_recente:4,contas_com_login_bloqueado:1,falhas_senha:6,verificacoes_validas:3,verificacoes_validas_madrugada:1,janelas_rajada_atingidas:2,
         contas_em_atencao:[{nome:'Cidadão Teste',falhas_recentes:5}]
       }};
       if(name==='consultar_indicios_triagem'){assert.equal(args.p_denuncia,'report-id');return{data:{
@@ -66,6 +66,7 @@ for(const page of ['painel-admin','painel-bombeiro']){
     assert.equal(w.document.getElementById('conteudo-seguranca').hidden,false);
     assert.equal(w.document.getElementById('segurancaRajadas').textContent,'2');
     assert.equal(w.document.getElementById('segurancaAcessos').textContent,'4');
+    assert.equal(w.document.getElementById('segurancaLoginBloqueado').textContent,'1');
     assert.equal(w.document.querySelector('#segurancaAlertasLogin strong').textContent,'Conta com alerta');
     assert.equal(w.document.querySelector('#segurancaAlertasLogin time').dateTime,'2026-10-26T10:00:00Z');
     const denunciaEmSeguranca=w.document.querySelector('#segurancaDenuncias button');

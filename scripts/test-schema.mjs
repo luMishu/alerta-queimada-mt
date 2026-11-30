@@ -505,6 +505,9 @@ for (const [limite,minutos] of [[5,30],[3,60],[3,120],[3,240],[3,240]]) {
     'select round(extract(epoch from bloqueado_ate-now())/60)::int espera from private.protecao_login where chave=$1',[chaveLogin]
   )).rows[0];
   assert.equal(espera,minutos);
+  await act(aid,asid,'administrador');
+  assert.equal((await resumoSeguranca()).contas_com_login_bloqueado,1);
+  await db.exec('reset role');
   await db.query("update private.protecao_login set bloqueado_ate=now()-interval '1 second' where chave=$1",[chaveLogin]);
 }
 await db.exec('set role service_role');
@@ -517,6 +520,7 @@ assert.equal((await db.query('select public.meu_alerta_login() as alerta')).rows
 await assert.rejects(reservarLogin(),/permission denied/);
 await assert.rejects(db.query('select public.alertas_login_administracao()'),/Acesso restrito/);
 await act(aid,asid,'administrador');
+assert.equal((await resumoSeguranca()).contas_com_login_bloqueado,0);
 const eventosLogin = (await db.query('select public.alertas_login_administracao() as eventos')).rows[0].eventos;
 assert.equal(eventosLogin.length,1);
 assert.equal(eventosLogin[0].falhas,5);

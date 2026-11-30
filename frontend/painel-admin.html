@@ -427,7 +427,7 @@
             <div class="card-head">
               <div>
                 <h3 class="card-title">Monitoramento de segurança</h3>
-                <p class="card-sub">Indicadores das últimas 24 horas. Horário de Cuiabá.</p>
+                <p class="card-sub">Atividade das últimas 24 horas e bloqueios de login ativos. Horário de Cuiabá.</p>
               </div>
               <button id="atualizarSeguranca" type="button" class="btn btn-outline">Atualizar indicadores</button>
             </div>
@@ -438,8 +438,10 @@
                 <div><dt>Senhas incorretas</dt><dd id="segurancaFalhas"></dd></div>
                 <div><dt>Senhas verificadas</dt><dd id="segurancaValidas"></dd></div>
                 <div><dt>Senhas verificadas entre 0h e 5h</dt><dd id="segurancaMadrugada"></dd></div>
-                <div><dt>Janelas com bloqueio de envio de denúncias</dt><dd id="segurancaRajadas"></dd></div>
+                <div><dt>Contas com login bloqueado agora</dt><dd id="segurancaLoginBloqueado"></dd></div>
+                <div><dt>Minutos com bloqueio de denúncias</dt><dd id="segurancaRajadas"></dd></div>
               </dl>
+              <p class="card-sub">No envio de denúncias, cada origem conta uma vez por minuto em que o limite bloqueou um envio. No login, cada conta com bloqueio ativo conta uma vez.</p>
               <div class="seguranca-paineis">
                 <section class="seguranca-grupo" aria-labelledby="segurancaRecentesTitulo">
                   <h4 id="segurancaRecentesTitulo">Contas em atenção</h4>

@@ -1431,12 +1431,17 @@ button {
 }
 .seguranca-resumo > div {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
   padding: 12px;
   border: 1px solid var(--border);
   border-radius: 8px;
 }
 .seguranca-resumo dd {
-  margin: 4px 0 0;
+  margin: auto 0 0;
+  align-self: start;
+  font-variant-numeric: tabular-nums;
   font-size: 1.35rem;
   font-weight: 750;
 }
