@@ -167,6 +167,7 @@ function openOccDetails(protocol){
   AQ.operations.mountIndicios(occModalBody,r);
   const blocoRelacoes = AQ.operations.mountRelacoes(occModalBody,r,openOccDetails,async () => {
     await atualizarAgrupamentoDaLista();
+    if (!document.getElementById("conteudo-seguranca").hidden) await carregarDenunciasSeguranca();
     if (occModalBody.contains(blocoRelacoes)) AQ.operations.mountGrupo(occModalBody,r,openOccDetails,gruposDeRelatos,reports);
   });
   AQ.operations.mountMedia(occModalBody,r,showToast);
@@ -582,14 +583,10 @@ async function atualizarPainel(manual = false){
 async function carregarDenunciasSeguranca() {
   const estado = document.getElementById("segurancaDenunciasEstado");
   const lista = document.getElementById("segurancaDenuncias");
-  const resumo = document.getElementById("segurancaResumoDenuncias");
-  resumo.hidden = true;
   estado.textContent = "Consultando denúncias…";
   lista.replaceChildren();
   try {
-    const {relatos: registros, avaliadas, sinalizadas} = await AQ.operations.denunciasComIndicios();
-    document.getElementById("segurancaTotalSinalizadas").textContent = sinalizadas.toLocaleString("pt-BR");
-    document.getElementById("segurancaTotalAvaliadas").textContent = avaliadas.toLocaleString("pt-BR");
+    const {relatos: registros} = await AQ.operations.denunciasComIndicios();
     for (const registro of registros) {
       const sinais = [];
       if (registro.indicios.risco === "atencao_prioritaria") sinais.push("Atenção prioritária");
@@ -607,10 +604,7 @@ async function carregarDenunciasSeguranca() {
       linha.append(botao);
       lista.append(linha);
     }
-    resumo.hidden = false;
-    estado.textContent = registros.length < sinalizadas
-      ? `Exibindo as ${registros.length} denúncias sinalizadas mais recentes.`
-      : registros.length ? "Abra o detalhe para conferir os indícios." :
+    estado.textContent = registros.length ? "Abra o detalhe para conferir os indícios." :
       "Nenhum indício nos relatos recentes analisados.";
   } catch {
     estado.textContent = "Não foi possível consultar as denúncias com indícios.";

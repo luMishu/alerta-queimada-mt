@@ -328,7 +328,16 @@
           if (!dados) throw Error('Ocorrência indisponível.');
           lista.replaceChildren();
           adicionarGrupo('Vínculos confirmados', dados.vinculados, true);
-          adicionarGrupo('Possíveis relatos da mesma ocorrência', dados.sugestoes, false);
+          if (dados.principal) {
+            const principal = document.createElement('button');
+            principal.type = 'button';
+            principal.className = 'btn btn-outline btn-sm';
+            principal.textContent = 'Abrir relato principal';
+            principal.onclick = () => abrirDetalhe(dados.principal.protocolo);
+            lista.append(principal);
+          } else {
+            adicionarGrupo('Possíveis relatos da mesma ocorrência', dados.sugestoes, false);
+          }
           aviso.textContent = mensagem;
         } catch {
           aviso.textContent = 'Não foi possível consultar os relatos relacionados agora.';

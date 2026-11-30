@@ -69,8 +69,8 @@ for(const page of ['painel-admin','painel-bombeiro']){
     assert.equal(w.document.getElementById('segurancaLoginBloqueado').textContent,'1');
     assert.equal(w.document.querySelector('#segurancaAlertasLogin strong').textContent,'Conta com alerta');
     assert.equal(w.document.querySelector('#segurancaAlertasLogin time').dateTime,'2026-10-26T10:00:00Z');
-    assert.equal(w.document.getElementById('segurancaTotalSinalizadas').textContent,'1');
-    assert.equal(w.document.getElementById('segurancaTotalAvaliadas').textContent,'3');
+    assert.equal(w.document.getElementById('segurancaTotalSinalizadas'),null);
+    assert.equal(w.document.getElementById('segurancaTotalAvaliadas'),null);
     const denunciaEmSeguranca=w.document.querySelector('#segurancaDenuncias button');
     assert.match(denunciaEmSeguranca.textContent,/Envio anônimo · Possível mesma ocorrência/);
     denunciaEmSeguranca.click();

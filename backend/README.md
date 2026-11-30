@@ -154,6 +154,13 @@ A referência interna da equipe usa o formato `QMD-001`. Os registros
 existentes são numerados pela data de criação. O código anterior continua
 associado ao registro e as permissões de acesso continuam as mesmas.
 
+Novos vínculos partem do relato principal para relatos avulsos. Ao abrir
+um relato já vinculado, a equipe pode seguir para o principal. A aba
+**Segurança** reúne os indícios por grupo. A proximidade entre relatos já
+vinculados deixa de ser um indício de possível repetição. Outros sinais,
+como atenção prioritária ou proximidade de um relato avulso, continuam
+visíveis para revisão.
+
 O vínculo é operacional. Cada relato mantém seu estado, histórico, anexos e
 permissões. O cidadão continua vendo somente os próprios relatos e a lista
 operacional não expõe identificação do denunciante. Não há alteração de
