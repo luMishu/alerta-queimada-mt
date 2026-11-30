@@ -25,6 +25,7 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
     if (req.method==='OPTIONS') return new Response(null,{status:204,headers});
     if (req.method!=='POST') return responder(405,{code:'method_not_allowed'});
     const limite = (code,msg) => responder(429,{code,msg});
+    const bloqueado = () => limite('login_bloqueado','Aguarde antes de tentar entrar com este e-mail novamente.');
     try {
       if (Number(req.headers.get('content-length')) > 8192) return responder(413,{code:'invalid_request'});
       const ip = (req.headers.get('x-forwarded-for') || '').split(',').at(-1).trim();
@@ -39,9 +40,13 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
       const chave = await assinar('login:'+JSON.stringify([origemHash,email]));
       const reserva = {p_chave:chave,p_reserva:crypto.randomUUID()};
       if (!await rpc('reservar_login_protegido',reserva)) {
-        return limite('login_bloqueado','Aguarde antes de tentar entrar com este e-mail novamente.');
+        return bloqueado();
       }
       let resultado = 'outro';
+      let conclusao;
+      function concluir() {
+        return conclusao ??= rpc('concluir_login_com_estado',{...reserva,p_email:email,p_resultado:resultado});
+      }
       try {
         // Repetições de uma conta já bloqueada não consomem a cota da rede.
         if (!await rpc('consumir_limite_denuncias',{p_chave:'login-origem:'+origemHash,p_limite:40,p_segundos:60})) {
@@ -60,7 +65,9 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
         }
         const code = typeof retorno.code === 'string' ? retorno.code : retorno.error_code;
         if (!resposta.ok && code==='invalid_credentials') {
+          // Concluir e consultar o bloqueio na mesma transação do banco.
           resultado = 'falha';
+          if (await concluir()) return bloqueado();
           return responder(400,{code:'invalid_credentials',msg:'E-mail ou senha incorretos.'});
         }
         if (resposta.status===429) {
@@ -69,7 +76,7 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
         if (code==='email_not_confirmed') return responder(400,{code:'email_not_confirmed'});
         return responder(503,{code:'temporarily_unavailable'});
       } finally {
-        await rpc('concluir_login_protegido',{...reserva,p_email:email,p_resultado:resultado});
+        await concluir();
       }
     } catch {
       return responder(503,{code:'temporarily_unavailable',msg:'O login está indisponível no momento.'});

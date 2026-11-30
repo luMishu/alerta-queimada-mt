@@ -487,15 +487,15 @@ const reservaLogin = '12345678-1234-4234-8234-123456789012';
 const reservarLogin = async () => (await db.query(
   'select public.reservar_login_protegido($1,$2) as ok',[chaveLogin,reservaLogin]
 )).rows[0].ok;
-const concluirLogin = async resultado => db.query(
-  'select public.concluir_login_protegido($1,$2,$3,$4)',[chaveLogin,reservaLogin,'two@example.invalid',resultado]
-);
+const concluirLogin = async resultado => (await db.query(
+  'select public.concluir_login_com_estado($1,$2,$3,$4) as bloqueado',[chaveLogin,reservaLogin,'two@example.invalid',resultado]
+)).rows[0].bloqueado;
 for (const [limite,minutos] of [[5,30],[3,60],[3,120],[3,240],[3,240]]) {
   for (let tentativa=0; tentativa<limite; tentativa++) {
     await db.exec('set role service_role');
     assert.equal(await reservarLogin(),true);
     assert.equal(await reservarLogin(),false);
-    await concluirLogin('falha');
+    assert.equal(await concluirLogin('falha'),tentativa===limite-1);
     await db.exec('reset role');
   }
   await db.exec('set role service_role');

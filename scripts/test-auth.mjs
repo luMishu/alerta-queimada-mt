@@ -177,9 +177,10 @@ const loginProtegido = criarLoginProtegido({
   admin:{async rpc(nome,args) {
     assert.equal(Object.hasOwn(args,'password'),false);
     if (nome==='reservar_login_protegido') return {data:(bloqueios.get(args.p_chave) || 0)<5};
-    if (nome==='concluir_login_protegido') {
+    if (nome==='concluir_login_com_estado') {
       resultadosLogin.push(args.p_resultado);
       if (args.p_resultado==='falha') bloqueios.set(args.p_chave,(bloqueios.get(args.p_chave) || 0)+1);
+      return {data:(bloqueios.get(args.p_chave) || 0)>=5};
     }
     if (nome==='consumir_limite_denuncias') return {data:++cotaRede<=40};
     return {data:true};
@@ -211,8 +212,8 @@ const requisicaoLogin = (email='Bombeiro@example.invalid') => new Request(destin
 });
 for (let i=0; i<5; i++) {
   const falha = await loginProtegido(requisicaoLogin());
-  assert.equal(falha.status,400);
-  assert.equal((await falha.json()).error_code,'invalid_credentials');
+  assert.equal(falha.status,i<4?400:429);
+  assert.equal((await falha.json()).error_code,i<4?'invalid_credentials':'login_bloqueado');
 }
 assert.deepEqual(resultadosLogin,Array(5).fill('falha'));
 for (let i=0; i<45; i++) {

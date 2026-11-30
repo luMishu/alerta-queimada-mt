@@ -84,7 +84,8 @@ O login por senha do site passa pela Edge Function `login-protegido`,
 disponível no plano Free. O Supabase Auth valida a senha e emite a sessão.
 O servidor guarda contagens e horários, sem guardar a senha ou o IP em claro.
 Cinco falhas em 15 minutos suspendem a combinação de e-mail e origem por
-30 minutos. Após cada prazo, três novas falhas aumentam a espera para uma,
+30 minutos, inclusive se a mesma senha incorreta for repetida. A tentativa
+que atinge o limite já mostra o aviso. Após cada prazo, três novas falhas aumentam a espera para uma,
 duas e até quatro horas. Uma senha válida na mesma origem encerra a sequência.
 A etapa volta ao início após 24 horas sem novas falhas contabilizadas.
 
@@ -96,7 +97,8 @@ o Google e os códigos de recuperação continuam sob os controles do Supabase
 Auth. Horário de madrugada é informativo. Mantenha o hook de senhas desligado
 neste fluxo para evitar duplicidade na contagem.
 
-Ao publicar, aplique a migration `20261130000400_protecao_login.sql`, publique
+Ao publicar, aplique as migrations `20261130000400_protecao_login.sql` e
+`20261130000500_confirmar_bloqueio_login.sql`, publique
 `login-protegido` com `--no-verify-jwt` e então publique o frontend. A função
 aceita as mesmas origens configuradas em `REPORT_ALLOWED_ORIGINS`. Inclua o
 endereço do site nessa variável e, se estiver testando localmente, o endereço
