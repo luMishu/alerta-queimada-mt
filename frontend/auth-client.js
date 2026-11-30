@@ -53,6 +53,9 @@
     if (code === 'reauthentication_needed') return 'Confirme seu acesso novamente antes de alterar a senha.';
     if (/sending.*email|smtp/i.test(text)) return 'O provedor não conseguiu enviar o e-mail. Contate o administrador para verificar o SMTP.';
     if (code === 'email_not_confirmed') return 'Confirme seu e-mail com o código recebido antes de entrar.';
+    if (code === 'login_bloqueado') return 'Aguarde antes de tentar entrar com este e-mail novamente.';
+    if (code === 'login_limite_rede') return 'A rede atingiu o limite de tentativas. Aguarde um minuto.';
+    if (code === 'login_limite_provedor') return 'O Supabase limitou temporariamente novos logins. Aguarde e tente novamente.';
     if (code === 'temporarily_unavailable') return 'O login está indisponível no momento. Tente novamente mais tarde.';
     if (code === 'invalid_credentials') return 'E-mail ou senha incorretos.';
     if (error?.status === 429 || code === 'over_request_rate_limit') return 'Muitas tentativas. Aguarde alguns minutos antes de tentar novamente.';
@@ -132,6 +135,9 @@
     },
     async login(email, password) {
       const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error?.name === 'AuthRetryableFetchError' || error?.status === 404 || error?.status >= 500) {
+        throw Object.assign(Error('Serviço de login indisponível.'), {code:'temporarily_unavailable'});
+      }
       if (error) throw error;
       return profileFor(data.user);
     },

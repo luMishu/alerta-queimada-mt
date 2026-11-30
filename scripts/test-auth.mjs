@@ -161,39 +161,69 @@ for (const [perfil, destino] of [['admin', 'painel-admin.html'], ['bombeiro', 'p
 console.log('PASS: cidadão e visitante acessam o início e a denúncia; bombeiro e administrador retornam ao respectivo painel.');
 
 const resultadosLogin = [];
-let reservar = true;
-let respostaAuth = Response.json({code:'invalid_credentials'},{status:400});
+const bloqueios = new Map();
+let cotaRede = 0;
+let respostaAuth = () => Response.json({error_code:'invalid_credentials'},{status:400});
 let chamadasAuth = 0;
 const loginProtegido = criarLoginProtegido({
   admin:{async rpc(nome,args) {
     assert.equal(Object.hasOwn(args,'password'),false);
-    if (nome==='concluir_login_protegido') resultadosLogin.push(args.p_resultado);
-    return {data:nome==='reservar_login_protegido' ? reservar : true};
+    if (nome==='reservar_login_protegido') return {data:(bloqueios.get(args.p_chave) || 0)<5};
+    if (nome==='concluir_login_protegido') {
+      resultadosLogin.push(args.p_resultado);
+      if (args.p_resultado==='falha') bloqueios.set(args.p_chave,(bloqueios.get(args.p_chave) || 0)+1);
+    }
+    if (nome==='consumir_limite_denuncias') return {data:++cotaRede<=40};
+    return {data:true};
   }},
   url:'https://example.invalid',chavePublica:'publica',segredo:'chave-teste',
   origens:['https://site.example.invalid'],
   consultar:async (url,opcoes) => {
     chamadasAuth++;
     assert.match(url,/grant_type=password$/);
-    assert.equal(JSON.parse(opcoes.body).email,'teste@example.invalid');
-    return respostaAuth;
+    assert.equal(opcoes.headers['x-supabase-api-version'],'2024-01-01');
+    return respostaAuth(JSON.parse(opcoes.body).email);
   }
 });
-const requisicaoLogin = () => new Request('https://example.invalid/functions/v1/login-protegido',{
+const origemSite = 'https://site.example.invalid';
+const destinoLogin = 'https://example.invalid/functions/v1/login-protegido';
+const preflight = await loginProtegido(new Request(destinoLogin,{
+  method:'OPTIONS',
+  headers:{origin:origemSite,'access-control-request-method':'POST',
+    'access-control-request-headers':'apikey,authorization,content-type,x-client-info,x-supabase-api-version'}
+}));
+assert.equal(preflight.status,204);
+assert.equal(preflight.headers.get('access-control-allow-origin'),origemSite);
+assert.match(preflight.headers.get('access-control-allow-headers'),/x-supabase-api-version/);
+
+const requisicaoLogin = (email='Bombeiro@example.invalid') => new Request(destinoLogin,{
   method:'POST',
-  headers:{origin:'https://site.example.invalid','x-forwarded-for':'192.0.2.1'},
-  body:JSON.stringify({email:'Teste@example.invalid',password:'senha-teste'})
+  headers:{origin:origemSite,'x-forwarded-for':'192.0.2.1'},
+  body:JSON.stringify({email,password:'senha-teste'})
 });
-assert.equal((await loginProtegido(requisicaoLogin())).status,400);
-assert.deepEqual(resultadosLogin,['falha']);
-reservar=false;
-assert.equal((await loginProtegido(requisicaoLogin())).status,429);
-assert.equal(chamadasAuth,1);
-reservar=true;
-respostaAuth=Response.json({code:'over_request_rate_limit'},{status:429});
-assert.equal((await loginProtegido(requisicaoLogin())).status,429);
-assert.equal(resultadosLogin.at(-1),'outro');
-respostaAuth=Response.json({access_token:'token',refresh_token:'renovacao'});
-assert.equal((await (await loginProtegido(requisicaoLogin())).json()).access_token,'token');
+for (let i=0; i<5; i++) {
+  const falha = await loginProtegido(requisicaoLogin());
+  assert.equal(falha.status,400);
+  assert.equal((await falha.json()).error_code,'invalid_credentials');
+}
+assert.deepEqual(resultadosLogin,Array(5).fill('falha'));
+for (let i=0; i<45; i++) {
+  const bloqueado = await loginProtegido(requisicaoLogin());
+  assert.equal(bloqueado.status,429);
+  assert.equal((await bloqueado.json()).error_code,'login_bloqueado');
+}
+assert.equal(chamadasAuth,5);
+assert.equal(cotaRede,5);
+respostaAuth=email=> {
+  assert.equal(email,'admin@example.invalid');
+  return Response.json({access_token:'token',refresh_token:'renovacao'});
+};
+const adminLogin = await loginProtegido(requisicaoLogin('Admin@example.invalid'));
+assert.equal(adminLogin.status,200);
+assert.equal((await adminLogin.json()).access_token,'token');
 assert.equal(resultadosLogin.at(-1),'sucesso');
-console.log('PASS: login encaminhado ao Auth, bloqueio evita nova verificação e erro do provedor não conta como senha errada.');
+respostaAuth=()=>Response.json({code:'over_request_rate_limit'},{status:429});
+const limiteProvedor = await loginProtegido(requisicaoLogin('Admin@example.invalid'));
+assert.equal((await limiteProvedor.json()).error_code,'login_limite_provedor');
+assert.equal(resultadosLogin.at(-1),'outro');
+console.log('PASS: CORS do SDK, bloqueio do bombeiro sem afetar o administrador na mesma rede e limite do provedor identificado.');

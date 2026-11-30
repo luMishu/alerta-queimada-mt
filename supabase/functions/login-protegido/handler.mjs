@@ -14,14 +14,17 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
   return async req => {
     const origem = req.headers.get('origin');
     const headers = {'content-type':'application/json','cache-control':'no-store','vary':'Origin',
-      'access-control-allow-headers':'apikey,authorization,content-type,x-client-info',
+      'access-control-allow-headers':'apikey,authorization,content-type,x-client-info,x-supabase-api-version',
       'access-control-allow-methods':'POST,OPTIONS'};
     if (origem && origens.includes(origem)) headers['access-control-allow-origin']=origem;
-    const responder = (status,dados) => new Response(JSON.stringify(dados),{status,headers});
+    // Auth JS também lê error_code quando a resposta não declara a versão da API.
+    const responder = (status,dados) => new Response(
+      JSON.stringify(status >= 400 ? {...dados,error_code:dados.code} : dados),{status,headers}
+    );
     if (origem && !origens.includes(origem)) return responder(403,{code:'origin_denied'});
     if (req.method==='OPTIONS') return new Response(null,{status:204,headers});
     if (req.method!=='POST') return responder(405,{code:'method_not_allowed'});
-    const limite = () => responder(429,{code:'over_request_rate_limit',msg:'Muitas tentativas. Aguarde e tente novamente.'});
+    const limite = (code,msg) => responder(429,{code,msg});
     try {
       if (Number(req.headers.get('content-length')) > 8192) return responder(413,{code:'invalid_request'});
       const ip = (req.headers.get('x-forwarded-for') || '').split(',').at(-1).trim();
@@ -33,15 +36,20 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
         return responder(400,{code:'invalid_credentials',msg:'E-mail ou senha incorretos.'});
       }
       const origemHash = await assinar('origem:'+ip);
-      if (!await rpc('consumir_limite_denuncias',{p_chave:'login-origem:'+origemHash,p_limite:40,p_segundos:60})) return limite();
       const chave = await assinar('login:'+JSON.stringify([origemHash,email]));
       const reserva = {p_chave:chave,p_reserva:crypto.randomUUID()};
-      if (!await rpc('reservar_login_protegido',reserva)) return limite();
+      if (!await rpc('reservar_login_protegido',reserva)) {
+        return limite('login_bloqueado','Aguarde antes de tentar entrar com este e-mail novamente.');
+      }
       let resultado = 'outro';
       try {
+        // Repetições de uma conta já bloqueada não consomem a cota da rede.
+        if (!await rpc('consumir_limite_denuncias',{p_chave:'login-origem:'+origemHash,p_limite:40,p_segundos:60})) {
+          return limite('login_limite_rede','A rede atingiu o limite de tentativas. Aguarde um minuto.');
+        }
         const resposta = await consultar(url+'/auth/v1/token?grant_type=password',{
           method:'POST',
-          headers:{apikey:chavePublica,'content-type':'application/json'},
+          headers:{apikey:chavePublica,'content-type':'application/json','x-supabase-api-version':'2024-01-01'},
           body:JSON.stringify({email,password:senha,gotrue_meta_security:dados.gotrue_meta_security}),
           signal:AbortSignal.timeout(10000)
         });
@@ -50,12 +58,15 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
           resultado = 'sucesso';
           return responder(200,retorno);
         }
-        if (!resposta.ok && retorno.code==='invalid_credentials') {
+        const code = typeof retorno.code === 'string' ? retorno.code : retorno.error_code;
+        if (!resposta.ok && code==='invalid_credentials') {
           resultado = 'falha';
           return responder(400,{code:'invalid_credentials',msg:'E-mail ou senha incorretos.'});
         }
-        if (resposta.status===429) return limite();
-        if (retorno.code==='email_not_confirmed') return responder(400,{code:'email_not_confirmed'});
+        if (resposta.status===429) {
+          return limite('login_limite_provedor','O Supabase limitou temporariamente novos logins. Aguarde e tente novamente.');
+        }
+        if (code==='email_not_confirmed') return responder(400,{code:'email_not_confirmed'});
         return responder(503,{code:'temporarily_unavailable'});
       } finally {
         await rpc('concluir_login_protegido',{...reserva,p_email:email,p_resultado:resultado});
