@@ -58,12 +58,30 @@ function fmtDate(ts){
 /* ============== OCORRÊNCIAS ============== */
 let occStatusFilter = "";
 
+let gruposDeRelatos = new Map();
+async function carregarAgrupamentos() {
+  const aviso = document.getElementById("estadoAgrupamento");
+  try {
+    gruposDeRelatos = await AQ.operations.agrupamentos();
+    aviso.textContent = "";
+  } catch {
+    gruposDeRelatos = new Map();
+    aviso.textContent = "Agrupamento indisponível. Os relatos estão sendo exibidos separadamente.";
+  }
+}
+async function atualizarAgrupamentoDaLista() {
+  await carregarAgrupamentos();
+  renderOcc();
+}
+
 function renderOcc(){
   const body = document.getElementById("occBody");
   let arr = [...reports].sort((a,b) => b.criadaEm - a.criadaEm);
   if(occStatusFilter) arr = arr.filter(r => r.status === occStatusFilter);
 
-  document.getElementById("occCount").textContent = `${arr.length} registro${arr.length !== 1 ? "s" : ""}`;
+  const totalRelatos = arr.length;
+  arr = AQ.operations.agruparRelatos(arr, gruposDeRelatos, reports);
+  document.getElementById("occCount").textContent = `${arr.length} na lista · ${totalRelatos} relatos`;
 
   if(arr.length === 0){
     body.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted);font-weight:600">Nenhuma ocorrência encontrada com esse filtro.</td></tr>`;
@@ -75,7 +93,7 @@ function renderOcc(){
     const st = STATUS_MAP[r.status] || STATUS_MAP.pendente;
     return `
       <tr>
-        <td><span class="td-protocol">${AQ.esc(r.protocolo)}</span></td>
+        <td><span class="td-protocol">${AQ.esc(AQ.operations.codigoCurto(r.protocolo))}</span>${r.totalGrupo > 1 ? `<span class="td-sub">${r.totalGrupo} relatos vinculados</span>` : ""}</td>
         <td>${AQ.esc(r.endereco?.municipio) || "—"}</td>
         <td>${AQ.esc(TYPE_LABEL[r.tipo]) || "—"}</td>
         <td><span class="badge ${st.cls}"><i data-lucide="${st.icon}"></i>${st.label}</span></td>
@@ -145,8 +163,12 @@ function openOccDetails(protocol){
         </div>`).join("")}
     </div>
   `;
+  AQ.operations.mountGrupo(occModalBody,r,openOccDetails,gruposDeRelatos,reports);
   AQ.operations.mountIndicios(occModalBody,r);
-  AQ.operations.mountRelacoes(occModalBody,r,openOccDetails);
+  const blocoRelacoes = AQ.operations.mountRelacoes(occModalBody,r,openOccDetails,async () => {
+    await atualizarAgrupamentoDaLista();
+    if (occModalBody.contains(blocoRelacoes)) AQ.operations.mountGrupo(occModalBody,r,openOccDetails,gruposDeRelatos,reports);
+  });
   AQ.operations.mountMedia(occModalBody,r,showToast);
   AQ.operations.mountEmails(occModalBody,r);
   AQ.operations.mountStatus(occModalBody,r,async()=>{await atualizarPainel();closeOccModal();},showToast);
@@ -533,7 +555,7 @@ async function atualizarPainel(manual = false){
   if (manual) AQ.feedbackAtualizacao(botaoAtualizar, 'carregando');
   try {
     const [occurrences, accounts, audit] = await Promise.allSettled([
-      AQ.operations.list(), AQ.operations.users(), AQ.operations.logs()
+      AQ.operations.list(), AQ.operations.users(), AQ.operations.logs(), carregarAgrupamentos()
     ]);
     if (occurrences.status === 'fulfilled') reports = occurrences.value;
     if (accounts.status === 'fulfilled') {
@@ -617,7 +639,7 @@ async function carregarSeguranca() {
     resumo.hidden = false;
     const semContas = dados.contas_em_atencao.length === 0 ? " Nenhuma conta passou do limiar recente." : "";
     estado.textContent = Number(dados.falhas_senha) + Number(dados.verificacoes_validas) === 0
-      ? "Nenhuma verificação de senha registrada no período. A coleta depende da integração ativada no Supabase."
+      ? "Nenhuma verificação de senha registrada no período. No Supabase, confira Authentication → Hooks → Password Verification Attempt."
       : "Indicadores atualizados." + semContas;
   } catch {
     resumo.hidden = true;

@@ -397,15 +397,20 @@ const relacoes = async relato => (await db.query(
 const relacionar = async (a,b,vincular,motivo) => (await db.query(
   'select public.alterar_relacao_operacional($1,$2,$3,$4) as alterado',[a,b,vincular,motivo]
 )).rows[0].alterado;
+const agrupamentos = async () => (await db.query(
+  'select public.listar_agrupamentos_operacionais() as pares'
+)).rows[0].pares;
 const motivo = 'Mesmo trecho da rodovia e horário conferido';
 await act(id,sid,'cidadao');
 await assert.rejects(relacoes(alvoTriagem),/Acesso restrito/);
+await assert.rejects(agrupamentos(),/Acesso restrito/);
 await assert.rejects(relacionar(alvoTriagem,vizinhaTriagem,true,motivo),/Acesso restrito/);
 await act(oid,osid,'operador');
 assert.equal((await relacoes(alvoTriagem)).sugestoes[0].id,vizinhaTriagem);
 await assert.rejects(relacionar(alvoTriagem,alvoTriagem,true,motivo),/dois relatos/);
 assert.equal(await relacionar(alvoTriagem,vizinhaTriagem,true,motivo),true);
 assert.equal(await relacionar(vizinhaTriagem,alvoTriagem,true,motivo),false);
+assert.deepEqual(await agrupamentos(), [[alvoTriagem, vizinhaTriagem].sort()]);
 const confirmados = (await relacoes(vizinhaTriagem)).vinculados;
 assert.equal(confirmados[0].id,alvoTriagem);
 assert.equal(confirmados[0].justificativa,motivo);
@@ -415,6 +420,7 @@ await act(aid,asid,'administrador');
 const motivoDesfazer = 'Equipe confirmou incêndios diferentes';
 assert.equal(await relacionar(alvoTriagem,vizinhaTriagem,false,motivoDesfazer),true);
 assert.equal((await relacoes(alvoTriagem)).vinculados.length,0);
+assert.deepEqual(await agrupamentos(), []);
 await db.exec('reset role');
 const auditoriaVinculos = (await db.query(
   "select ator_id,acao,dados_novos->>'justificativa' motivo from public.logs_auditoria where entidade='vinculos_operacionais' order by acao desc"

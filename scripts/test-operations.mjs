@@ -15,6 +15,7 @@ async function setup(page,role='admin',initialListError=null){
     rpc:async(name,args)=>{
       if(name==='listar_ocorrencias'){listCalls++;return listError?{error:listError}:{data:[report]};}
       if(name==='listar_usuarios_painel')return{data:users};
+      if(name==='listar_agrupamentos_operacionais')return {data:linkOperacional?[['report-id','vizinho'],['vizinho','terceiro']]:[]};
       if(name==='listar_relacoes_operacionais'){
         const vizinho={id:'vizinho',protocolo:'QMD-2026-'+'C'.repeat(32),municipio:'Cuiabá',criado_em:report.criado_em,justificativa:'Mesmo local e mesma hora'};
         return {data:{vinculados:linkOperacional?[vizinho]:[],sugestoes:linkOperacional?[]:[vizinho]}};
@@ -102,7 +103,7 @@ for(const page of ['painel-admin','painel-bombeiro']){
   const tabela = details.closest('table');
   assert.equal(tabela.getAttribute('role'),'table');
   const rotuloProtocolo = tabela.querySelector('tbody .rotulo-celula');
-  assert.equal(rotuloProtocolo.textContent,'Protocolo');
+  assert.equal(rotuloProtocolo.textContent, page==='painel-admin' ? 'Referência' : 'Ocorrência');
   assert.equal(rotuloProtocolo.getAttribute('aria-hidden'),'true');
   assert.equal(w.document.querySelector('.email-message-form'),null);
   const botaoRelacoes=[...w.document.querySelectorAll('button')].find(b=>b.textContent==='Conferir relatos relacionados');
@@ -113,6 +114,12 @@ for(const page of ['painel-admin','painel-bombeiro']){
   fazerVinculo.dispatchEvent(new w.Event('submit',{cancelable:true}));
   await flush();
   assert.match(botaoRelacoes.parentElement.querySelector('[role=status]').textContent,/Relatos vinculados/);
+  const grupos = await w.AQ.operations.agrupamentos();
+  const todos = ['vizinho', 'report-id', 'terceiro', 'avulso'].map(id => ({id}));
+  const agrupados = w.AQ.operations.agruparRelatos(todos, grupos, todos);
+  assert.deepEqual(Array.from(agrupados, r => [r.id, r.totalGrupo]), [['vizinho', 3], ['avulso', 1]]);
+  const filtrados = w.AQ.operations.agruparRelatos(todos.slice(2), grupos, todos);
+  assert.deepEqual(Array.from(filtrados, r => [r.id, r.totalGrupo]), [['terceiro', 3], ['avulso', 1]]);
   const desfazer=[...w.document.querySelectorAll('.relacao-operacional button')].find(b=>b.textContent==='Desfazer vínculo');
   assert.equal(Boolean(desfazer),page==='painel-admin');
 

@@ -161,7 +161,78 @@
         }
       };
     },
-    mountRelacoes(container, record, abrirDetalhe){
+    codigoCurto(protocolo){
+      return protocolo ? protocolo.slice(-8) : '—';
+    },
+    async agrupamentos(){
+      const pares = await rpc('listar_agrupamentos_operacionais');
+      const pais = new Map();
+      function raiz(id) {
+        let atual = id;
+        while (pais.has(atual)) atual = pais.get(atual);
+        while (pais.has(id) && pais.get(id) !== atual) {
+          const pai = pais.get(id);
+          pais.set(id, atual);
+          id = pai;
+        }
+        return atual;
+      }
+      for (const [esquerda, direita] of pares) {
+        const a = raiz(esquerda), b = raiz(direita);
+        if (a !== b) pais.set(b, a);
+      }
+      const grupos = new Map();
+      for (const [esquerda, direita] of pares) {
+        for (const id of [esquerda, direita]) grupos.set(id, raiz(id));
+      }
+      return grupos;
+    },
+    agruparRelatos(lista, grupos, todos) {
+      const totais = new Map();
+      for (const relato of todos) {
+        const grupo = grupos.get(relato.id);
+        if (grupo) totais.set(grupo, (totais.get(grupo) || 0) + 1);
+      }
+      const exibidos = new Set();
+      return lista.flatMap(relato => {
+        const grupo = grupos.get(relato.id);
+        if (grupo && exibidos.has(grupo)) return [];
+        if (grupo) exibidos.add(grupo);
+        return [{ ...relato, totalGrupo: totais.get(grupo) || 1 }];
+      });
+    },
+    mountGrupo(container, record, abrirDetalhe, grupos, todos) {
+      const grupo = grupos.get(record.id);
+      const anterior = container.querySelector('.grupo-relatos');
+      const associados = grupo ? todos.filter(r => r.id !== record.id && grupos.get(r.id) === grupo) : [];
+      if (!associados.length) {
+        anterior?.remove();
+        return;
+      }
+      const detalhes = document.createElement('details');
+      detalhes.className = 'relacao-operacional grupo-relatos';
+      const titulo = document.createElement('summary');
+      titulo.textContent = `Outros relatos deste grupo (${associados.length})`;
+      const lista = document.createElement('ul');
+      for (const relato of associados) {
+        const item = document.createElement('li');
+        const botao = document.createElement('button');
+        botao.type = 'button';
+        botao.className = 'btn btn-outline btn-sm';
+        botao.textContent = `${AQ.operations.codigoCurto(relato.protocolo)} · ${new Date(relato.criadaEm).toLocaleString('pt-BR')} · ${labels[relato.status] || 'Ver relato'}`;
+        botao.onclick = () => abrirDetalhe(relato.protocolo);
+        item.append(botao);
+        lista.append(item);
+      }
+      detalhes.append(titulo, lista);
+      if (anterior) {
+        detalhes.open = anterior.open;
+        anterior.replaceWith(detalhes);
+      } else {
+        container.append(detalhes);
+      }
+    },
+    mountRelacoes(container, record, abrirDetalhe, aoAlterar){
       const bloco = document.createElement('section');
       const titulo = document.createElement('h4');
       titulo.textContent = 'Relatos da mesma ocorrência';
@@ -231,6 +302,7 @@
                   p_relato: record.id, p_outro: relato.id, p_vincular: !vinculados,
                   p_justificativa: motivo.value.trim()
                 });
+                if (alterado) await aoAlterar?.();
                 await carregar(alterado
                   ? (vinculados ? 'Vínculo desfeito.' : 'Relatos vinculados.')
                   : 'O vínculo já havia sido atualizado.');
@@ -263,6 +335,7 @@
         }
       }
       abrir.onclick = () => carregar();
+      return bloco;
     },
     mountMedia(container,record,notify){
       AQ.reports.mountMedia(container,record.arquivos,notify);

@@ -97,11 +97,27 @@ function renderStats(){
   document.getElementById("sConc").textContent=c;
 }
 
+let gruposDeRelatos = new Map();
+async function carregarAgrupamentos() {
+  const aviso = document.getElementById("estadoAgrupamento");
+  try {
+    gruposDeRelatos = await AQ.operations.agrupamentos();
+    aviso.textContent = "";
+  } catch {
+    gruposDeRelatos = new Map();
+    aviso.textContent = "Agrupamento indisponível. Os relatos estão sendo exibidos separadamente.";
+  }
+}
+async function atualizarAgrupamentoDaLista() {
+  await carregarAgrupamentos();
+  renderTable();
+}
+
 function renderTable(){
   const body=document.getElementById("tableBody");
   const wrap=document.getElementById("tableWrap");
   const empty=document.getElementById("emptyState");
-  const rows=filtered();
+  const rows=AQ.operations.agruparRelatos(filtered(),gruposDeRelatos,allReports);
 
   if(rows.length===0){
     wrap.style.display="none"; empty.style.display="block";
@@ -117,10 +133,9 @@ function renderTable(){
     const bairro=r.endereco?.bairro||"";
     return `
       <tr data-id="${AQ.esc(r.protocolo)}">
-        <td><span class="td-protocol">${AQ.esc(r.protocolo)}</span></td>
         <td>
           <span class="td-title">${AQ.esc(tipo)}</span>
-          <span class="td-sub">${AQ.esc((r.descricao||"").substring(0,42))}${(r.descricao||"").length>42?"…":""}</span>
+          ${r.totalGrupo > 1 ? `<span class="td-sub">${r.totalGrupo} relatos vinculados</span>` : ""}
         </td>
         <td>
           <span class="td-title">${AQ.esc(mun)}</span>
@@ -166,7 +181,7 @@ function openDetails(protocol){
   const sv=SEV_MAP[r.gravidade]||{label:"Não informada",cls:"",weight:0};
   const historico=r.historico||[{status:"pendente",data:r.criadaEm,nota:"Denúncia registrada."}];
 
-  modalProtocol.textContent=r.protocolo||"—";
+  modalProtocol.textContent="Referência " + AQ.operations.codigoCurto(r.protocolo);
   modalBody.innerHTML=`
     <div class="info-grid">
       <div class="info-item"><div class="label">Status</div><div class="value"><span class="badge ${st.cls}"><i data-lucide="${st.icon}"></i>${st.label}</span></div></div>
@@ -199,9 +214,21 @@ function openDetails(protocol){
   document.body.style.overflow="hidden";
   lucide.createIcons();
 
+  AQ.operations.mountGrupo(modalBody,r,openDetails,gruposDeRelatos,allReports);
   AQ.operations.mountIndicios(modalBody,r);
-  AQ.operations.mountRelacoes(modalBody,r,openDetails);
+  const blocoRelacoes = AQ.operations.mountRelacoes(modalBody,r,openDetails,async () => {
+    await atualizarAgrupamentoDaLista();
+    if (modalBody.contains(blocoRelacoes)) AQ.operations.mountGrupo(modalBody,r,openDetails,gruposDeRelatos,allReports);
+  });
   AQ.operations.mountMedia(modalBody,r,showToast);
+  const referencia = document.createElement("details");
+  referencia.className = "relacao-operacional";
+  const rotuloReferencia = document.createElement("summary");
+  rotuloReferencia.textContent = "Identificador completo";
+  const codigoCompleto = document.createElement("p");
+  codigoCompleto.textContent = r.protocolo || "—";
+  referencia.append(rotuloReferencia, codigoCompleto);
+  modalBody.append(referencia);
   AQ.operations.mountStatus(modalBody,r,async()=>{await reloadReports();closeModal();},showToast);
 }
 
@@ -355,7 +382,8 @@ async function reloadReports(manual = false){
   if(loadingReports)return;loadingReports=true;const button=document.getElementById('refreshBtn');button.disabled=true;
   if (manual) AQ.feedbackAtualizacao(button, 'carregando');
   try {
-    allReports=await AQ.operations.list();renderStats();refreshAll();
+    const [registros] = await Promise.all([AQ.operations.list(), carregarAgrupamentos()]);
+    allReports=registros;renderStats();refreshAll();
     if (manual) AQ.feedbackAtualizacao(button, 'pronto');
   } catch(error) {
     if (manual) AQ.feedbackAtualizacao(button, 'falha');

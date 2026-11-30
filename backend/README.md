@@ -80,9 +80,9 @@ O Supabase Auth continua responsável por validar senhas e aplicar o limite de
 tentativas da API de autenticação. Para coletar as verificações de senha, use
 um projeto de homologação com suporte ao hook **Password Verification Attempt**
 e configure a função PostgreSQL `public.registrar_verificacao_senha` em
-**Authentication → Hooks**, depois de aplicar
-`20261128000200_monitoramento_seguranca.sql`. O aplicativo não precisa de
-um provedor externo adicional. O hook recebe eventos de verificação de senha,
+**Authentication → Hooks → Password Verification Attempt → Postgres**, depois de aplicar
+`20261128000200_monitoramento_seguranca.sql`. Salve o hook no projeto usado pelo frontend. Uma falha já entra no contador.
+São necessárias cinco falhas em 15 minutos para a conta aparecer na lista de atenção. O hook recebe eventos de verificação de senha,
 não registra a senha nem cobre OAuth, códigos de e-mail ou tentativas de nomes
 de conta desconhecidos que não chegam à verificação. Sem hook configurado,
 a aba informa que não há dados de verificações. A tabulação usa o identificador
@@ -114,8 +114,8 @@ inclusive em envios anônimos. A posição do dispositivo não vai para a API
 como uma segunda coordenada e o resultado não afeta a triagem ou a cota.
 
 O bombeiro continua com **Ver indícios** por ocorrência, sem acesso aos
-indicadores de login. O cidadão vê o aviso somente quando atinge um limite
-do servidor. Para testar em homologação, aplique as migrations de
+indicadores de login. O cidadão pode receber um aviso de relato parecido antes
+do envio ou um aviso de limite atingido ao tentar enviar. Para testar em homologação, aplique as migrations de
 triagem e segurança, publique a função atualizada `denuncias` depois das migrations e teste com
 contas e relatos fictícios. Acompanhe os bloqueios em redes compartilhadas
 antes de alterar os limites ou aplicar em produção.
@@ -128,6 +128,11 @@ A equipe pode abrir sugestões por distância e horário e confirmar um vínculo
 entre dois relatos com justificativa. Os dois lados passam a mostrar essa
 relação direta. O administrador pode desfazê-la com justificativa. As decisões
 ficam na auditoria com autor, horário e motivo.
+
+A migration `20261130000100_agrupamento_operacional.sql` reúne os relatos
+vinculados numa linha da lista dos dois painéis. Abra **Outros relatos deste
+grupo** nos detalhes para consultar os demais registros. Filtros escolhem um
+representante compatível, e os totais e exportações continuam por relato.
 
 O vínculo é operacional. Cada relato mantém seu estado, histórico, anexos e
 permissões. O cidadão continua vendo somente os próprios relatos e a lista
@@ -145,9 +150,9 @@ e da aplicação das migrations. O código 405 indica a função anterior, e
 
 Para conferir o limite, faça quatro envios válidos em menos de 60 segundos,
 na mesma rede, alternando envios anônimos e identificados. O quarto deve
-receber o aviso. Em envios anônimos, o formulário também avisa sobre um
-relato parecido enviado recentemente na mesma aba. Guarda só a assinatura
-local, sem consultar denúncias de outras pessoas. Cada envio anônimo tem seu
+receber o aviso. Nos três modos de envio, o formulário também avisa sobre
+relatos semelhantes registrados na mesma aba nos últimos 30 minutos. O
+navegador guarda até 12 assinaturas locais, sem consultar envios de terceiros. Cada envio anônimo tem seu
 próprio comprovante de vínculo, preservado na aba até confirmar, dispensar
 ou expirar.
 

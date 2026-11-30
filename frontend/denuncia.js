@@ -737,7 +737,7 @@ AQ.reports.statusMecanismo?.().then(estado => {
     : "Ambiente de testes: as migrations do mecanismo ainda não estão disponíveis no Supabase.";
 }).catch(() => {});
 
-const chaveRelatoAnonimo = "aq_ultimo_relato_anonimo";
+const chaveRelatosDaAba = "aq_ultimo_relato_anonimo";
 function assinaturaLocal({tipo, endereco}) {
   const normalizar = valor => String(valor ?? "").trim().toLocaleLowerCase("pt-BR").replace(/\s+/g, " ");
   const posicao = endereco.coordenadas;
@@ -746,25 +746,27 @@ function assinaturaLocal({tipo, endereco}) {
     : [endereco.nomeVia, endereco.numeroOuKm, endereco.bairro, endereco.pontoReferencia].map(normalizar);
   return [tipo, endereco.municipioIbge, ...detalhes].join("|");
 }
-async function hashLocalAnonimo(relato) {
+async function hashLocalRelato(relato) {
   if (!crypto.subtle) return null;
   const dados = new TextEncoder().encode(assinaturaLocal(relato));
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", dados));
   return [...bytes].map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
-function repetiuAnonima(hash) {
-  if (!hash) return false;
+function relatosRecentesDaAba() {
   try {
-    const anterior = JSON.parse(sessionStorage.getItem(chaveRelatoAnonimo));
-    return anterior?.hash === hash && Date.now() < anterior.expira;
+    const dados = JSON.parse(sessionStorage.getItem(chaveRelatosDaAba));
+    const relatos = Array.isArray(dados) ? dados : [dados];
+    return relatos.filter(relato => typeof relato?.hash === "string" && Date.now() < relato.expira);
   } catch {
-    return false;
+    return [];
   }
 }
-function lembrarAnonima(hash) {
+function lembrarRelatoDaAba(hash) {
   if (!hash) return;
   try {
-    sessionStorage.setItem(chaveRelatoAnonimo, JSON.stringify({ hash, expira: Date.now() + 30 * 60000 }));
+    const recentes = relatosRecentesDaAba().filter(relato => relato.hash !== hash);
+    recentes.unshift({ hash, expira: Date.now() + 30 * 60000 });
+    sessionStorage.setItem(chaveRelatosDaAba, JSON.stringify(recentes.slice(0, 12)));
   } catch {}
 }
 
@@ -779,15 +781,15 @@ function pontoDistante(ponto) {
   return distancia > 5 + atual.accuracy / 1000;
 }
 
-async function confirmarEnvio(duplicata, distante, anonimaRepetida) {
-  if (!duplicata && !distante && !anonimaRepetida) return true;
+async function confirmarEnvio(duplicata, distante, repetidaNaAba) {
+  if (!duplicata && !distante && !repetidaNaAba) return true;
   const janela = document.createElement("dialog");
   janela.className = "link-recovery-dialog";
   janela.setAttribute("aria-labelledby", "tituloRevisarEnvio");
   janela.innerHTML = `<div class="link-recovery-content">
     <h2 id="tituloRevisarEnvio">Confira antes de enviar</h2>
     ${duplicata ? "<p>Sua conta já enviou um relato parecido nesse local recentemente. Acompanhe o registro ou envie outro se houver informação nova.</p>" : ""}
-    ${anonimaRepetida ? "<p>Uma denúncia anônima parecida já foi enviada nesta aba. Se houver informação nova, você pode continuar.</p>" : ""}
+    ${repetidaNaAba ? "<p>Um relato parecido já foi enviado nesta aba. Se houver informação nova, você pode continuar.</p>" : ""}
     ${distante ? "<p>O ponto indicado fica longe da posição obtida neste navegador. Se você avistou o fogo de longe ou saiu do local, pode continuar após conferir o ponto.</p>" : ""}
     <form method="dialog" class="link-recovery-actions">
       <button type="submit" value="revisar" class="btn btn-outline" autofocus>Voltar ao formulário</button>
@@ -890,15 +892,15 @@ reportForm.addEventListener("submit", async (e) => {
   submitting=true;
   const submitBtn=reportForm.querySelector('button[type="submit"]'),original=submitBtn.innerHTML;
   submitBtn.disabled=true;submitBtn.textContent='Enviando denúncia e anexos...';cancelBtn.disabled=true;
-  let hashAnonimo;
   try {
-    if (!novaDenuncia.vincular) hashAnonimo = await hashLocalAnonimo(novaDenuncia).catch(() => null);
+    const hash = await hashLocalRelato(novaDenuncia).catch(() => null);
+    const repetidaNaAba = relatosRecentesDaAba().some(relato => relato.hash === hash);
     let duplicata = false;
     if (novaDenuncia.vincular && AQ.reports.verificarRelatoParecido) {
       submitBtn.textContent = "Conferindo relato…";
       duplicata = await AQ.reports.verificarRelatoParecido(novaDenuncia).catch(() => false);
     }
-    if (!await confirmarEnvio(duplicata, pontoDistante(coords), repetiuAnonima(hashAnonimo))) return;
+    if (!await confirmarEnvio(duplicata, pontoDistante(coords), !duplicata && repetidaNaAba)) return;
     submitBtn.textContent = "Enviando denúncia e anexos...";
     if (!novaDenuncia.vincular && !proof) {
       const claim = await AQ.reportClaim.prepare();
@@ -906,7 +908,7 @@ reportForm.addEventListener("submit", async (e) => {
       submissionKey = claim.submissionKey;
     }
     await AQ.reports.submit(novaDenuncia,files,submissionKey,novaDenuncia.vincular ? null : proof,recording);
-    lembrarAnonima(hashAnonimo);
+    lembrarRelatoDaAba(hash);
   }
   catch(error){showToast(error.message);return;}
   finally {submitting=false;submitBtn.disabled=false;submitBtn.innerHTML=original;cancelBtn.disabled=false;lucide.createIcons();}
