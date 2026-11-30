@@ -15,13 +15,6 @@ function showToast(m){
 }
 
 const htmlEl = document.documentElement;
-const mainNav = document.getElementById("mainNav");
-const menuBtn = document.getElementById("menuBtn");
-menuBtn.addEventListener("click", () => {
-  const o = mainNav.classList.toggle("open");
-  menuBtn.setAttribute("aria-expanded", o ? "true" : "false");
-});
-
 /* ============== SESSÃO DO ADMIN ============== */
 /* O avatar/menu vem de js/user-menu.js — nada de #navUserSlot aqui. */
 const admin = AQ.auth.current;

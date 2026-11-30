@@ -1346,7 +1346,7 @@ button {
 @media (max-width: 760px) {
   .admin-explorer main {
     width: 100%;
-    margin-left: 0 !important;
+    margin-left: 0;
     padding: 22px clamp(12px, 4vw, 24px) 40px;
   }
   .admin-explorer .page-head {

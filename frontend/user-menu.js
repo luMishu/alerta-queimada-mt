@@ -820,12 +820,7 @@
   let wrap = null;
 
   function menuLinks() {
-    if (session.role === "admin") {
-      return `<a class="aq-item" href="painel-admin.html">${I.gauge} <span class="aq-item-label">Painel administrativo</span></a>`;
-    }
-    if (session.role === "operador") {
-      return `<a class="aq-item" href="painel-bombeiro.html">${I.gauge} <span class="aq-item-label">Painel operacional</span></a>`;
-    }
+    if (session.role !== "user") return "";
     const pagina = location.pathname.split("/").pop().replace(/\.html$/, "");
     const minhas = pagina === "minhas-denuncias" ? "" :
       `<a class="aq-item" href="minhas-denuncias.html">${I.list} <span class="aq-item-label">Minhas denúncias</span></a>`;
@@ -834,19 +829,9 @@
     return minhas + nova;
   }
 
-  function posicionarMenuDaConta() {
-    if (!wrap?.classList.contains("open") || !document.body.classList.contains("admin-explorer") ||
-        !window.matchMedia("(min-width: 1025px)").matches) return;
-    const botao = wrap.querySelector("#aqAvatarBtn");
-    const menu = wrap.querySelector(".aq-menu");
-    const topo = Math.min(botao.getBoundingClientRect().top, window.innerHeight - menu.offsetHeight - 12);
-    menu.style.setProperty("--topo-menu-conta", Math.max(12, topo) + "px");
-  }
-
   function setMenuOpen(open) {
     if (!wrap) return;
     wrap.classList.toggle("open", open);
-    if (open) posicionarMenuDaConta();
     wrap.querySelector("#aqAvatarBtn")?.setAttribute("aria-expanded", String(open));
     wrap.querySelector(".aq-menu").hidden = !open;
   }
@@ -856,9 +841,10 @@
     const u = session.data;
     const info = ROLE_INFO[session.role];
     const primeiro = (u.nome || "Conta").split(" ")[0];
+    const links = menuLinks();
 
     wrap.innerHTML = `
-      <button class="aq-avatar-btn" id="aqAvatarBtn" aria-controls="aqMenuConta" aria-expanded="false" title="Sua conta">
+      <button class="aq-avatar-btn" id="aqAvatarBtn" aria-controls="aqMenuConta" aria-expanded="false" aria-label="Sua conta" title="Sua conta">
         ${AQ.renderAvatar(u, 30, 11.5, info.cor)}
         <span class="aq-btn-name">${esc(primeiro)}</span>
         <span class="aq-chev">${I.chevron}</span>
@@ -873,8 +859,7 @@
           </div>
         </div>
         <div class="aq-sep"></div>
-        ${menuLinks()}
-        <div class="aq-sep"></div>
+        ${links ? links + '<div class="aq-sep"></div>' : ""}
         <button class="aq-item" data-act="perfil">${I.user} <span class="aq-item-label">Meu perfil</span></button>
         <button class="aq-item" data-act="seguranca">${I.shield} <span class="aq-item-label">Segurança e senha</span></button>
       </div>`;
@@ -1001,8 +986,6 @@
     montarBotaoSair();
 
     /* Fecha ao clicar fora / ESC */
-    window.addEventListener("resize", posicionarMenuDaConta);
-    document.addEventListener("scroll", posicionarMenuDaConta, { capture: true, passive: true });
     document.addEventListener("click", function (e) {
       if (wrap && !wrap.contains(e.target)) setMenuOpen(false);
     });

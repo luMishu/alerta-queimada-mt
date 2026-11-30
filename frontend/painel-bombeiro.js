@@ -11,10 +11,6 @@ function showToast(m){ toast.textContent=m; toast.classList.add("show");
   clearTimeout(window.tt); window.tt=setTimeout(()=>toast.classList.remove("show"),3000); }
 
 const htmlEl = document.documentElement;
-const mainNav=document.getElementById("mainNav"), menuBtn=document.getElementById("menuBtn");
-menuBtn.addEventListener("click",()=>{ const o=mainNav.classList.toggle("open");
-  menuBtn.setAttribute("aria-expanded",o?"true":"false"); });
-
 /* ============== SESSÃO DO OPERADOR ============== */
 /* O avatar/menu vem de js/user-menu.js — esta página não escreve
    mais em #navUserSlot. Aqui só resolvemos quem está logado e o

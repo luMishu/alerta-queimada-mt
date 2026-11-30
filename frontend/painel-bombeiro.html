@@ -43,27 +43,17 @@
 </head>
   <body data-report-role="bombeiro" class="operations-explorer">
     <div class="page">
-      <header>
+      <header class="painel-cabecalho">
         <a href="painel-bombeiro.html" class="brand">
           <span class="brand-mark"><i data-lucide="flame"></i></span>
-          <span class="brand-title">
-            Alerta
-            <span>Queimada</span>
-          </span>
-          <span class="brand-tag">Operacional</span>
+          <span class="brand-title">Alerta <span>Queimada</span></span>
         </a>
-        <nav id="mainNav">
-          <a href="painel-bombeiro.html" class="active">Ocorrências</a>
-          <a href="#">Mapa</a>
-          <a href="#" data-open-report="">Relatórios</a>
-          <button class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
+        <div class="painel-conta" role="group" aria-label="Controles da conta">
+          <span id="navUserSlot"></span>
+          <button type="button" class="theme-toggle" id="themeToggle" aria-label="Alternar tema">
             <i data-lucide="moon"></i>
           </button>
-          <span id="navUserSlot"></span>
-        </nav>
-        <button class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false">
-          <i data-lucide="menu"></i>
-        </button>
+        </div>
       </header>
 
       <main>

@@ -60,6 +60,11 @@ async function setup(page,role='admin',initialListError=null,comRelatoVinculado=
 }
 for(const page of ['painel-admin','painel-bombeiro']){
   const test=await setup(page,page==='painel-admin'?'admin':'bombeiro'),{w}=test;
+  const cabecalho = w.document.querySelector('.painel-cabecalho');
+  assert.ok(cabecalho.querySelector('.painel-conta #themeToggle'));
+  assert.ok(cabecalho.querySelector('.painel-conta #navUserSlot'));
+  assert.equal(cabecalho.querySelectorAll('a').length,1);
+  assert.equal(cabecalho.querySelector('#menuBtn'),null);
   assert.doesNotMatch(w.document.body.textContent,/DEMO-FORJADA/);assert.ok(test.listCalls>0);
   assert.equal(test.authCalls,1);
   assert.equal(w.document.getElementById('mapCount').textContent,'0 com localização no mapa · 1 sem coordenadas');

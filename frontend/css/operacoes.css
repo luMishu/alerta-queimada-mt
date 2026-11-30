@@ -124,3 +124,104 @@
   margin-block: 1.25rem .625rem;
   font-size: .875rem;
 }
+
+:is(.admin-explorer, .operations-explorer) .page > .painel-cabecalho {
+  position: relative;
+  inset: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .5rem 1rem;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  padding: .75rem max(4%, env(safe-area-inset-right)) .75rem max(4%, env(safe-area-inset-left));
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--card-bg);
+  overflow: visible;
+  z-index: 50;
+}
+
+:is(.admin-explorer, .operations-explorer) .page > .painel-cabecalho > .brand {
+  justify-self: start;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+:is(.admin-explorer, .operations-explorer) .painel-cabecalho .brand-mark {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+.painel-cabecalho .brand-title {
+  font-size: clamp(.875rem, 2.8vw, 1.1rem);
+}
+
+.painel-cabecalho .painel-conta,
+.painel-cabecalho .painel-conta .acoes-da-conta {
+  display: flex;
+  align-items: center;
+  gap: clamp(.25rem, 1vw, .625rem);
+}
+
+.page > .painel-cabecalho .painel-conta :is(#navUserSlot, .aq-um-wrap) {
+  width: auto;
+  flex: 0 0 auto;
+  position: static;
+}
+
+.page > .painel-cabecalho .painel-conta :is(.theme-toggle, .aq-avatar-btn) {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  padding: 0;
+  margin: 0;
+}
+
+.painel-cabecalho .painel-conta :is(.aq-btn-name, .aq-chev) {
+  display: none;
+}
+
+.page > .painel-cabecalho .painel-conta .aq-um-wrap .aq-menu {
+  position: absolute;
+  inset: calc(100% + 8px) max(4%, env(safe-area-inset-right)) auto auto;
+  width: min(262px, calc(100vw - 32px));
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+  margin: 0;
+  box-shadow: var(--shadow-lg, 0 20px 50px rgba(0, 0, 0, .14));
+}
+
+.page > .painel-cabecalho .painel-conta .aq-um-wrap.open .aq-menu {
+  display: block;
+}
+
+.admin-explorer .page > main {
+  width: min(1320px, 94%);
+  margin-inline: auto;
+  min-height: 0;
+  padding-inline: 0;
+}
+
+.admin-explorer .page > footer {
+  margin-inline: 0;
+}
+
+.admin-explorer .page > main > .admin-tabs {
+  justify-content: center;
+}
+
+.admin-explorer .page > main > .admin-tabs > button {
+  flex: 0 1 140px;
+}
+
+@media (max-width: 600px) {
+  .admin-explorer .page > main > .admin-tabs > button {
+    flex-basis: calc((100% - 16px) / 3);
+  }
+}
