@@ -1,8 +1,8 @@
 /* RELATORIO PDF */
-/* Fichas compactas: todos os campos selecionados permanecem legíveis e completos. */
+/* Tabela compacta para poucos campos, com fichas para relatórios largos. */
 window.AQCompactPDF = (() => {
-  function criar({ rows: linhas, filters: filtros = {}, perfil = "", now: agora = new Date() }) {
-    if (!linhas?.[0]?.length || linhas.length < 2) throw Error("Nenhuma ocorrência para exportar.");
+  function criar({ rows: linhas, filters: filtros = {}, perfil = "", now: agora = new Date(), titulo = "Relatório de ocorrências", descricao = "" }) {
+    if (!linhas?.[0]?.length || linhas.length < 2) throw Error("Nenhum registro para exportar.");
     if (!window.jspdf?.jsPDF) throw Error("O gerador de PDF não carregou. Recarregue a página.");
     const doc = new window.jspdf.jsPDF({
       orientation: "landscape",
@@ -37,12 +37,12 @@ window.AQCompactPDF = (() => {
       doc.setTextColor(35, 28, 20);
       doc.setFont(family, "bold");
       doc.setFontSize(15);
-      doc.text("Relatório de ocorrências", margin, 16);
+      doc.text(titulo, margin, 16);
       doc.setFont(family, "normal");
       doc.setFontSize(8);
       doc.setTextColor(95, 88, 80);
       doc.text("ALERTA QUEIMADA MT  /  " + stamp, margin, 22);
-      const texto = `Período: ${filtros.start || "todos"} a ${filtros.end || "hoje"}  |  UF: ${filtros.uf || "todas"}  |  Município: ${filtros.city || "todos"}  |  Status: ${statusLabels[filtros.status] || "todos"}`;
+      const texto = filtros ? `Período: ${filtros.start || "todos"} a ${filtros.end || "hoje"}  |  UF: ${filtros.uf || "todas"}  |  Município: ${filtros.city || "todos"}  |  Status: ${statusLabels[filtros.status] || "todos"}` : descricao;
       const lines = doc.splitTextToSize(texto, usable);
       doc.text(lines, margin, 28, {
         lineHeightFactor: 1.15,
@@ -207,16 +207,63 @@ window.AQCompactPDF = (() => {
         }
       });
     }
-    linhas.slice(1).forEach((valores, indice) => {
-      let selecionado = null;
-      for (const font of [10, 9.5, 9]) {
-        for (const colunas of valores.length > 8 ? [2, 3] : [2, 1]) {
-          const option = plan(valores, colunas, font);
-          if (option.height <= capacity) {
-            selecionado = option;
-            break;
-          }
+    function tabelaCompacta() {
+      const peso = rotulos.map((rotulo, i) => {
+        const comprimentos = linhas.slice(1, 101).map(linha => String(linha[i] ?? "").length);
+        return Math.max(10, Math.min(45, Math.max(rotulo.length, ...comprimentos)));
+      });
+      const total = peso.reduce((a, b) => a + b, 0);
+      const larguras = peso.map(valor => usable * valor / total);
+      const fonte = 9, alturaLinha = 3.8, padding = 2;
+      const quebrar = (valores, estilo) => {
+        doc.setFont(family, estilo);
+        doc.setFontSize(fonte);
+        return rotulos.map((_, i) => doc.splitTextToSize(
+          valores[i] == null || valores[i] === "" ? "—" : String(valores[i]),
+          larguras[i] - padding * 2
+        ));
+      };
+      const altura = colunas => Math.max(...colunas.map(celula => celula.length)) * alturaLinha + padding * 2;
+      function desenharLinha(colunas, estilo, fundo, h) {
+        doc.setFillColor(...fundo);
+        doc.rect(margin, y, usable, h, "F");
+        doc.setTextColor(35, 28, 20);
+        doc.setFont(family, estilo);
+        doc.setFontSize(fonte);
+        let x = margin;
+        colunas.forEach((celula, i) => {
+          if (celula.length) doc.text(celula, x + padding, y + padding + 2.7, {lineHeightFactor: 1.16});
+          x += larguras[i];
+        });
+        y += h;
+      }
+      const cabecalho = quebrar(rotulos, "bold");
+      const alturaCabecalho = altura(cabecalho);
+      const desenharCabecalho = () => desenharLinha(cabecalho, "bold", [234, 225, 213], alturaCabecalho);
+      const novaPaginaTabela = () => { newPage(); desenharCabecalho(); };
+      desenharCabecalho();
+      linhas.slice(1).forEach((valores, i) => {
+        const colunas = quebrar(valores, "normal");
+        const fundo = i % 2 ? [248, 246, 242] : [255, 255, 255];
+        const h = altura(colunas);
+        if (h <= capacity - alturaCabecalho && h > bottom - y) novaPaginaTabela();
+        while (colunas.some(coluna => coluna.length)) {
+          if (bottom - y < alturaLinha + padding * 2) novaPaginaTabela();
+          const max = Math.max(1, Math.floor((bottom - y - padding * 2) / alturaLinha));
+          const parte = colunas.map(coluna => coluna.splice(0, max));
+          desenharLinha(parte, "normal", fundo, altura(parte));
         }
+      });
+    }
+
+    if (rotulos.length <= 8) tabelaCompacta();
+    else linhas.slice(1).forEach((valores, indice) => {
+      let selecionado = null;
+      for (const font of [9.5, 9]) {
+        const opcoes = [3, 4].map(colunas => plan(valores, colunas, font))
+          .filter(opcao => opcao.height <= capacity)
+          .sort((a,b) => a.height - b.height);
+        selecionado = opcoes[0];
         if (selecionado) break;
       }
       if (selecionado) {
@@ -233,7 +280,7 @@ window.AQCompactPDF = (() => {
       doc.setFontSize(7.5);
       doc.setTextColor(95, 88, 80);
       doc.text(
-        `${linhas.length - 1} ocorrência(s) · ${rotulos.length} campo(s) · ${perfil === "admin" ? "Administrador" : "Bombeiro"}`,
+        `${linhas.length - 1} registro(s) · ${rotulos.length} campo(s) · ${perfil === "admin" ? "Administrador" : "Bombeiro"}`,
         margin,
         H - 7,
       );
@@ -242,8 +289,8 @@ window.AQCompactPDF = (() => {
       });
     }
     doc.setProperties({
-      title: "Relatório de ocorrências",
-      subject: "Campos selecionados por ocorrência",
+      title: titulo,
+      subject: "Dados do relatório",
       creator: "Alerta Queimada MT",
     });
     return doc;

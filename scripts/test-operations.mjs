@@ -50,7 +50,9 @@ async function setup(page,role='admin',initialListError=null,comRelatoVinculado=
     },
     from:table=>({select:()=>({
       in:async(_field,ids)=>({data:table==='perfis' && ids.includes('citizen-id')?[{id:'citizen-id',cidade:'Cuiabá',uf:'MT'}]:[]}),
-      order:()=>({limit:async()=>({data:[]})})
+      order:()=>({limit:async()=>({data:comRelatoVinculado ? [{
+        ator_id:'admin-id',acao:'UPDATE',entidade:'perfis',registro_id:'cadastro-teste',criado_em:'2026-10-26T10:00:00Z'
+      }] : []})})
     })}),
     storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl:'https://example.invalid/signed-test'}})})}
   };
@@ -256,6 +258,48 @@ for (const [pagina,perfil,modo,situacao,corpo] of [
   domCleanup(visaoRelatos);
 }
 console.log('PASS: os dois painéis alternam relatos agrupados e individuais e exibem apenas a referência de seis dígitos.');
+const exportacaoAdmin = await setup('painel-admin','admin',null,true);
+const exportWindow = exportacaoAdmin.w;
+const elemento = id => exportWindow.document.getElementById(id);
+exportWindow.HTMLDialogElement.prototype.showModal=function(){this.open=true;};
+exportWindow.HTMLDialogElement.prototype.close=function(){this.open=false;};
+let arquivoAba, conteudoAba;
+exportWindow.Blob=Blob;
+exportWindow.URL.createObjectURL=blob=>{conteudoAba=blob;return 'blob:relatorio-aba';};
+exportWindow.URL.revokeObjectURL=()=>{};
+exportWindow.HTMLAnchorElement.prototype.click=function(){arquivoAba=this.download;};
+exportWindow.eval(source('relatorios.js'));await flush();
+elemento('userPerfilFilter').value='cidadao';
+elemento('userPerfilFilter').dispatchEvent(new exportWindow.Event('change'));
+for (const [aba,arquivo,esperado] of [
+  ['usuarios','usuarios',/Cidadão Teste/],['territorio','territorio',/Cuiabá/],
+  ['auditoria','auditoria',/cadastro-teste/],['seguranca','seguranca',/Conta com alerta/],
+  ['operacao','ocorrencias',/QMD-000001/],['geral','ocorrencias',/QMD-000002/]
+]) {
+  elemento('aba-'+aba).click();await flush();
+  elemento('exportBtn').click();await flush();
+  assert.equal(elemento('reportDialog').open,true);
+  if (aba==='operacao') assert.equal(elemento('exportBtn').textContent,'Exportar denúncias');
+  if (aba==='geral') assert.equal(elemento('exportBtn').textContent,'Exportar relatório');
+  assert.equal(elemento('reportDialog').querySelector('.report-filters').hidden,arquivo!=='ocorrencias');
+  elemento('reportDownload').click();await flush();
+  assert.match(arquivoAba,new RegExp('^'+arquivo+'-'));
+  const csvAba=await conteudoAba.text();
+  assert.match(csvAba,esperado);
+  if (aba==='usuarios') assert.doesNotMatch(csvAba,/Admin Teste/);
+  if (aba==='operacao') assert.doesNotMatch(csvAba,/QMD-000002/);
+  elemento('reportDialog').close();
+}
+exportWindow.TextEncoder=TextEncoder;
+exportWindow.TextDecoder=TextDecoder;
+exportWindow.eval(source('bibliotecas/pdf/jspdf.umd.min.js'));
+exportWindow.eval(source('js/relatorio-pdf.js'));
+const amostraCompacta = [['Referência','Município','Situação','Data','Tamanho','Tipo']];
+for (let n=1; n<=40; n++) amostraCompacta.push(['QMD-'+String(n).padStart(6,'0'),'Cuiabá','Em análise','2026-10-26','Médio','Queimada']);
+const pdfCompacto = exportWindow.AQCompactPDF.create({rows:amostraCompacta});
+assert.ok(pdfCompacto.internal.getNumberOfPages()<=3);
+console.log('PASS: CSV específico em todas as abas e PDF compacto de 40 registros em até três páginas.');
+domCleanup(exportacaoAdmin);
 const denied=await setup('painel-admin','cidadao');assert.equal(denied.listCalls,0);domCleanup(denied);
 for(const f of ['painel-admin.js','painel-bombeiro.js','relatorios.js'])assert.doesNotMatch(source(f),/localStorage/);
 const partial=await setup('painel-admin','admin',{code:'42501'});

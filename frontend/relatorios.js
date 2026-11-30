@@ -9,7 +9,7 @@ try { await AQ.authReady; } catch (error) {
   if(!dialog || !trigger || !window.AQReportData)return;
   const api=window.AQReportData,$=id=>document.getElementById(id);
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let exportRecords=[],opening=false,downloading=false;
+  let exportRecords=[],linhasDaAba=[],contexto={},opening=false,downloading=false;
   const pdfButton=$('reportPdf');
   function setDownloadsDisabled(disabled){
     $('reportDownload').disabled=disabled;
@@ -25,7 +25,7 @@ try { await AQ.authReady; } catch (error) {
   }
   function records(){return exportRecords;}
   function clearResults(message=''){
-    exportRecords=[];$('reportError').textContent=message;$('reportSummary').textContent='';setDownloadsDisabled(true);
+    exportRecords=[];linhasDaAba=[];$('reportError').textContent=message;$('reportSummary').textContent='';setDownloadsDisabled(true);
   }
   const filters=()=>({start:$('reportStart').value,end:$('reportEnd').value,uf:$('reportUF').value,city:$('reportCity').value,status:$('reportStatus').value});
   const selected=()=>[...dialog.querySelectorAll('input[name="reportColumn"]:checked')].map(c=>c.value);
@@ -37,6 +37,11 @@ try { await AQ.authReady; } catch (error) {
   }
   function build(){
     const current=role();if(!current)throw Error('Sua sessão não tem permissão para gerar este relatório.');
+    if (contexto.carregar) {
+      if (current!=='admin') throw Error('Sua sessão não tem permissão para gerar este relatório.');
+      if (!linhasDaAba.length) throw Error('Não foi possível consultar os dados da aba.');
+      return linhasDaAba;
+    }
     if(current!==configuredRole){configure(current);throw Error('Seu perfil foi atualizado. Revise os campos do relatório.');}
     const rows=api.filter(records(),filters());
     return api.build(rows,selected(),current);
@@ -45,25 +50,44 @@ try { await AQ.authReady; } catch (error) {
     try{
       const rows=build();
       $('reportError').textContent='';
-      $('reportSummary').textContent=`${rows.length-1} ocorrência(s) • ${rows[0].length} campo(s) selecionado(s).`;
+      $('reportSummary').textContent=`${rows.length-1} ${contexto.carregar?'registro(s)':'ocorrência(s)'} • ${rows[0].length} campo(s).`;
       setDownloadsDisabled(downloading||rows.length===1);
     }catch(e){$('reportError').textContent=e.message;$('reportSummary').textContent='';setDownloadsDisabled(true);}
   }
+  async function carregarDados() {
+    const atual = role();
+    if (!atual || (contexto.carregar && atual !== 'admin')) {
+      throw Error('Entre com um perfil autorizado para exportar relatórios.');
+    }
+    if (contexto.carregar) {
+      const [cabecalho,...linhas] = await contexto.carregar();
+      linhasDaAba=[cabecalho,...linhas.map(linha=>cabecalho.map((_,i)=>linha[i]??''))];
+    } else exportRecords=await (contexto.ocorrencias ? contexto.ocorrencias() : AQ.operations.list());
+  }
   async function open(event){
     event?.preventDefault();
-    if(opening||downloading)return;opening=true;clearResults();
+    if(opening||downloading)return;
+    opening=true;
+    contexto=role()==='admin' ? (AQ.relatorioAdminAtual?.() || {}) : {};
+    clearResults();
+    $('reportTitle').textContent=contexto.titulo || 'Personalizar relatório';
+    $('reportRoleNote').textContent=contexto.descricao || '';
+    const filtroOcorrencias=dialog.querySelector('.report-filters');
+    for (const controle of [filtroOcorrencias,$('reportColumns').closest('fieldset'),$('reportAll').parentElement]) {
+      controle.hidden=Boolean(contexto.carregar);
+    }
     try{
-    exportRecords=await AQ.operations.list();
-    const current=role();
-    if(!current)throw Error('Entre com um perfil autorizado para exportar relatórios.');
-    configure(current);
-    const uf = $('reportUF');
-    const previous = uf.value;
-    const states = [...new Set(records().map(api.ufOf).filter(Boolean))].sort();
-    uf.replaceChildren(new Option('Todas as UFs', ''), ...states.map(value => new Option(value, value)));
-    if (states.includes(previous)) uf.value = previous;
-    updateCities();
-    updateSummary();dialog.showModal();
+      await carregarDados();
+      if (!contexto.carregar) {
+        configure(role());
+        const uf = $('reportUF');
+        const previous = uf.value;
+        const states = [...new Set(records().map(api.ufOf).filter(Boolean))].sort();
+        uf.replaceChildren(new Option('Todas as UFs', ''), ...states.map(value => new Option(value, value)));
+        if (states.includes(previous)) uf.value = previous;
+        updateCities();
+      }
+      updateSummary();dialog.showModal();
     }catch(error){clearResults(error.message);dialog.showModal();}
     finally{opening=false;}
   }
@@ -117,18 +141,22 @@ try { await AQ.authReady; } catch (error) {
   async function download(format){
     if(downloading)return;downloading=true;setDownloadsDisabled(true);
     try{
-      exportRecords=await AQ.operations.list();
-      const rows=build();if(rows.length===1)throw Error('Nenhuma ocorrência para exportar.');
-      const filename=`ocorrencias-${api.dateKey(Date.now())}.${format}`;
+      await carregarDados();
+      const rows=build();if(rows.length===1)throw Error('Nenhum registro para exportar.');
+      const filename=`${contexto.arquivo || 'ocorrencias'}-${api.dateKey(Date.now())}.${format}`;
       if (format === 'pdf') {
         $('reportSummary').textContent = 'Preparando PDF…';
         await prepararPdf();
-        window.AQCompactPDF.create({rows,filters:filters(),perfil:role()}).save(filename);
+        if (!role()) throw Error('Sua sessão não tem permissão para gerar este relatório.');
+        window.AQCompactPDF.create({
+          rows, filters:contexto.carregar ? null : filters(), perfil:role(),
+          titulo:contexto.titulo, descricao:contexto.descricao
+        }).save(filename);
       } else {
         const url=URL.createObjectURL(new Blob([api.csv(rows)],{type:'text/csv;charset=utf-8'}));
         const link=document.createElement('a');link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
       }
-      $('reportError').textContent='';$('reportSummary').textContent=`Relatório exportado: ${rows.length-1} ocorrência(s), com os campos selecionados.`;
+      $('reportError').textContent='';$('reportSummary').textContent=`Relatório exportado: ${rows.length-1} ${contexto.carregar?'registro(s)':'ocorrência(s), com os campos selecionados'}.`;
     }catch(e){clearResults(e.message);}
     finally{downloading=false;try{setDownloadsDisabled(build().length===1);}catch(_){setDownloadsDisabled(true);}}
   }

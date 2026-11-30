@@ -15,9 +15,9 @@ window.AQ.mountAdminOverview = function (reload) {
     return element;
   };
 
-  function regions() {
+  function regions(users = data.users) {
     const counts = new Map();
-    for (const user of data.users) {
+    for (const user of users) {
       const place = AQ.municipio(user.cidade, user.uf);
       if (!user.uf || !place || (user.municipio_ibge && user.municipio_ibge !== place.id)) continue;
       const city = place.nome;
@@ -51,10 +51,13 @@ window.AQ.mountAdminOverview = function (reload) {
       host.append(row);
     }
   }
+  function recorteTerritorio(users) {
+    return regions(users).filter(region =>
+      (!state.value || region.uf === state.value) && normalize(region.city).includes(normalize(search.value)));
+  }
   function renderTerritory() {
     if (!data) return;
-    const rows = regions().filter(region =>
-      (!state.value || region.uf === state.value) && normalize(region.city).includes(normalize(search.value)));
+    const rows = recorteTerritorio(data.users);
     ranking('gestaoRegions', rows);
     const chart = $('gestaoGeo');
     chart.replaceChildren();
@@ -147,9 +150,11 @@ window.AQ.mountAdminOverview = function (reload) {
   for (const [button, tab] of [['gestaoManage', 'usuarios'], ['gestaoExplore', 'territorio'], ['gestaoAudit', 'auditoria']]) {
     $(button).onclick = () => $('aba-' + tab).click();
   }
-  return (users, logs) => {
+  const atualizar = (users, logs) => {
     data = { users, logs };
     text('gestaoUpdated', ' / atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
     render();
   };
+  atualizar.recorteTerritorio = recorteTerritorio;
+  return atualizar;
 };

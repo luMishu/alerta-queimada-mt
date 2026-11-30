@@ -210,13 +210,18 @@ function allUsers(){
   ];
 }
 
-function renderUsers(){
-  const body = document.getElementById("userBody");
-  let arr = allUsers().sort((a,b) => b.criadoEm - a.criadoEm);
+function usuariosFiltrados(usuarios){
+  let arr = [...usuarios].sort((a,b) => b.criadoEm - a.criadoEm);
 
   if(userPerfilFilter) arr = arr.filter(u => u.perfil === userPerfilFilter);
   if(userStatusFilter) arr = arr.filter(u => (userStatusFilter === "ativo" ? u.ativo : !u.ativo));
 
+  return arr;
+}
+
+function renderUsers(){
+  const body = document.getElementById("userBody");
+  const arr = usuariosFiltrados(allUsers());
   const total = allUsers().length;
   const ativos = allUsers().filter(u => u.ativo).length;
   document.getElementById("userCount").textContent = `${total} usuário${total!==1?"s":""} · ${ativos} ativo${ativos!==1?"s":""}`;
@@ -596,10 +601,7 @@ async function carregarDenunciasSeguranca() {
   try {
     const {relatos: registros} = await AQ.operations.denunciasComIndicios();
     for (const registro of registros) {
-      const sinais = [];
-      if (registro.indicios.risco === "atencao_prioritaria") sinais.push("Atenção prioritária");
-      if (registro.indicios.proximas) sinais.push("Possível mesma ocorrência");
-      if (registro.indicios.volume_repetido) sinais.push("Volume elevado por conta");
+      const sinais = sinaisParaRevisao(registro);
       const linha = document.createElement("li");
       const botao = document.createElement("button");
       botao.type = "button";
@@ -697,6 +699,90 @@ async function carregarSeguranca() {
 }
 botaoSeguranca.onclick = carregarSeguranca;
 
+function sinaisParaRevisao(registro) {
+  const sinais = [];
+  if (registro.indicios.risco === "atencao_prioritaria") sinais.push("Atenção prioritária");
+  if (registro.indicios.proximas) sinais.push("Possível mesma ocorrência");
+  if (registro.indicios.volume_repetido) sinais.push("Volume elevado por conta");
+  return sinais;
+}
+
+const relatoriosPorAba = {
+  geral: { botao:"Exportar relatório" },
+  operacao: {
+    botao:"Exportar denúncias",
+    titulo:"Relatório de denúncias",
+    async ocorrencias() {
+      const [registros, grupos] = await Promise.all([
+        AQ.operations.list(),
+        occViewFilter.value === "todos" ? null : AQ.operations.agrupamentos()
+      ]);
+      const filtrados = occStatusFilter ? registros.filter(r => r.status===occStatusFilter) : registros;
+      return grupos ? AQ.operations.agruparRelatos(filtrados,grupos,registros) : filtrados;
+    }
+  },
+  usuarios: {
+    botao:"Exportar usuários",
+    titulo:"Relatório de usuários",
+    arquivo:"usuarios",
+    descricao:"Cadastros que correspondem aos filtros de perfil e situação da aba.",
+    async carregar() {
+      const usuarios = usuariosFiltrados(await AQ.operations.users());
+      return [["Nome","E-mail","Perfil","Situação","Cadastro"],
+        ...usuarios.map(u => [u.nome,u.email,PERFIL_LABEL[u.perfil],u.ativo?"Ativo":"Inativo",fmtDate(u.criadoEm)])];
+    }
+  },
+  territorio: {
+    botao:"Exportar território",
+    titulo:"Relatório territorial",
+    arquivo:"territorio",
+    descricao:"Total de cadastros por município e UF, conforme os filtros da aba.",
+    async carregar() {
+      const locais = renderizarVisaoGeral.recorteTerritorio(await AQ.operations.users());
+      return [["Município","UF","Cadastros"],...locais.map(r => [r.city,r.uf,r.count])];
+    }
+  },
+  auditoria: {
+    botao:"Exportar auditoria",
+    titulo:"Relatório de auditoria",
+    arquivo:"auditoria",
+    descricao:"Os 15 registros mais recentes exibidos na aba Auditoria.",
+    async carregar() {
+      const [registros, usuarios] = await Promise.all([AQ.operations.logs(),AQ.operations.users()]);
+      const nomes = new Map(usuarios.map(u => [u.id,u.email]));
+      return [["Data","Usuário","Ação","Detalhes"],...registros.slice(0,15)
+        .map(l => [fmtDate(l.quando),nomes.get(l.usuario)||l.usuario,l.acao,l.detalhe])];
+    }
+  },
+  seguranca: {
+    botao:"Exportar segurança",
+    titulo:"Relatório de segurança",
+    arquivo:"seguranca",
+    descricao:"Indicadores das últimas 24 horas, bloqueios ativos, contas em atenção, alertas e denúncias para revisar.",
+    async carregar() {
+      const [resumo, alertas, triagem] = await Promise.all([
+        AQ.operations.resumoSeguranca(),AQ.operations.alertasLogin(),AQ.operations.denunciasComIndicios()
+      ]);
+      const coleta = Number(resumo.falhas_senha)+Number(resumo.verificacoes_validas)>0;
+      return [
+        ["Categoria","Registro","Quantidade","Data","Detalhes"],
+        ["Indicador","Contas com login recente",resumo.contas_com_login_recente],
+        ["Indicador","Contas com login bloqueado agora",resumo.contas_com_login_bloqueado],
+        ["Indicador","Senhas incorretas",coleta?resumo.falhas_senha:"Sem dados"],
+        ["Indicador","Senhas verificadas",coleta?resumo.verificacoes_validas:"Sem dados"],
+        ["Indicador","Senhas verificadas entre 0h e 5h",coleta?resumo.verificacoes_validas_madrugada:"Sem dados"],
+        ...resumo.contas_em_atencao.map(c => ["Conta em atenção",c.nome,c.falhas_recentes]),
+        ...alertas.map(a => ["Alerta de login",a.nome,a.falhas,fmtDate(a.criado_em)]),
+        ...triagem.relatos.map(r => ["Denúncia para revisar",r.municipio,"",fmtDate(r.criado_em),sinaisParaRevisao(r).join(" · ")])
+      ];
+    }
+  }
+};
+AQ.relatorioAdminAtual = () => {
+  const id = document.querySelector('[data-admin-tab][aria-selected="true"]')?.dataset.adminTab;
+  return relatoriosPorAba[id] || relatoriosPorAba.geral;
+};
+
 const tabs = [...document.querySelectorAll('[data-admin-tab]')];
 function selecionarAba(selected) {
   for (const tab of tabs) {
@@ -705,6 +791,7 @@ function selecionarAba(selected) {
     tab.tabIndex = 0;
     document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
   }
+  document.getElementById('exportBtn').textContent = AQ.relatorioAdminAtual().botao;
   if (selected.dataset.adminTab === 'seguranca') void carregarSeguranca();
   if (selected.dataset.adminTab === 'operacao') {
     solicitarMapaAdmin();
