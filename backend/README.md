@@ -161,12 +161,12 @@ vinculados deixa de ser um indício de possível repetição. Outros sinais,
 como atenção prioritária ou proximidade de um relato avulso, continuam
 visíveis para revisão.
 
-O vínculo é operacional. Atualizar o principal não atualiza os demais nem
-dispara avisos para os denunciantes dos relatos vinculados. Cada relato mantém
-seu estado, histórico, anexos e
-permissões. O cidadão continua vendo somente os próprios relatos e a lista
-operacional não expõe identificação do denunciante. Não há alteração de
-estado, rejeição ou aviso automático decorrente do vínculo.
+Quando a equipe muda a situação do relato principal, o banco atualiza
+também os vinculados cuja situação mudou. Cada registro mantém seu
+próprio histórico, anexos e permissões. Os avisos usam o canal configurado
+para cada relato. A atualização de um relato vinculado vale apenas para
+aquele relato. Criar um vínculo ou salvar só uma observação no principal
+também não altera a situação dos demais.
 
 ### Conferir a versão usada no teste
 

@@ -360,7 +360,7 @@
       const noteLabel=document.createElement('label');noteLabel.textContent='Observação (até 1.000 caracteres)';
       const note=document.createElement('textarea');note.name='observacao';note.maxLength=1000;note.rows=3;noteLabel.appendChild(note);
       const button=document.createElement('button');button.type='submit';button.className='btn btn-primary';button.textContent='Salvar atualização';
-      const info=document.createElement('p');info.textContent='Para invalidar ou reabrir, informe uma justificativa com pelo menos 10 caracteres. Ao mudar a situação ou salvar uma observação, o cidadão recebe um aviso se tiver ativado os e-mails. A observação também aparece no histórico.';
+      const info=document.createElement('p');info.textContent='Para invalidar ou reabrir, informe uma justificativa com pelo menos 10 caracteres. Ao mudar a situação ou salvar uma observação, o cidadão recebe um aviso se tiver ativado os e-mails. A observação também aparece no histórico. Alterar o status do relato principal atualiza os relatos vinculados.';
       form.append(label,noteLabel,info,button);container.appendChild(form);
       let saving=false;
       form.onsubmit=async event=>{

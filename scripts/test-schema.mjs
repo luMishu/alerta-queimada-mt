@@ -553,4 +553,36 @@ assert.equal(alertaLogin.falhas,5);
 assert.equal((await db.query('select public.meu_alerta_login($1) as alerta',[alertaLogin.id])).rows[0].alerta,null);
 await db.exec('reset role');
 console.log('PASS: bloqueio progressivo, reserva concorrente, aviso privado e visibilidade administrativa.');
+// As notificações de uma mudança de grupo seguem o histórico individual.
+await db.query('update public.perfis set notif_email=true where id in ($1,$2)',[id,other]);
+await act(oid,osid,'operador');
+assert.equal(await relacionar(alvoTriagem,legacyId,true,motivo),true);
+const atualizarGrupo = (relato,status,observacao,versao) => db.query(
+  'select public.atualizar_status_ocorrencia($1,$2,$3,$4)',[relato,status,observacao,versao]
+);
+await atualizarGrupo(alvoTriagem,'em_analise','Observação exclusiva do relato principal.',1);
+await atualizarGrupo(alvoTriagem,'resolvida','Equipe confirmou que o fogo foi extinto.',2);
+await atualizarGrupo(alvoTriagem,'resolvida','Observação posterior só para o principal.',3);
+await assert.rejects(atualizarGrupo(legacyId,'em_analise','Versão do relato antes da sincronização.',1),/foi atualizada/);
+await db.exec('reset role');
+
+const estadosGrupo = (await db.query(
+  'select id,status,versao::int from public.denuncias where id in ($1,$2,$3) order by id',
+  [alvoTriagem,legacyId,vizinhaTriagem]
+)).rows;
+assert.equal(estadosGrupo.find(r=>r.id===alvoTriagem).status,'resolvida');
+assert.equal(estadosGrupo.find(r=>r.id===legacyId).status,'resolvida');
+assert.equal(estadosGrupo.find(r=>r.id===legacyId).versao,3);
+assert.equal(estadosGrupo.find(r=>r.id===vizinhaTriagem).status,'recebida');
+const historicoGrupo = (await db.query(
+  "select alterado_por,observacao from public.historico_status where denuncia_id=$1 and status_novo='resolvida'",[legacyId]
+)).rows;
+assert.deepEqual(historicoGrupo,[{alterado_por:oid,observacao:'Situação atualizada a partir do relato principal da mesma ocorrência.'}]);
+const avisosGrupo = (await db.query(
+  "select denuncia_id,usuario_id from private.avisos_status_email where denuncia_id in ($1,$2) and status_novo='resolvida'",
+  [alvoTriagem,legacyId]
+)).rows;
+assert.equal(avisosGrupo.filter(a=>a.denuncia_id===alvoTriagem && a.usuario_id===id).length,2);
+assert.equal(avisosGrupo.filter(a=>a.denuncia_id===legacyId && a.usuario_id===other).length,1);
+console.log('PASS: situação do principal se propaga, preserva a observação privada e gera histórico e avisos individuais.');
 await db.close();
