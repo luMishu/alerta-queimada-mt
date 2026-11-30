@@ -660,11 +660,10 @@ async function carregarSeguranca() {
       segurancaFalhas: dados.falhas_senha,
       segurancaValidas: dados.verificacoes_validas,
       segurancaMadrugada: dados.verificacoes_validas_madrugada,
-      segurancaLoginBloqueado: dados.contas_com_login_bloqueado,
-      segurancaRajadas: dados.janelas_rajada_atingidas
+      segurancaLoginBloqueado: dados.contas_com_login_bloqueado
     };
     for (const [id, valor] of Object.entries(campos)) {
-      const indicadorSenha = !["segurancaAcessos", "segurancaRajadas", "segurancaLoginBloqueado"].includes(id);
+      const indicadorSenha = !["segurancaAcessos", "segurancaLoginBloqueado"].includes(id);
       document.getElementById(id).textContent = valor == null || (indicadorSenha && !haVerificacoes)
         ? "—"
         : Number(valor).toLocaleString("pt-BR");
