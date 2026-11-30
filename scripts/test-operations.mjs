@@ -282,11 +282,31 @@ for (const [aba,arquivo,esperado] of [
   if (aba==='operacao') assert.equal(elemento('exportBtn').textContent,'Exportar denúncias');
   if (aba==='geral') assert.equal(elemento('exportBtn').textContent,'Exportar relatório');
   assert.equal(elemento('reportDialog').querySelector('.report-filters').hidden,arquivo!=='ocorrencias');
+  if (aba==='usuarios') {
+    const email=elemento('reportColumns').querySelector('input[value="1"]');
+    email.checked=false;
+    email.dispatchEvent(new exportWindow.Event('change',{bubbles:true}));
+  }
+  if (aba==='territorio') {
+    const busca=elemento('reportBuscaAba');
+    busca.value='municipio inexistente';
+    busca.dispatchEvent(new exportWindow.Event('input'));
+    assert.equal(elemento('reportDownload').disabled,true);
+    busca.value='cuiaba';
+    busca.dispatchEvent(new exportWindow.Event('input'));
+    assert.equal(elemento('reportDownload').disabled,false);
+  }
+  if (aba==='seguranca') {
+    const categoria=elemento('reportOpcoesAba').querySelector('select');
+    categoria.value='Alerta de login';
+    categoria.dispatchEvent(new exportWindow.Event('change',{bubbles:true}));
+  }
   elemento('reportDownload').click();await flush();
   assert.match(arquivoAba,new RegExp('^'+arquivo+'-'));
   const csvAba=await conteudoAba.text();
   assert.match(csvAba,esperado);
-  if (aba==='usuarios') assert.doesNotMatch(csvAba,/Admin Teste/);
+  if (aba==='usuarios') assert.doesNotMatch(csvAba,/Admin Teste|E-mail|citizen@example.invalid/);
+  if (aba==='seguranca') assert.doesNotMatch(csvAba,/Contas com login recente|Denúncia para revisar/);
   if (aba==='operacao') assert.doesNotMatch(csvAba,/QMD-000002/);
   elemento('reportDialog').close();
 }

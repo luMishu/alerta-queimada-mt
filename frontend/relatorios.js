@@ -35,12 +35,45 @@ try { await AQ.authReady; } catch (error) {
     $('reportRoleNote').textContent=current==='admin'?'Administrador: campos operacionais e administrativos disponíveis.':'Bombeiro: apenas campos operacionais. Contatos e identificação do denunciante são exclusivos do administrador.';
     $('reportColumns').innerHTML=api.allowed(current).map(c=>`<label class="report-column"><input type="checkbox" name="reportColumn" value="${c.id}" ${c.default?'checked':''}> <span>${esc(c.title)}${c.admin?' <small>Administrativo</small>':''}</span></label>`).join('');
   }
+  const normalizar = valor => String(valor ?? '').normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('pt-BR').trim();
+  function configurarColunasDaAba() {
+    $('reportColumns').innerHTML=(linhasDaAba[0] || []).map((titulo,i)=>
+      `<label class="report-column"><input type="checkbox" name="reportColumn" value="${i}" checked> <span>${esc(titulo)}</span></label>`
+    ).join('');
+  }
+  function configurarFiltrosDaAba() {
+    $('reportBuscaAba').value='';
+    const [cabecalho,...linhas] = linhasDaAba;
+    $('reportOpcoesAba').replaceChildren(...contexto.filtros.map(i => {
+      const rotulo=document.createElement('label');
+      const campo=document.createElement('select');
+      campo.dataset.coluna=String(i);
+      rotulo.append(cabecalho[i],campo);
+      const valores=[...new Set(linhas.map(linha=>String(linha[i])).filter(Boolean))]
+        .sort((a,b)=>a.localeCompare(b,'pt-BR'));
+      campo.replaceChildren(new Option('Todos', ''), ...valores.map(valor=>new Option(valor,valor)));
+      return rotulo;
+    }));
+  }
+  function montarRecorteDaAba() {
+    const [cabecalho,...linhas] = linhasDaAba;
+    const campos = selected();
+    const indices = cabecalho.map((_,i)=>i).filter(i=>campos.includes(String(i)));
+    if (!indices.length) throw Error('Selecione pelo menos um campo para o relatório.');
+    const recortes = [...$('reportOpcoesAba').querySelectorAll('select')].filter(campo=>campo.value);
+    const busca = normalizar($('reportBuscaAba').value);
+    const filtradas = linhas.filter(linha=>
+      recortes.every(campo=>String(linha[Number(campo.dataset.coluna)])===campo.value) &&
+      (!busca || linha.some(valor=>normalizar(valor).includes(busca)))
+    );
+    return [cabecalho,...filtradas].map(linha=>indices.map(i=>linha[i]));
+  }
   function build(){
     const current=role();if(!current)throw Error('Sua sessão não tem permissão para gerar este relatório.');
     if (contexto.carregar) {
       if (current!=='admin') throw Error('Sua sessão não tem permissão para gerar este relatório.');
       if (!linhasDaAba.length) throw Error('Não foi possível consultar os dados da aba.');
-      return linhasDaAba;
+      return montarRecorteDaAba();
     }
     if(current!==configuredRole){configure(current);throw Error('Seu perfil foi atualizado. Revise os campos do relatório.');}
     const rows=api.filter(records(),filters());
@@ -72,13 +105,19 @@ try { await AQ.authReady; } catch (error) {
     clearResults();
     $('reportTitle').textContent=contexto.titulo || 'Personalizar relatório';
     $('reportRoleNote').textContent=contexto.descricao || '';
-    const filtroOcorrencias=dialog.querySelector('.report-filters');
-    for (const controle of [filtroOcorrencias,$('reportColumns').closest('fieldset'),$('reportAll').parentElement]) {
-      controle.hidden=Boolean(contexto.carregar);
+    dialog.querySelector('.report-filters').hidden=Boolean(contexto.carregar);
+    const filtrosDaAba=$('reportFiltrosAba');
+    if (filtrosDaAba) {
+      filtrosDaAba.hidden=!contexto.carregar;
+      $('reportOpcoesAba').replaceChildren();
+      $('reportBuscaAba').value='';
     }
     try{
       await carregarDados();
-      if (!contexto.carregar) {
+      if (contexto.carregar) {
+        configurarColunasDaAba();
+        configurarFiltrosDaAba();
+      } else {
         configure(role());
         const uf = $('reportUF');
         const previous = uf.value;
@@ -109,8 +148,9 @@ try { await AQ.authReady; } catch (error) {
   $('reportClose').addEventListener('click',()=>dialog.close());
   dialog.addEventListener('close',()=>trigger.focus());
   dialog.addEventListener('change',updateSummary);
+  $('reportBuscaAba')?.addEventListener('input',updateSummary);
   $('reportAll').addEventListener('click',()=>{dialog.querySelectorAll('input[name="reportColumn"]').forEach(c=>c.checked=true);updateSummary()});
-  $('reportDefault').addEventListener('click',()=>{const current=role();if(current)configure(current);updateSummary()});
+  $('reportDefault').addEventListener('click',()=>{const current=role();if(contexto.carregar)configurarColunasDaAba();else if(current)configure(current);updateSummary()});
   let carregamentoPdf;
   function prepararPdf() {
     if (carregamentoPdf) return carregamentoPdf;

@@ -725,6 +725,7 @@ const relatoriosPorAba = {
     botao:"Exportar usuários",
     titulo:"Relatório de usuários",
     arquivo:"usuarios",
+    filtros:[2,3],
     descricao:"Cadastros que correspondem aos filtros de perfil e situação da aba.",
     async carregar() {
       const usuarios = usuariosFiltrados(await AQ.operations.users());
@@ -736,6 +737,7 @@ const relatoriosPorAba = {
     botao:"Exportar território",
     titulo:"Relatório territorial",
     arquivo:"territorio",
+    filtros:[1],
     descricao:"Total de cadastros por município e UF, conforme os filtros da aba.",
     async carregar() {
       const locais = renderizarVisaoGeral.recorteTerritorio(await AQ.operations.users());
@@ -746,6 +748,7 @@ const relatoriosPorAba = {
     botao:"Exportar auditoria",
     titulo:"Relatório de auditoria",
     arquivo:"auditoria",
+    filtros:[2],
     descricao:"Os 15 registros mais recentes exibidos na aba Auditoria.",
     async carregar() {
       const [registros, usuarios] = await Promise.all([AQ.operations.logs(),AQ.operations.users()]);
@@ -758,6 +761,7 @@ const relatoriosPorAba = {
     botao:"Exportar segurança",
     titulo:"Relatório de segurança",
     arquivo:"seguranca",
+    filtros:[0],
     descricao:"Indicadores das últimas 24 horas, bloqueios ativos, contas em atenção, alertas e denúncias para revisar.",
     async carregar() {
       const [resumo, alertas, triagem] = await Promise.all([

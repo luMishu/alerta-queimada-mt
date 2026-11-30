@@ -6,3 +6,8 @@
 @media(max-width:600px){.report-dialog-inner{padding:16px}.report-filters,.report-columns{grid-template-columns:1fr}.report-actions .btn{width:100%}.report-dialog{max-height:94dvh}}
 
 .report-dialog [hidden] { display: none; }
+
+.report-opcoes-aba {
+  display: grid;
+  gap: 16px;
+}
