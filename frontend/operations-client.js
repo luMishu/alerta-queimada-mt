@@ -162,9 +162,9 @@
         }
       };
     },
-    codigoCurto({numeroOperacional, protocolo}){
-      if (numeroOperacional) return 'QMD-' + String(numeroOperacional).padStart(3, '0');
-      return protocolo ? protocolo.slice(-8) : '—';
+    codigoCurto({numeroOperacional, numero_operacional}){
+      const numero = numeroOperacional ?? numero_operacional;
+      return numero ? 'QMD-' + String(numero).padStart(6, '0') : '—';
     },
     async agrupamentos(){
       const pares = await rpc('listar_agrupamentos_operacionais');
@@ -263,7 +263,7 @@
           item.className = 'relacao-operacional';
           const texto = document.createElement('p');
           const data = new Date(relato.criado_em).toLocaleString('pt-BR');
-          texto.textContent = `${relato.municipio || 'Município não informado'} · ${data} · ${relato.protocolo}`;
+          texto.textContent = `${relato.municipio || 'Município não informado'} · ${data} · ${AQ.operations.codigoCurto(relato)}`;
           const detalhe = document.createElement('button');
           detalhe.type = 'button';
           detalhe.className = 'btn btn-outline btn-sm';

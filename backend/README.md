@@ -150,7 +150,7 @@ vinculados numa linha da lista dos dois painéis. Abra **Outros relatos deste
 grupo** nos detalhes para consultar os demais registros. Filtros escolhem um
 representante compatível, e os totais e exportações continuam por relato.
 
-A referência interna da equipe usa o formato `QMD-001`. Os registros
+A referência exibida nos painéis, relatórios e avisos usa o formato `QMD-000001`. Os registros
 existentes são numerados pela data de criação. O código anterior continua
 associado ao registro e as permissões de acesso continuam as mesmas.
 
@@ -161,7 +161,9 @@ vinculados deixa de ser um indício de possível repetição. Outros sinais,
 como atenção prioritária ou proximidade de um relato avulso, continuam
 visíveis para revisão.
 
-O vínculo é operacional. Cada relato mantém seu estado, histórico, anexos e
+O vínculo é operacional. Atualizar o principal não atualiza os demais nem
+dispara avisos para os denunciantes dos relatos vinculados. Cada relato mantém
+seu estado, histórico, anexos e
 permissões. O cidadão continua vendo somente os próprios relatos e a lista
 operacional não expõe identificação do denunciante. Não há alteração de
 estado, rejeição ou aviso automático decorrente do vínculo.

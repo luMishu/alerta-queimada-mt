@@ -8,7 +8,7 @@ window.AQReportData = (() => {
     return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   };
   const columns=[
-    {id:'protocolo',title:'Protocolo',default:true,get:r=>r.protocolo},
+    {id:'protocolo',title:'Referência',default:true,get:r=>window.AQ?.operations?.codigoCurto(r) ?? ''},
     {id:'data',title:'Data de registro',default:true,get:r=>dateKey(r.criadaEm)},
     {id:'status',title:'Status',default:true,get:r=>label(r.status)},
     {id:'tipo',title:'Tipo de ocorrência',default:true,get:r=>label(r.tipo)},

@@ -71,7 +71,7 @@ function filtered(){
   if(fSearch){
     const q=fSearch.toLowerCase();
     arr=arr.filter(r=>
-      (r.protocolo||"").toLowerCase().includes(q) ||
+      AQ.operations.codigoCurto(r).toLowerCase().includes(q) ||
       (r.descricao||"").toLowerCase().includes(q) ||
       (r.endereco?.municipio||"").toLowerCase().includes(q) ||
       (r.endereco?.bairro||"").toLowerCase().includes(q) ||
@@ -224,7 +224,7 @@ function openDetails(protocol){
   const referencia = document.createElement("details");
   referencia.className = "relacao-operacional";
   const rotuloReferencia = document.createElement("summary");
-  rotuloReferencia.textContent = "Identificador completo";
+  rotuloReferencia.textContent = "Identificador interno";
   const codigoCompleto = document.createElement("p");
   codigoCompleto.textContent = r.protocolo || "—";
   referencia.append(rotuloReferencia, codigoCompleto);
@@ -303,7 +303,7 @@ function updateHeatMap(){
           strokeColor: "#ffffff",
           strokeWeight: 2
         },
-        title: `${p.r.protocolo} — ${st.label}`
+        title: `${AQ.operations.codigoCurto(p.r)} — ${st.label}`
       });
       marker.addListener("click", () => openDetails(p.r.protocolo));
       markerCluster.push(marker);

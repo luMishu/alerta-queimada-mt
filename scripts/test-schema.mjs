@@ -228,6 +228,7 @@ await initialHistory();await initialHistory();
 assert.equal((await db.query("select count(*)::int n from private.avisos_status_email where tipo='protocolo'")).rows[0].n,1);
 await db.exec('set role service_role');
 const initialJobs=await reserve();assert.equal(initialJobs.length,1);
+assert.match(initialJobs[0].protocolo,/^QMD-\d{6}$/);
 assert.equal(initialJobs[0].tipo,'protocolo');assert.equal(initialJobs[0].destinatario,'notificacao@example.test');
 assert.equal(initialJobs[0].status,'recebida');assert.equal('observacao' in initialJobs[0],false);
 assert.equal(await finish(initialJobs[0],'provider-protocol-id',null),true);
@@ -429,6 +430,7 @@ await assert.rejects(relacionar(vizinhaTriagem,legacyId,true,motivo),/relato pri
 await assert.rejects(relacionar(legacyId,vizinhaTriagem,true,motivo),/faz parte de um grupo/);
 const confirmados = relatoVinculado.vinculados;
 assert.equal(confirmados[0].id,alvoTriagem);
+assert.ok(confirmados[0].numero_operacional>0);
 assert.equal(confirmados[0].justificativa,motivo);
 assert.equal(Object.hasOwn(confirmados[0],'denunciante_id'),false);
 await assert.rejects(relacionar(alvoTriagem,vizinhaTriagem,false,motivo),/Acesso restrito/);

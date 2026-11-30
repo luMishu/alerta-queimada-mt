@@ -17,7 +17,7 @@ async function setup(page,role='admin',initialListError=null){
       if(name==='listar_usuarios_painel')return{data:users};
       if(name==='listar_agrupamentos_operacionais')return {data:linkOperacional?[['report-id','vizinho'],['vizinho','terceiro']]:[]};
       if(name==='listar_relacoes_operacionais'){
-        const vizinho={id:'vizinho',protocolo:'QMD-2026-'+'C'.repeat(32),municipio:'Cuiabá',criado_em:report.criado_em,justificativa:'Mesmo local e mesma hora'};
+        const vizinho={id:'vizinho',numero_operacional:2,protocolo:'QMD-2026-'+'C'.repeat(32),municipio:'Cuiabá',criado_em:report.criado_em,justificativa:'Mesmo local e mesma hora'};
         return {data:{vinculados:linkOperacional?[vizinho]:[],sugestoes:linkOperacional?[]:[vizinho]}};
       }
       if(name==='alterar_relacao_operacional'){
@@ -108,7 +108,7 @@ for(const page of ['painel-admin','painel-bombeiro']){
     assert.equal(w.document.getElementById('tableWrap').style.display,'block');
   }
   const details=w.document.querySelector(page==='painel-admin'?'[data-action="view-occ"]':'[data-action="open"]');assert.ok(details,page+': '+w.document.getElementById('toast').textContent);details.click();
-  assert.equal(w.AQ.operations.codigoCurto({numeroOperacional:1}),'QMD-001');
+  assert.equal(w.AQ.operations.codigoCurto({numeroOperacional:1}),'QMD-000001');
   const tabela = details.closest('table');
   assert.equal(tabela.getAttribute('role'),'table');
   const rotuloProtocolo = tabela.querySelector('tbody .rotulo-celula');
@@ -118,6 +118,8 @@ for(const page of ['painel-admin','painel-bombeiro']){
   const botaoRelacoes=[...w.document.querySelectorAll('button')].find(b=>b.textContent==='Conferir relatos relacionados');
   botaoRelacoes.click();
   await flush();
+  assert.match(botaoRelacoes.parentElement.textContent,/QMD-000002/);
+  assert.doesNotMatch(botaoRelacoes.parentElement.textContent,/QMD-2026-C{32}/);
   const fazerVinculo=w.document.querySelector('.relacao-operacional form');
   fazerVinculo.querySelector('textarea').value='Mesmo local e mesma hora';
   fazerVinculo.dispatchEvent(new w.Event('submit',{cancelable:true}));
@@ -191,13 +193,13 @@ for(const page of ['painel-admin','painel-bombeiro']){
   }
   const beforeExport=test.listCalls;el('reportDownload').click();el('reportDownload').click();await flush();
   assert.equal(downloads,1);assert.equal(test.listCalls,beforeExport+1);
-  const csv=await blob.text();assert.match(csv,/Tamanho do fogo/);assert.match(csv,/QMD-2026-B{32}/);
+  const csv=await blob.text();assert.match(csv,/Tamanho do fogo/);assert.match(csv,/QMD-000001/);
   if(page==='painel-admin')assert.match(csv,/contato privado/);else assert.doesNotMatch(csv,/contato privado|citizen@example.invalid|Contato informado|E-mail do denunciante/);
   assert.equal(dependenciasPdf.length,0);
   el('reportPdf').click();await flush();
   assert.deepEqual(dependenciasPdf,['bibliotecas/pdf/fontes.js','js/relatorio-pdf.js']);
   assert.match(pdf,/^%PDF-/);
-  assert.match(pdfText.flat().join(''),/QMD-2026-B{32}/);
+  assert.match(pdfText.flat().join(''),/QMD-000001/);
   if(page==='painel-admin')assert.match(pdfText.join(' '),/contato privado/);else assert.doesNotMatch(pdfText.join(' '),/contato privado|citizen@example.invalid/);
   el('reportStart').value='2099-01-01';change();assert.equal(el('reportDownload').disabled,true);
   el('reportStart').value='';change();assert.equal(el('reportDownload').disabled,false);

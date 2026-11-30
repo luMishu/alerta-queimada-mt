@@ -482,7 +482,7 @@ function updateHeatMapAdmin(){
           fillColor: st.color || "#e8622c", fillOpacity:.92,
           strokeColor:"#fff", strokeWeight:2
         },
-        title:`${p.r.protocolo} — ${st.label}`
+        title:`${AQ.operations.codigoCurto(p.r)} — ${st.label}`
       });
       m.addListener("click", () => openOccDetails(p.r.protocolo));
       markerCluster.push(m);
