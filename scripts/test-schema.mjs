@@ -420,7 +420,7 @@ assert.equal((await relacoes(alvoTriagem)).sugestoes[0].id,vizinhaTriagem);
 await assert.rejects(relacionar(alvoTriagem,alvoTriagem,true,motivo),/dois relatos/);
 assert.equal(await relacionar(alvoTriagem,vizinhaTriagem,true,motivo),true);
 assert.equal(await relacionar(vizinhaTriagem,alvoTriagem,true,motivo),false);
-assert.deepEqual(await agrupamentos(), [[alvoTriagem, vizinhaTriagem].sort()]);
+assert.deepEqual(await agrupamentos(), [[...[alvoTriagem, vizinhaTriagem].sort(), alvoTriagem]]);
 const relatoVinculado = await relacoes(vizinhaTriagem);
 assert.ok(relatoVinculado.principal?.protocolo);
 assert.deepEqual(relatoVinculado.sugestoes,[]);
@@ -593,4 +593,14 @@ const avisosGrupo = (await db.query(
 assert.equal(avisosGrupo.filter(a=>a.denuncia_id===alvoTriagem && a.usuario_id===id).length,2);
 assert.equal(avisosGrupo.filter(a=>a.denuncia_id===legacyId && a.usuario_id===other).length,1);
 console.log('PASS: situação do principal se propaga, preserva a observação privada e gera histórico e avisos individuais.');
+await act(oid,osid,'operador');
+assert.equal(await relacionar(alvoTriagem,vizinhaTriagem,true,motivo),true);
+await atualizarGrupo(alvoTriagem,'resolvida','',4);
+await db.exec('reset role');
+const sincronizados = (await db.query(
+  'select id,status,versao::int from public.denuncias where id in ($1,$2)',[alvoTriagem,vizinhaTriagem]
+)).rows;
+assert.deepEqual(sincronizados.find(r=>r.id===alvoTriagem),{id:alvoTriagem,status:'resolvida',versao:4});
+assert.deepEqual(sincronizados.find(r=>r.id===vizinhaTriagem),{id:vizinhaTriagem,status:'resolvida',versao:2});
+console.log('PASS: salvar o mesmo status do principal corrige vinculados pendentes sem repetir o histórico do principal.');
 await db.close();

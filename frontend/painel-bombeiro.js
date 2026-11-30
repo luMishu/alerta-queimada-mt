@@ -229,7 +229,7 @@ function openDetails(protocol){
   codigoCompleto.textContent = r.protocolo || "—";
   referencia.append(rotuloReferencia, codigoCompleto);
   modalBody.append(referencia);
-  AQ.operations.mountStatus(modalBody,r,async()=>{await reloadReports();closeModal();},showToast);
+  AQ.operations.mountStatus(modalBody,r,async()=>{await reloadReports();closeModal();},showToast,gruposDeRelatos,allReports);
 }
 
 function closeModal(){ modalOverlay.classList.remove("open"); document.body.style.overflow=""; }

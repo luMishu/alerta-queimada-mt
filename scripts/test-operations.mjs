@@ -15,7 +15,7 @@ async function setup(page,role='admin',initialListError=null){
     rpc:async(name,args)=>{
       if(name==='listar_ocorrencias'){listCalls++;return listError?{error:listError}:{data:[report]};}
       if(name==='listar_usuarios_painel')return{data:users};
-      if(name==='listar_agrupamentos_operacionais')return {data:linkOperacional?[['report-id','vizinho'],['vizinho','terceiro']]:[]};
+      if(name==='listar_agrupamentos_operacionais')return {data:linkOperacional?[['report-id','vizinho','report-id'],['vizinho','terceiro','report-id']]:[]};
       if(name==='listar_relacoes_operacionais'){
         const vizinho={id:'vizinho',numero_operacional:2,protocolo:'QMD-2026-'+'C'.repeat(32),municipio:'Cuiabá',criado_em:report.criado_em,justificativa:'Mesmo local e mesma hora'};
         return {data:{vinculados:linkOperacional?[vizinho]:[],sugestoes:linkOperacional?[]:[vizinho]}};
@@ -128,7 +128,7 @@ for(const page of ['painel-admin','painel-bombeiro']){
   const grupos = await w.AQ.operations.agrupamentos();
   const todos = ['vizinho', 'report-id', 'terceiro', 'avulso'].map(id => ({id}));
   const agrupados = w.AQ.operations.agruparRelatos(todos, grupos, todos);
-  assert.deepEqual(Array.from(agrupados, r => [r.id, r.totalGrupo]), [['vizinho', 3], ['avulso', 1]]);
+  assert.deepEqual(Array.from(agrupados, r => [r.id, r.totalGrupo]), [['report-id', 3], ['avulso', 1]]);
   const filtrados = w.AQ.operations.agruparRelatos(todos.slice(2), grupos, todos);
   assert.deepEqual(Array.from(filtrados, r => [r.id, r.totalGrupo]), [['terceiro', 3], ['avulso', 1]]);
   const desfazer=[...w.document.querySelectorAll('.relacao-operacional button')].find(b=>b.textContent==='Desfazer vínculo');

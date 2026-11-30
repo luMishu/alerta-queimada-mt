@@ -172,7 +172,7 @@ function openOccDetails(protocol){
   });
   AQ.operations.mountMedia(occModalBody,r,showToast);
   AQ.operations.mountEmails(occModalBody,r);
-  AQ.operations.mountStatus(occModalBody,r,async()=>{await atualizarPainel();closeOccModal();},showToast);
+  AQ.operations.mountStatus(occModalBody,r,async()=>{await atualizarPainel();closeOccModal();},showToast,gruposDeRelatos,reports);
   occModalOverlay.classList.add("open" );
   document.body.style.overflow = "hidden";
   lucide.createIcons();

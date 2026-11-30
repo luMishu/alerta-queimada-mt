@@ -165,8 +165,9 @@ Quando a equipe muda a situação do relato principal, o banco atualiza
 também os vinculados cuja situação mudou. Cada registro mantém seu
 próprio histórico, anexos e permissões. Os avisos usam o canal configurado
 para cada relato. A atualização de um relato vinculado vale apenas para
-aquele relato. Criar um vínculo ou salvar só uma observação no principal
-também não altera a situação dos demais.
+aquele relato. Criar um vínculo mantém a situação existente. Para corrigir
+vinculados em outra situação, abra o principal e salve a situação atual
+com o botão **Salvar e atualizar vinculados**.
 
 ### Conferir a versão usada no teste
 

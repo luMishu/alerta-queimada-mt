@@ -183,9 +183,13 @@
         const a = raiz(esquerda), b = raiz(direita);
         if (a !== b) pais.set(b, a);
       }
+      const principais = new Map();
+      for (const [esquerda,,principal] of pares) {
+        if (principal) principais.set(raiz(esquerda),principal);
+      }
       const grupos = new Map();
       for (const [esquerda, direita] of pares) {
-        for (const id of [esquerda, direita]) grupos.set(id, raiz(id));
+        for (const id of [esquerda, direita]) grupos.set(id, principais.get(raiz(id)) || raiz(id));
       }
       return grupos;
     },
@@ -196,16 +200,18 @@
         if (grupo) totais.set(grupo, (totais.get(grupo) || 0) + 1);
       }
       const exibidos = new Set();
+      const filtrados = new Map(lista.map(relato => [relato.id, relato]));
       return lista.flatMap(relato => {
         const grupo = grupos.get(relato.id);
         if (grupo && exibidos.has(grupo)) return [];
         if (grupo) exibidos.add(grupo);
-        return [{ ...relato, totalGrupo: totais.get(grupo) || 1 }];
+        return [{ ...(filtrados.get(grupo) || relato), totalGrupo: totais.get(grupo) || 1 }];
       });
     },
     mountGrupo(container, record, abrirDetalhe, grupos, todos) {
       const grupo = grupos.get(record.id);
       const anterior = container.querySelector('.grupo-relatos');
+      container.querySelector('.atalho-relato-principal')?.remove();
       const associados = grupo ? todos.filter(r => r.id !== record.id && grupos.get(r.id) === grupo) : [];
       if (!associados.length) {
         anterior?.remove();
@@ -215,6 +221,16 @@
       detalhes.className = 'relacao-operacional grupo-relatos';
       const titulo = document.createElement('summary');
       titulo.textContent = `Outros relatos deste grupo (${associados.length})`;
+      const principal = associados.find(relato => relato.id === grupo);
+      if (principal) {
+        const abrirPrincipal = document.createElement('button');
+        abrirPrincipal.type = 'button';
+        abrirPrincipal.className = 'btn btn-outline btn-sm';
+        abrirPrincipal.textContent = 'Abrir relato principal';
+        abrirPrincipal.onclick = () => abrirDetalhe(principal.protocolo);
+        container.insertBefore(abrirPrincipal, anterior || null);
+        abrirPrincipal.classList.add('atalho-relato-principal');
+      }
       const lista = document.createElement('ul');
       for (const relato of associados) {
         const item = document.createElement('li');
@@ -351,7 +367,12 @@
     mountMedia(container,record,notify){
       AQ.reports.mountMedia(container,record.arquivos,notify);
     },
-    mountStatus(container,record,onSaved,notify){
+    mountStatus(container,record,onSaved,notify,grupos,todos){
+      const principalId = grupos?.get(record.id);
+      const podeSincronizar = principalId === record.id && todos.some(relato =>
+        relato.id !== record.id && grupos.get(relato.id) === principalId &&
+        (relato.rawStatus || relato.status) !== (record.rawStatus || record.status)
+      );
       const form=document.createElement('form');form.className='status-update-form';
       const heading=document.createElement('h4');heading.textContent='Atualizar status';form.appendChild(heading);
       const label=document.createElement('label');label.textContent='Novo status';
@@ -359,13 +380,15 @@
       for(const [value,text] of Object.entries(labels)){const option=document.createElement('option');option.value=value;option.textContent=text;option.selected=value===record.status;select.appendChild(option);}
       const noteLabel=document.createElement('label');noteLabel.textContent='Observação (até 1.000 caracteres)';
       const note=document.createElement('textarea');note.name='observacao';note.maxLength=1000;note.rows=3;noteLabel.appendChild(note);
-      const button=document.createElement('button');button.type='submit';button.className='btn btn-primary';button.textContent='Salvar atualização';
+      const button=document.createElement('button');button.type='submit';button.className='btn btn-primary';button.textContent=podeSincronizar?'Salvar e atualizar vinculados':'Salvar atualização';
       const info=document.createElement('p');info.textContent='Para invalidar ou reabrir, informe uma justificativa com pelo menos 10 caracteres. Ao mudar a situação ou salvar uma observação, o cidadão recebe um aviso se tiver ativado os e-mails. A observação também aparece no histórico. Alterar o status do relato principal atualiza os relatos vinculados.';
+      if (podeSincronizar) info.textContent += ' Você pode salvar a situação atual para atualizar os vinculados que estiverem em outra situação.';
+      if (principalId && principalId !== record.id) info.textContent += ' Este relato é vinculado. Abra o principal para atualizar todo o grupo.';
       form.append(label,noteLabel,info,button);container.appendChild(form);
       let saving=false;
       form.onsubmit=async event=>{
         event.preventDefault();if(saving)return;
-        if(select.value===record.status&&!note.value.trim()){notify('Nenhuma alteração para salvar.');return;}
+        if(select.value===record.status&&!note.value.trim()&&!podeSincronizar){notify('Nenhuma alteração para salvar.');return;}
         saving=true;button.disabled=true;
         try{await AQ.operations.updateStatus(record,select.value,note.value.trim());notify('Atualização salva no banco.');await onSaved();}
         catch(error){notify(error.message);}
