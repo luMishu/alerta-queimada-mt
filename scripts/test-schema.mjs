@@ -357,10 +357,15 @@ const resumoSeguranca = async () => (await db.query('select public.resumo_segura
 await act(oid,osid,'operador');
 await assert.rejects(resumoSeguranca(),/Acesso restrito/);
 await assert.rejects(db.query('select public.listar_denuncias_com_indicios()'),/Acesso restrito/);
+await assert.rejects(db.query('select public.resumir_denuncias_com_indicios()'),/Acesso restrito/);
 await assert.rejects(verificarSenha(id,true),/permission denied/);
 await act(aid,asid,'administrador');
 const resumo = await resumoSeguranca();
 const listaTriagem = (await db.query('select public.listar_denuncias_com_indicios() as dados')).rows[0].dados;
+const resumoTriagem = (await db.query('select public.resumir_denuncias_com_indicios() as dados')).rows[0].dados;
+assert.deepEqual(resumoTriagem.relatos,listaTriagem);
+assert.equal(resumoTriagem.sinalizadas,listaTriagem.length);
+assert.ok(resumoTriagem.avaliadas>=resumoTriagem.sinalizadas);
 const vizinha = listaTriagem.find(registro => registro.id === vizinhaTriagem);
 assert.equal(vizinha.envio_anonimo,true);
 assert.equal(vizinha.indicios.proximas,1);

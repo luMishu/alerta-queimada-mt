@@ -29,10 +29,10 @@ async function setup(page,role='admin',initialListError=null){
       }
       if(name==='alertas_login_administracao')return {data:[{nome:'Conta com alerta',falhas:5,criado_em:'2026-10-26T10:00:00Z'}]};
       if(name==='listar_avisos_email')return{data:[]};
-      if(name==='listar_denuncias_com_indicios')return{data:[{
+      if(name==='resumir_denuncias_com_indicios')return{data:{sinalizadas:1,avaliadas:3,relatos:[{
         id:report.id,protocolo:report.protocolo,municipio:'Cuiabá',criado_em:report.criado_em,envio_anonimo:true,
         indicios:{risco:'revisar',proximas:2,volume_repetido:false}
-      }]};
+      }]}};
       if(name==='resumo_seguranca')return{data:{
         contas_com_login_recente:4,contas_com_login_bloqueado:1,falhas_senha:6,verificacoes_validas:3,verificacoes_validas_madrugada:1,
         contas_em_atencao:[{nome:'Cidadão Teste',falhas_recentes:5}]
@@ -69,6 +69,8 @@ for(const page of ['painel-admin','painel-bombeiro']){
     assert.equal(w.document.getElementById('segurancaLoginBloqueado').textContent,'1');
     assert.equal(w.document.querySelector('#segurancaAlertasLogin strong').textContent,'Conta com alerta');
     assert.equal(w.document.querySelector('#segurancaAlertasLogin time').dateTime,'2026-10-26T10:00:00Z');
+    assert.equal(w.document.getElementById('segurancaTotalSinalizadas').textContent,'1');
+    assert.equal(w.document.getElementById('segurancaTotalAvaliadas').textContent,'3');
     const denunciaEmSeguranca=w.document.querySelector('#segurancaDenuncias button');
     assert.match(denunciaEmSeguranca.textContent,/Envio anônimo · Possível mesma ocorrência/);
     denunciaEmSeguranca.click();
