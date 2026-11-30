@@ -108,7 +108,7 @@ function renderOcc(){
         <td><span class="td-sub">${fmtDate(r.criadaEm)}</span></td>
         <td>
           <div class="row-actions">
-            <button class="icon-btn" data-action="view-occ" data-id="${AQ.esc(r.protocolo)}" title="Ver detalhes">
+            <button class="icon-btn" data-action="view-occ" data-id="${AQ.esc(r.id)}" title="Ver detalhes">
               <i data-lucide="eye"></i>
             </button>
           </div>
@@ -129,7 +129,7 @@ const occModalBody    = document.getElementById("occModalBody");
 const occModalProtocol= document.getElementById("occModalProtocol");
 
 function openOccDetails(protocol){
-  const r = reports.find(x => x.protocolo === protocol);
+  const r = reports.find(x => x.id === protocol || x.protocolo === protocol);
   if(!r){ showToast("Ocorrência não encontrada."); return; }
 
   const st = STATUS_MAP[r.status] || STATUS_MAP.pendente;

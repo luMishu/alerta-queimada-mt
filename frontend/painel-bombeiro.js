@@ -113,11 +113,15 @@ async function atualizarAgrupamentoDaLista() {
   renderTable();
 }
 
+const opsViewFilter = document.getElementById("opsViewFilter");
+
 function renderTable(){
   const body=document.getElementById("tableBody");
   const wrap=document.getElementById("tableWrap");
   const empty=document.getElementById("emptyState");
-  const rows=AQ.operations.agruparRelatos(filtered(),gruposDeRelatos,allReports);
+  const relatos = filtered();
+  const todosOsRelatos = opsViewFilter.value === "todos";
+  const rows = todosOsRelatos ? relatos : AQ.operations.agruparRelatos(relatos,gruposDeRelatos,allReports);
 
   if(rows.length===0){
     wrap.style.display="none"; empty.style.display="block";
@@ -131,11 +135,16 @@ function renderTable(){
     const tipo=TYPE_LABEL[r.tipo]||"Ocorrência";
     const mun=r.endereco?.municipio||"—";
     const bairro=r.endereco?.bairro||"";
+    const principal = gruposDeRelatos.get(r.id);
+    const vinculo = todosOsRelatos && principal
+      ? (principal === r.id ? "Relato principal" : "Relato vinculado")
+      : r.totalGrupo > 1 ? `${r.totalGrupo} relatos no grupo` : "";
     return `
-      <tr data-id="${AQ.esc(r.protocolo)}">
+      <tr data-id="${AQ.esc(r.id)}">
         <td>
           <span class="td-title">${AQ.esc(tipo)}</span>
-          ${r.totalGrupo > 1 ? `<span class="td-sub">${r.totalGrupo} relatos vinculados</span>` : ""}
+          <span class="td-sub">${AQ.esc(AQ.operations.codigoCurto(r))}</span>
+          ${vinculo ? `<span class="td-sub">${vinculo}</span>` : ""}
         </td>
         <td>
           <span class="td-title">${AQ.esc(mun)}</span>
@@ -146,7 +155,7 @@ function renderTable(){
         <td><span class="td-sub">${fmtDate(r.criadaEm)}</span></td>
         <td>
           <div class="row-actions">
-            <button class="icon-btn" data-action="open" data-id="${AQ.esc(r.protocolo)}" title="Ver detalhes">
+            <button class="icon-btn" data-action="open" data-id="${AQ.esc(r.id)}" title="Ver detalhes">
               <i data-lucide="eye"></i>
             </button>
           </div>
@@ -174,7 +183,7 @@ const modalProtocol=document.getElementById("modalProtocol");
 let currentProtocol=null;
 
 function openDetails(protocol){
-  const r=allReports.find(x=>x.protocolo===protocol);
+  const r=allReports.find(x=>x.id===protocol || x.protocolo===protocol);
   if(!r) return;
   currentProtocol=protocol;
   const st=STATUS_MAP[r.status]||STATUS_MAP.pendente;
@@ -227,14 +236,6 @@ function openDetails(protocol){
     if (modalBody.contains(blocoRelacoes)) AQ.operations.mountGrupo(contextoTriagem,r,openDetails,gruposDeRelatos,allReports);
   });
   AQ.operations.mountMedia(modalBody,r,showToast);
-  const referencia = document.createElement("details");
-  referencia.className = "relacao-operacional";
-  const rotuloReferencia = document.createElement("summary");
-  rotuloReferencia.textContent = "Identificador interno";
-  const codigoCompleto = document.createElement("p");
-  codigoCompleto.textContent = r.protocolo || "—";
-  referencia.append(rotuloReferencia, codigoCompleto);
-  modalBody.append(referencia);
   AQ.operations.mountStatus(atualizacaoTriagem,r,async()=>{await reloadReports();closeModal();},showToast,gruposDeRelatos,allReports);
 }
 
@@ -377,6 +378,7 @@ const buscarComDebounce = AQ.debounce((valor)=>{ fSearch=valor; refreshAll(); },
 document.getElementById("searchInput").addEventListener("input",(e)=>{
   buscarComDebounce(e.target.value);
 });
+opsViewFilter.addEventListener("change", renderTable);
 document.getElementById("filterStatus").addEventListener("change",(e)=>{ fStatus=e.target.value; refreshAll(); });
 document.getElementById("filterSeverity").addEventListener("change",(e)=>{ fSeverity=e.target.value; refreshAll(); });
 document.getElementById("sortBy").addEventListener("change",(e)=>{ fSort=e.target.value; renderTable(); });

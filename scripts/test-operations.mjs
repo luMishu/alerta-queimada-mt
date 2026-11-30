@@ -219,31 +219,38 @@ for(const page of ['painel-admin','painel-bombeiro']){
   domCleanup(test);
 }
 function domCleanup(test){test.dom.window.close();}
-const visaoRelatos = await setup('painel-admin','admin',null,true);
-const docRelatos = visaoRelatos.w.document;
-const alternarRelatos = docRelatos.getElementById('occViewFilter');
-const filtroStatus = docRelatos.getElementById('occStatusFilter');
-const mudarFiltro = (campo,valor) => {
-  campo.value=valor;
-  campo.dispatchEvent(new visaoRelatos.w.Event('change'));
-};
-const linhasOcorrencias = () => [...docRelatos.querySelectorAll('#occBody tr')];
-assert.equal(linhasOcorrencias().length,1);
-assert.match(linhasOcorrencias()[0].textContent,/2 relatos no grupo/);
-mudarFiltro(alternarRelatos,'todos');
-assert.equal(linhasOcorrencias().length,2);
-assert.match(linhasOcorrencias()[1].textContent,/Relato vinculado/);
-mudarFiltro(filtroStatus,'analise');
-assert.equal(linhasOcorrencias().length,1);
-assert.match(linhasOcorrencias()[0].textContent,/QMD-000002/);
-linhasOcorrencias()[0].querySelector('button').click();
-assert.ok(docRelatos.querySelector('[data-triagem-atualizacao] .status-update-form'));
-assert.ok(docRelatos.querySelector('[data-triagem-contexto] .triagem-detalhe-card'));
-mudarFiltro(filtroStatus,'');
-mudarFiltro(alternarRelatos,'grupos');
-assert.equal(linhasOcorrencias().length,1);
-domCleanup(visaoRelatos);
-console.log('PASS: Operação alterna relatos agrupados e individuais e combina a exibição com o filtro de situação.');
+for (const [pagina,perfil,modo,situacao,corpo] of [
+  ['painel-admin','admin','occViewFilter','occStatusFilter','occBody'],
+  ['painel-bombeiro','bombeiro','opsViewFilter','filterStatus','tableBody']
+]) {
+  const visaoRelatos = await setup(pagina,perfil,null,true);
+  const docRelatos = visaoRelatos.w.document;
+  const alternarRelatos = docRelatos.getElementById(modo);
+  const filtroStatus = docRelatos.getElementById(situacao);
+  const mudarFiltro = (campo,valor) => {
+    campo.value=valor;
+    campo.dispatchEvent(new visaoRelatos.w.Event('change'));
+  };
+  const linhasOcorrencias = () => [...docRelatos.querySelectorAll('#'+corpo+' tr')];
+  assert.equal(linhasOcorrencias().length,1);
+  assert.match(linhasOcorrencias()[0].textContent,/2 relatos no grupo/);
+  mudarFiltro(alternarRelatos,'todos');
+  assert.equal(linhasOcorrencias().length,2);
+  assert.ok(linhasOcorrencias().some(linha=>/Relato vinculado/.test(linha.textContent)));
+  mudarFiltro(filtroStatus,'analise');
+  assert.equal(linhasOcorrencias().length,1);
+  assert.match(linhasOcorrencias()[0].textContent,/QMD-000002/);
+  linhasOcorrencias()[0].querySelector('button').click();
+  assert.ok(docRelatos.querySelector('[data-triagem-atualizacao] .status-update-form'));
+  assert.ok(docRelatos.querySelector('[data-triagem-contexto] .triagem-detalhe-card'));
+  assert.doesNotMatch(docRelatos.body.textContent,/Identificador interno|QMD-2026-[BC]{32}/);
+  assert.doesNotMatch(docRelatos.body.innerHTML,/QMD-2026-[BC]{32}/);
+  mudarFiltro(filtroStatus,'');
+  mudarFiltro(alternarRelatos,'grupos');
+  assert.equal(linhasOcorrencias().length,1);
+  domCleanup(visaoRelatos);
+}
+console.log('PASS: os dois painéis alternam relatos agrupados e individuais e exibem apenas a referência de seis dígitos.');
 const denied=await setup('painel-admin','cidadao');assert.equal(denied.listCalls,0);domCleanup(denied);
 for(const f of ['painel-admin.js','painel-bombeiro.js','relatorios.js'])assert.doesNotMatch(source(f),/localStorage/);
 const partial=await setup('painel-admin','admin',{code:'42501'});
