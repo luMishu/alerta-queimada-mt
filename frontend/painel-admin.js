@@ -606,7 +606,12 @@ async function carregarDenunciasSeguranca() {
       const botao = document.createElement("button");
       botao.type = "button";
       botao.className = "btn btn-outline btn-sm";
-      botao.textContent = [registro.municipio, fmtDate(registro.criado_em), registro.envio_anonimo ? "Envio anônimo" : "Envio com conta", ...sinais].join(" · ");
+      const vinculadoAConta = registro.vinculado_a_conta ??
+        reports.some(relato => relato.id === registro.id && relato.anonima === false);
+      const origem = registro.envio_anonimo
+        ? (vinculadoAConta ? "Envio anônimo vinculado à conta" : "Envio anônimo")
+        : "Envio com conta";
+      botao.textContent = [registro.municipio, fmtDate(registro.criado_em), origem, ...sinais].join(" · ");
       botao.onclick = async () => {
         if (!reports.some(item => item.protocolo === registro.protocolo)) await atualizarPainel();
         openOccDetails(registro.protocolo);

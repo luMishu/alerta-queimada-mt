@@ -34,7 +34,7 @@ async function setup(page,role='admin',initialListError=null,comRelatoVinculado=
       if(name==='alertas_login_administracao')return {data:[{nome:'Conta com alerta',falhas:5,criado_em:'2026-10-26T10:00:00Z'}]};
       if(name==='listar_avisos_email')return{data:[]};
       if(name==='resumir_denuncias_com_indicios')return{data:{sinalizadas:1,avaliadas:3,relatos:[{
-        id:report.id,protocolo:report.protocolo,municipio:'Cuiabá',criado_em:report.criado_em,envio_anonimo:true,
+        id:report.id,protocolo:report.protocolo,municipio:'Cuiabá',criado_em:report.criado_em,envio_anonimo:true,vinculado_a_conta:comRelatoVinculado,
         indicios:{risco:'revisar',proximas:2,volume_repetido:false}
       }]}};
       if(name==='resumo_seguranca')return{data:{
@@ -269,6 +269,8 @@ exportWindow.URL.createObjectURL=blob=>{conteudoAba=blob;return 'blob:relatorio-
 exportWindow.URL.revokeObjectURL=()=>{};
 exportWindow.HTMLAnchorElement.prototype.click=function(){arquivoAba=this.download;};
 exportWindow.eval(source('relatorios.js'));await flush();
+elemento('aba-seguranca').click();await flush();
+assert.match(elemento('segurancaDenuncias').textContent,/Envio anônimo vinculado à conta · Possível mesma ocorrência/);
 elemento('userPerfilFilter').value='cidadao';
 elemento('userPerfilFilter').dispatchEvent(new exportWindow.Event('change'));
 for (const [aba,arquivo,esperado] of [

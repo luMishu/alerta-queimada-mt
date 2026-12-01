@@ -252,7 +252,7 @@ const claimSecret='a'.repeat(64);
 const mediaPath=anonymousId+'/record.webm';
 await db.query("update public.perfis set ativo=true where id=$1",[oid]);
 await db.query("insert into auth.sessions(id,user_id) values($1,$2) on conflict(id) do nothing",[osid,oid]);
-const anonymousArgs=[anonymousId,anonymousKey,JSON.stringify({...payload,descricao:'',endereco:{...payload.endereco,municipioIbge:'5103403'}}),JSON.stringify([{path:mediaPath,kind:'audio',type:'audio/webm',size:100}]),claimSecret];
+const anonymousArgs=[anonymousId,anonymousKey,JSON.stringify({...payload,descricao:'',riscoAVidaResposta:'sim',endereco:{...payload.endereco,municipioIbge:'5103403'}}),JSON.stringify([{path:mediaPath,kind:'audio',type:'audio/webm',size:100}]),claimSecret];
 await db.exec('set role service_role');
 const anonymous=(await db.query("select public.registrar_denuncia_com_comprovante($1,$2,null,null,$3,$4,encode(sha256(convert_to($5,'UTF8')),'hex')) as r",anonymousArgs)).rows[0].r;
 assert.equal((await db.query("select public.verificar_sessao_denuncia($1,$2) ok",[oid,osid])).rows[0].ok,false);
@@ -265,12 +265,26 @@ await assert.rejects(db.query('select public.vincular_denuncia_anonima($1,$2,$3)
 await db.exec('reset role');
 await db.query("update public.perfis set papel='cidadao',ativo=true where id=$1",[other]);
 await db.query('insert into auth.sessions(id,user_id) values($1,$2)',[otherSid,other]);
+const resumoAnonimo = async () => (await db.query(
+  'select public.resumir_denuncias_com_indicios() as dados'
+)).rows[0].dados.relatos.find(relato=>relato.id===anonymousId);
+await act(aid,asid,'administrador');
+const antesDoVinculo = await resumoAnonimo();
+assert.equal(antesDoVinculo.envio_anonimo,true);
+assert.equal(antesDoVinculo.vinculado_a_conta,false);
 await act(other,otherSid,'cidadao');
 const claim=(secret,account=other)=>db.query('select public.vincular_envio_anonimo($1,$2) ok',[secret,account]).then(r=>r.rows[0].ok);
 assert.equal(await claim('f'.repeat(64)),false);
 assert.equal((await db.query('select name from storage.objects where name=$1',[mediaPath])).rows.length,0);
 assert.equal(await claim(claimSecret),true);
 assert.equal(await claim(claimSecret),true);
+await act(aid,asid,'administrador');
+const depoisDoVinculo = await resumoAnonimo();
+assert.equal(depoisDoVinculo.envio_anonimo,true);
+assert.equal(depoisDoVinculo.vinculado_a_conta,true);
+assert.equal(Object.hasOwn(depoisDoVinculo,'denunciante_id'),false);
+assert.equal(Object.hasOwn(depoisDoVinculo,'userEmail'),false);
+await act(other,otherSid,'cidadao');
 assert.equal((await db.query('select name from storage.objects where name=$1',[mediaPath])).rows.length,1);
 await act(id,sid,'cidadao');
 await assert.rejects(claim(claimSecret),/Acesso restrito/);
