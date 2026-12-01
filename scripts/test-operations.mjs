@@ -270,7 +270,7 @@ exportWindow.URL.revokeObjectURL=()=>{};
 exportWindow.HTMLAnchorElement.prototype.click=function(){arquivoAba=this.download;};
 exportWindow.eval(source('relatorios.js'));await flush();
 elemento('aba-seguranca').click();await flush();
-assert.match(elemento('segurancaDenuncias').textContent,/Envio anônimo vinculado à conta · Possível mesma ocorrência/);
+assert.match(elemento('segurancaDenuncias').textContent,/Vinculada a usuário · Possível mesma ocorrência/);
 elemento('userPerfilFilter').value='cidadao';
 elemento('userPerfilFilter').dispatchEvent(new exportWindow.Event('change'));
 for (const [aba,arquivo,esperado] of [
