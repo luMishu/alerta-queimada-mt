@@ -423,6 +423,59 @@ function confirmToggleUser(id){
 }
 
 /* ============== LOGS ============== */
+const camposAuditoria = {
+  status:"Situação", prioridade:"Prioridade", municipio:"Município", estado:"UF",
+  nome:"Nome", papel:"Perfil", ativo:"Conta ativa", tipo_midia:"Tipo de mídia",
+  resultado:"Resultado", confianca:"Confiança", ativa:"Atribuição ativa",
+  encerrado_em:"Encerrada em", justificativa:"Justificativa"
+};
+const valoresAuditoria = {
+  status:{recebida:"Pendente", em_analise:"Em análise", validada:"Validada",
+    encaminhada:"Em andamento", resolvida:"Concluída", rejeitada:"Inválida", arquivada:"Arquivada"},
+  prioridade:{baixa:"Baixa", media:"Média", alta:"Alta", critica:"Crítica"},
+  papel:{cidadao:"Cidadão", operador:"Bombeiro", administrador:"Administrador"}
+};
+function formatarValorAuditoria(campo, valor, registrado) {
+  if (!registrado) return "Não registrado";
+  if (valor === null || valor === "") return "Sem valor";
+  if (typeof valor === "boolean") return valor ? "Sim" : "Não";
+  if (campo === "encerrado_em") return fmtDate(valor);
+  return valoresAuditoria[campo]?.[valor] ?? valor;
+}
+
+async function exibirDetalhesAuditoria(painel, id) {
+  const aviso = painel.querySelector('[role="status"]');
+  if (!painel.open || painel.dataset.carregado || painel.dataset.carregando) return;
+  painel.dataset.carregando = "true";
+  aviso.textContent = "Carregando alterações…";
+  try {
+    const alteracoes = await AQ.operations.detalhesAuditoria(id);
+    if (!alteracoes.length) {
+      aviso.textContent = "Nenhum valor anterior ou novo disponível para este registro.";
+    } else {
+      const lista = document.createElement("dl");
+      lista.className = "auditoria-alteracoes";
+      for (const {campo, anterior, novo, anterior_registrado, novo_registrado} of alteracoes) {
+        const titulo = document.createElement("dt");
+        const valores = document.createElement("dd");
+        titulo.textContent = camposAuditoria[campo] || campo;
+        valores.append(
+          document.createTextNode("Antes: " + formatarValorAuditoria(campo, anterior, anterior_registrado)),
+          document.createElement("br"),
+          document.createTextNode("Depois: " + formatarValorAuditoria(campo, novo, novo_registrado))
+        );
+        lista.append(titulo, valores);
+      }
+      aviso.textContent = "";
+      painel.append(lista);
+    }
+    painel.dataset.carregado = "true";
+  } catch {
+    aviso.textContent = "Não foi possível carregar as alterações. Feche e abra os detalhes para tentar novamente.";
+  } finally {
+    delete painel.dataset.carregando;
+  }
+}
 function renderLogs(){
   const body = document.getElementById("logBody");
   const arr = [...logs].sort((a,b) => b.quando - a.quando).slice(0, 15);
@@ -438,9 +491,18 @@ function renderLogs(){
       <td><span class="td-sub">${fmtDate(l.quando)}</span></td>
       <td>${AQ.esc(findUser(l.usuario)?.email || l.usuario)}</td>
       <td><span class="td-title">${AQ.esc(l.acao)}</span></td>
-      <td><span class="td-sub">${AQ.esc(l.detalhe) || "—"}</span></td>
+      <td>
+        <span class="td-sub">${AQ.esc(l.detalhe) || "—"}</span>
+        <details class="auditoria-detalhes">
+          <summary>Ver alterações</summary>
+          <p role="status"></p>
+        </details>
+      </td>
     </tr>`).join("");
   AQ.operations.rotularTabela(body);
+  body.querySelectorAll(".auditoria-detalhes").forEach((painel, indice) => {
+    painel.addEventListener("toggle", () => exibirDetalhesAuditoria(painel, arr[indice].id));
+  });
 }
 
 /* ============== CHARTS ============== */

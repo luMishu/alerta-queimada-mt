@@ -88,10 +88,14 @@
         const relacao = l.entidade === 'vinculos_operacionais';
         const acao = relacao ? ({ INSERT:'Vinculou relatos', DELETE:'Desfez vínculo de relatos' }[l.acao] || l.acao) : l.acao;
         return {
-          quando: Date.parse(l.criado_em), usuario: l.ator_id || 'Serviço do sistema', acao,
+          id: l.id, quando: Date.parse(l.criado_em), usuario: l.ator_id || 'Serviço do sistema', acao,
           detalhe: `${relacao ? 'Relação operacional' : l.entidade} · ${l.registro_id || ''}${relacao && l.justificativa ? ' · ' + l.justificativa : ''}`
         };
       });
+    },
+    async detalhesAuditoria(id){
+      await requireRole(true);
+      return rpc('detalhar_auditoria', {p_log:id});
     },
     async alertasLogin(){return rpc('alertas_login_administracao');},
     async resumoSeguranca(){return rpc('resumo_seguranca');},

@@ -631,4 +631,23 @@ const sincronizados = (await db.query(
 assert.deepEqual(sincronizados.find(r=>r.id===alvoTriagem),{id:alvoTriagem,status:'resolvida',versao:4});
 assert.deepEqual(sincronizados.find(r=>r.id===vizinhaTriagem),{id:vizinhaTriagem,status:'resolvida',versao:2});
 console.log('PASS: salvar o mesmo status do principal corrige vinculados pendentes sem repetir o histórico do principal.');
+const logAuditoria = (await db.query(
+  "select id from public.logs_auditoria where registro_id=$1 and dados_anteriores->>'status'='recebida' and dados_novos->>'status'='resolvida'",
+  [vizinhaTriagem]
+)).rows[0].id;
+const logAntigo = (await db.query(
+  "insert into public.logs_auditoria(acao,entidade) values ('UPDATE','denuncias') returning id"
+)).rows[0].id;
+await act(aid,asid,'administrador');
+assert.deepEqual((await db.query('select * from public.detalhar_auditoria($1)',[logAuditoria])).rows, [
+  {campo:'status',anterior:'recebida',novo:'resolvida',anterior_registrado:true,novo_registrado:true}
+]);
+assert.deepEqual((await db.query('select * from public.detalhar_auditoria($1)',[logAntigo])).rows, []);
+for (const perfil of [[oid,osid,'operador'],[id,sid,'cidadao']]) {
+  await act(...perfil);
+  assert.deepEqual((await db.query('select * from public.detalhar_auditoria($1)',[logAuditoria])).rows, []);
+}
+await db.exec('reset role; set role anon');
+await assert.rejects(db.query('select * from public.detalhar_auditoria($1)',[logAuditoria]), /permission denied/);
+console.log('PASS: auditoria mostra apenas o campo alterado, aceita registros antigos e restringe o comparativo à administração.');
 await db.close();

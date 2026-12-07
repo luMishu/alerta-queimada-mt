@@ -1496,3 +1496,26 @@ button {
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.auditoria-detalhes {
+  margin-top: .5rem;
+  overflow-wrap: anywhere;
+}
+
+.auditoria-detalhes summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.auditoria-detalhes [role="status"]:empty {
+  margin: 0;
+}
+
+.auditoria-alteracoes dt {
+  margin-top: .5rem;
+  font-weight: 600;
+}
+
+.auditoria-alteracoes dd {
+  margin: 0;
+}

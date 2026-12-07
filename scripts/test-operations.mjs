@@ -32,6 +32,10 @@ async function setup(page,role='admin',initialListError=null,comRelatoVinculado=
         return{data:true};
       }
       if(name==='alertas_login_administracao')return {data:[{nome:'Conta com alerta',falhas:5,criado_em:'2026-10-26T10:00:00Z'}]};
+      if(name==='detalhar_auditoria'){
+        assert.equal(args.p_log,'log-teste');
+        return {data:[{campo:'papel',anterior:'cidadao',novo:'operador',anterior_registrado:true,novo_registrado:true}]};
+      }
       if(name==='listar_avisos_email')return{data:[]};
       if(name==='resumir_denuncias_com_indicios')return{data:{sinalizadas:1,avaliadas:3,relatos:[{
         id:report.id,protocolo:report.protocolo,municipio:'Cuiabá',criado_em:report.criado_em,envio_anonimo:true,vinculado_a_conta:comRelatoVinculado,
@@ -51,7 +55,7 @@ async function setup(page,role='admin',initialListError=null,comRelatoVinculado=
     from:table=>({select:()=>({
       in:async(_field,ids)=>({data:table==='perfis' && ids.includes('citizen-id')?[{id:'citizen-id',cidade:'Cuiabá',uf:'MT'}]:[]}),
       order:()=>({limit:async()=>({data:comRelatoVinculado ? [{
-        ator_id:'admin-id',acao:'UPDATE',entidade:'perfis',registro_id:'cadastro-teste',criado_em:'2026-10-26T10:00:00Z'
+        id:'log-teste',ator_id:'admin-id',acao:'UPDATE',entidade:'perfis',registro_id:'cadastro-teste',criado_em:'2026-10-26T10:00:00Z'
       }] : []})})
     })}),
     storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl:'https://example.invalid/signed-test'}})})}
@@ -271,6 +275,13 @@ exportWindow.HTMLAnchorElement.prototype.click=function(){arquivoAba=this.downlo
 exportWindow.eval(source('relatorios.js'));await flush();
 elemento('aba-seguranca').click();await flush();
 assert.match(elemento('segurancaDenuncias').textContent,/Vinculada a usuário · Possível mesma ocorrência/);
+elemento('aba-auditoria').click();
+const detalhesAudit = elemento('logBody').querySelector('details');
+detalhesAudit.open = true;
+detalhesAudit.dispatchEvent(new exportWindow.Event('toggle'));
+await flush();
+assert.match(detalhesAudit.textContent,/Antes: Cidadão/);
+assert.match(detalhesAudit.textContent,/Depois: Bombeiro/);
 elemento('userPerfilFilter').value='cidadao';
 elemento('userPerfilFilter').dispatchEvent(new exportWindow.Event('change'));
 for (const [aba,arquivo,esperado] of [
