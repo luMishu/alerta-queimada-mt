@@ -427,7 +427,7 @@ const camposAuditoria = {
   status:"Situação", prioridade:"Prioridade", municipio:"Município", estado:"UF",
   nome:"Nome", papel:"Perfil", ativo:"Conta ativa", tipo_midia:"Tipo de mídia",
   resultado:"Resultado", confianca:"Confiança", ativa:"Atribuição ativa",
-  encerrado_em:"Encerrada em", justificativa:"Justificativa"
+  encerrado_em:"Encerrada em", justificativa:"Justificativa", conta_vinculada:"Conta vinculada"
 };
 const valoresAuditoria = {
   status:{recebida:"Pendente", em_analise:"Em análise", validada:"Validada",
@@ -814,11 +814,12 @@ const relatoriosPorAba = {
     titulo:"Relatório de auditoria",
     arquivo:"auditoria",
     filtros:[2],
-    descricao:"Os 15 registros mais recentes exibidos na aba Auditoria.",
-    async carregar() {
-      const [registros, usuarios] = await Promise.all([AQ.operations.logs(),AQ.operations.users()]);
+    descricao:"Filtre por data no horário de Cuiabá. Deixe as datas em branco para consultar todo o histórico.",
+    porPeriodo:true,
+    async carregar(periodo) {
+      const [registros, usuarios] = await Promise.all([AQ.operations.logs(periodo),AQ.operations.users()]);
       const nomes = new Map(usuarios.map(u => [u.id,u.email]));
-      return [["Data","Usuário","Ação","Detalhes"],...registros.slice(0,15)
+      return [["Data","Usuário","Ação","Detalhes"],...registros
         .map(l => [fmtDate(l.quando),nomes.get(l.usuario)||l.usuario,l.acao,l.detalhe])];
     }
   },

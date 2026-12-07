@@ -290,10 +290,13 @@ const contaVinculada = await ocorrenciaAnonima();
 assert.equal(contaVinculada.envio_anonimo,true);
 assert.ok(contaVinculada.conta_vinculada_nome);
 const eventosVinculo = (await db.query(
-  "select ator_id, dados_novos->>'denunciante_id' as conta from public.logs_auditoria where registro_id=$1 and acao='UPDATE' and (dados_anteriores->>'denunciante_id') is null and dados_novos->>'denunciante_id'=$2",
+  "select id, ator_id, dados_novos->>'denunciante_id' as conta from public.logs_auditoria where registro_id=$1 and acao='UPDATE' and (dados_anteriores->>'denunciante_id') is null and dados_novos->>'denunciante_id'=$2",
   [anonymousId,other]
 )).rows;
-assert.deepEqual(eventosVinculo,[{ator_id:other,conta:other}]);
+assert.deepEqual(eventosVinculo.map(({ator_id,conta})=>({ator_id,conta})),[{ator_id:other,conta:other}]);
+assert.deepEqual((await db.query('select * from public.detalhar_auditoria($1)',[eventosVinculo[0].id])).rows, [
+  {campo:'conta_vinculada',anterior:'Sem vínculo',novo:contaVinculada.conta_vinculada_nome,anterior_registrado:true,novo_registrado:true}
+]);
 assert.equal(Object.hasOwn(depoisDoVinculo,'denunciante_id'),false);
 assert.equal(Object.hasOwn(depoisDoVinculo,'userEmail'),false);
 await act(other,otherSid,'cidadao');
@@ -309,6 +312,12 @@ assert.equal(assigned.conta_vinculada_nome,contaVinculada.conta_vinculada_nome);
 assert.equal(assigned.detalhes.contato,undefined);
 assert.equal(assigned.historico_status[0].status_novo,'recebida');
 assert.equal(assigned.midias_denuncia[0].tipo_midia,'audio');
+await db.exec('reset role');
+await db.query('update private.comprovantes_denuncia set consumido=false where denuncia_id=$1',[anonymousId]);
+await act(oid,osid,'operador');
+assert.equal((await ocorrenciaAnonima()).conta_vinculada_nome,contaVinculada.conta_vinculada_nome);
+await db.exec('reset role');
+await db.query('update private.comprovantes_denuncia set consumido=true where denuncia_id=$1',[anonymousId]);
 await db.exec('reset role');
 const claimNotices=(await db.query(
   "select usuario_id,tipo,status_novo from private.avisos_status_email where denuncia_id=$1",

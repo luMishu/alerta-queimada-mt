@@ -80,18 +80,44 @@
         ...user, ...locations.get(user.id), perfil:roleMap[user.papel], criadoEm:Date.parse(user.criado_em)
       }));
     },
-    async logs(){
+    async logs(periodo){
       await requireRole(true);
-      const {data,error}=await client.from('logs_auditoria').select('id,ator_id,acao,entidade,registro_id,conta_anterior:dados_anteriores->>denunciante_id,conta_nova:dados_novos->>denunciante_id,justificativa:dados_novos->>justificativa,criado_em').order('criado_em',{ascending:false}).limit(100);
-      if(error)throw failure(error);
+      const consultar = () => client.from('logs_auditoria')
+        .select('id,ator_id,acao,entidade,registro_id,numero:dados_novos->>numero_operacional,numero_anterior:dados_anteriores->>numero_operacional,conta_anterior:dados_anteriores->>denunciante_id,conta_nova:dados_novos->>denunciante_id,justificativa:dados_novos->>justificativa,criado_em')
+        .order('criado_em',{ascending:false});
+      let data;
+      if (!periodo) {
+        const resposta = await consultar().limit(100);
+        if (resposta.error) throw failure(resposta.error);
+        data = resposta.data;
+      } else {
+        data = [];
+        const {inicio, fim} = periodo;
+        if (inicio && fim && inicio > fim) throw Error('A data inicial deve ser anterior ou igual à data final.');
+        for (let offset = 0;; offset += 200) {
+          let consulta = consultar().order('id',{ascending:false});
+          if (inicio) consulta = consulta.gte('criado_em', inicio + 'T00:00:00-04:00');
+          if (fim) {
+            const limite = new Date(fim + 'T00:00:00-04:00');
+            limite.setUTCDate(limite.getUTCDate() + 1);
+            consulta = consulta.lt('criado_em', limite.toISOString());
+          }
+          const resposta = await consulta.range(offset, offset + 199);
+          if (resposta.error) throw failure(resposta.error);
+          data.push(...resposta.data);
+          if (resposta.data.length < 200) break;
+        }
+      }
       return data.map(l => {
         const relacao = l.entidade === 'vinculos_operacionais';
         const vinculoCidadao = l.entidade === 'denuncias' && l.acao === 'UPDATE'
           && !l.conta_anterior && l.conta_nova && l.ator_id === l.conta_nova;
+        const numero = l.numero || l.numero_anterior;
+        const referencia = l.entidade === 'denuncias' && numero ? 'QMD-' + String(numero).padStart(6,'0') : l.registro_id;
         const acao = vinculoCidadao ? 'Vinculou denúncia à conta' : relacao ? ({ INSERT:'Vinculou relatos', DELETE:'Desfez vínculo de relatos' }[l.acao] || l.acao) : l.acao;
         return {
           id: l.id, quando: Date.parse(l.criado_em), usuario: l.ator_id || 'Serviço do sistema', acao,
-          detalhe: `${relacao ? 'Relação operacional' : l.entidade} · ${l.registro_id || ''}${relacao && l.justificativa ? ' · ' + l.justificativa : ''}`
+          detalhe: `${relacao ? 'Relação operacional' : l.entidade} · ${referencia || ''}${relacao && l.justificativa ? ' · ' + l.justificativa : ''}`
         };
       });
     },

@@ -28,6 +28,8 @@ try { await AQ.authReady; } catch (error) {
     exportRecords=[];linhasDaAba=[];$('reportError').textContent=message;$('reportSummary').textContent='';setDownloadsDisabled(true);
   }
   const filters=()=>({start:$('reportStart').value,end:$('reportEnd').value,uf:$('reportUF').value,city:$('reportCity').value,status:$('reportStatus').value});
+  const periodoAuditoria=()=>({inicio:$('reportAuditoriaInicio').value,fim:$('reportAuditoriaFim').value});
+  let periodoConsultado;
   const selected=()=>[...dialog.querySelectorAll('input[name="reportColumn"]:checked')].map(c=>c.value);
   let configuredRole=null;
   function configure(current){
@@ -73,6 +75,9 @@ try { await AQ.authReady; } catch (error) {
     if (contexto.carregar) {
       if (current!=='admin') throw Error('Sua sessão não tem permissão para gerar este relatório.');
       if (!linhasDaAba.length) throw Error('Não foi possível consultar os dados da aba.');
+      if (contexto.porPeriodo && JSON.stringify(periodoAuditoria()) !== JSON.stringify(periodoConsultado)) {
+        throw Error('Clique em Aplicar período para consultar as datas escolhidas.');
+      }
       return montarRecorteDaAba();
     }
     if(current!==configuredRole){configure(current);throw Error('Seu perfil foi atualizado. Revise os campos do relatório.');}
@@ -93,7 +98,9 @@ try { await AQ.authReady; } catch (error) {
       throw Error('Entre com um perfil autorizado para exportar relatórios.');
     }
     if (contexto.carregar) {
-      const [cabecalho,...linhas] = await contexto.carregar();
+      const periodo = contexto.porPeriodo ? periodoAuditoria() : undefined;
+      const [cabecalho,...linhas] = await contexto.carregar(periodo);
+      periodoConsultado = periodo;
       linhasDaAba=[cabecalho,...linhas.map(linha=>cabecalho.map((_,i)=>linha[i]??''))];
     } else exportRecords=await (contexto.ocorrencias ? contexto.ocorrencias() : AQ.operations.list());
   }
@@ -106,6 +113,8 @@ try { await AQ.authReady; } catch (error) {
     $('reportTitle').textContent=contexto.titulo || 'Personalizar relatório';
     $('reportRoleNote').textContent=contexto.descricao || '';
     dialog.querySelector('.report-filters').hidden=Boolean(contexto.carregar);
+    const periodo=$('reportPeriodoAuditoria');
+    if (periodo) periodo.hidden=!contexto.porPeriodo;
     const filtrosDaAba=$('reportFiltrosAba');
     if (filtrosDaAba) {
       filtrosDaAba.hidden=!contexto.carregar;
@@ -149,6 +158,25 @@ try { await AQ.authReady; } catch (error) {
   dialog.addEventListener('close',()=>trigger.focus());
   dialog.addEventListener('change',updateSummary);
   $('reportBuscaAba')?.addEventListener('input',updateSummary);
+  $('reportAplicarPeriodo')?.addEventListener('click',async event=>{
+    if (opening || downloading) return;
+    opening=true;
+    const botao=event.currentTarget;
+    botao.disabled=true;
+    setDownloadsDisabled(true);
+    $('reportError').textContent='';
+    $('reportSummary').textContent='Consultando histórico…';
+    try {
+      await carregarDados();
+      configurarFiltrosDaAba();
+    } catch (error) {
+      clearResults(error.message);
+    } finally {
+      opening=false;
+      botao.disabled=false;
+      if (linhasDaAba.length) updateSummary();
+    }
+  });
   $('reportAll').addEventListener('click',()=>{dialog.querySelectorAll('input[name="reportColumn"]').forEach(c=>c.checked=true);updateSummary()});
   $('reportDefault').addEventListener('click',()=>{const current=role();if(contexto.carregar)configurarColunasDaAba();else if(current)configure(current);updateSummary()});
   let carregamentoPdf;
@@ -179,7 +207,7 @@ try { await AQ.authReady; } catch (error) {
     return carregamentoPdf;
   }
   async function download(format){
-    if(downloading)return;downloading=true;setDownloadsDisabled(true);
+    if(downloading||opening)return;downloading=true;setDownloadsDisabled(true);
     try{
       await carregarDados();
       const rows=build();if(rows.length===1)throw Error('Nenhum registro para exportar.');
@@ -190,7 +218,9 @@ try { await AQ.authReady; } catch (error) {
         if (!role()) throw Error('Sua sessão não tem permissão para gerar este relatório.');
         window.AQCompactPDF.create({
           rows, filters:contexto.carregar ? null : filters(), perfil:role(),
-          titulo:contexto.titulo, descricao:contexto.descricao
+          titulo:contexto.titulo, descricao:contexto.porPeriodo
+            ? `Período em Cuiabá · Início: ${periodoConsultado.inicio || 'sem limite'} · Fim: ${periodoConsultado.fim || 'sem limite'}`
+            : contexto.descricao
         }).save(filename);
       } else {
         const url=URL.createObjectURL(new Blob([api.csv(rows)],{type:'text/csv;charset=utf-8'}));

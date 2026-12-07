@@ -54,9 +54,24 @@ async function setup(page,role='admin',initialListError=null,comRelatoVinculado=
     },
     from:table=>({select:()=>({
       in:async(_field,ids)=>({data:table==='perfis' && ids.includes('citizen-id')?[{id:'citizen-id',cidade:'Cuiabá',uf:'MT'}]:[]}),
-      order:()=>({limit:async()=>({data:comRelatoVinculado ? [{
-        id:'log-teste',ator_id:'admin-id',acao:'UPDATE',entidade:'perfis',registro_id:'cadastro-teste',criado_em:'2026-10-26T10:00:00Z'
-      }] : []})})
+      order:()=>{
+        const data=comRelatoVinculado ? [{
+          id:'log-teste',ator_id:'admin-id',acao:'UPDATE',entidade:'perfis',registro_id:'cadastro-teste',criado_em:'2026-10-26T10:00:00Z'
+        }] : [];
+        const historicos=comRelatoVinculado ? Array.from({length:201},(_,i)=>({
+          id:'historico-'+i,ator_id:'admin-id',acao:'UPDATE',entidade:'perfis',
+          registro_id:'cadastro-antigo-'+i,criado_em:'2025-12-31T23:59:00-04:00'
+        })) : [];
+        let selecionados=[...data,...historicos];
+        const consulta={
+          limit:async()=>({data}),
+          order:()=>consulta,
+          gte:(_campo,data)=>{selecionados=selecionados.filter(l=>Date.parse(l.criado_em)>=Date.parse(data));return consulta;},
+          lt:(_campo,data)=>{selecionados=selecionados.filter(l=>Date.parse(l.criado_em)<Date.parse(data));return consulta;},
+          range:async(de,ate)=>({data:selecionados.slice(de,ate+1)})
+        };
+        return consulta;
+      }
     })}),
     storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl:'https://example.invalid/signed-test'}})})}
   };
@@ -286,7 +301,7 @@ elemento('userPerfilFilter').value='cidadao';
 elemento('userPerfilFilter').dispatchEvent(new exportWindow.Event('change'));
 for (const [aba,arquivo,esperado] of [
   ['usuarios','usuarios',/Cidadão Teste/],['territorio','territorio',/Cuiabá/],
-  ['auditoria','auditoria',/cadastro-teste/],['seguranca','seguranca',/Conta com alerta/],
+  ['auditoria','auditoria',/cadastro-antigo-200/],['seguranca','seguranca',/Conta com alerta/],
   ['operacao','ocorrencias',/QMD-000001/],['geral','ocorrencias',/QMD-000002/]
 ]) {
   elemento('aba-'+aba).click();await flush();
@@ -295,6 +310,15 @@ for (const [aba,arquivo,esperado] of [
   if (aba==='operacao') assert.equal(elemento('exportBtn').textContent,'Exportar denúncias');
   if (aba==='geral') assert.equal(elemento('exportBtn').textContent,'Exportar relatório');
   assert.equal(elemento('reportDialog').querySelector('.report-filters').hidden,arquivo!=='ocorrencias');
+  if (aba==='auditoria') {
+    assert.match(elemento('reportSummary').textContent,/202 registro/);
+    elemento('reportAuditoriaInicio').value='2025-01-01';
+    elemento('reportAuditoriaFim').value='2025-12-31';
+    elemento('reportAuditoriaFim').dispatchEvent(new exportWindow.Event('change',{bubbles:true}));
+    assert.equal(elemento('reportDownload').disabled,true);
+    elemento('reportAplicarPeriodo').click();await flush();
+    assert.match(elemento('reportSummary').textContent,/201 registro/);
+  }
   if (aba==='usuarios') {
     const email=elemento('reportColumns').querySelector('input[value="1"]');
     email.checked=false;
