@@ -82,11 +82,13 @@
     },
     async logs(){
       await requireRole(true);
-      const {data,error}=await client.from('logs_auditoria').select('id,ator_id,acao,entidade,registro_id,justificativa:dados_novos->>justificativa,criado_em').order('criado_em',{ascending:false}).limit(100);
+      const {data,error}=await client.from('logs_auditoria').select('id,ator_id,acao,entidade,registro_id,conta_anterior:dados_anteriores->>denunciante_id,conta_nova:dados_novos->>denunciante_id,justificativa:dados_novos->>justificativa,criado_em').order('criado_em',{ascending:false}).limit(100);
       if(error)throw failure(error);
       return data.map(l => {
         const relacao = l.entidade === 'vinculos_operacionais';
-        const acao = relacao ? ({ INSERT:'Vinculou relatos', DELETE:'Desfez vínculo de relatos' }[l.acao] || l.acao) : l.acao;
+        const vinculoCidadao = l.entidade === 'denuncias' && l.acao === 'UPDATE'
+          && !l.conta_anterior && l.conta_nova && l.ator_id === l.conta_nova;
+        const acao = vinculoCidadao ? 'Vinculou denúncia à conta' : relacao ? ({ INSERT:'Vinculou relatos', DELETE:'Desfez vínculo de relatos' }[l.acao] || l.acao) : l.acao;
         return {
           id: l.id, quando: Date.parse(l.criado_em), usuario: l.ator_id || 'Serviço do sistema', acao,
           detalhe: `${relacao ? 'Relação operacional' : l.entidade} · ${l.registro_id || ''}${relacao && l.justificativa ? ' · ' + l.justificativa : ''}`

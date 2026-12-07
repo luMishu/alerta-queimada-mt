@@ -193,6 +193,7 @@ function openDetails(protocol){
       <div class="info-item"><div class="label">Tamanho do fogo</div><div class="value">${AQ.esc(sv.label)}</div></div>
       <div class="info-item"><div class="label">Tipo</div><div class="value">${AQ.esc(TYPE_LABEL[r.tipo]||"—")}</div></div>
       <div class="info-item"><div class="label">Registrada</div><div class="value">${fmtDate(r.criadaEm)}</div></div>
+      ${r.envioAnonimo ? `<div class="info-item"><div class="label">${r.contaVinculadaNome ? "Conta vinculada" : "Forma de envio"}</div><div class="value">${r.contaVinculadaNome ? AQ.esc(r.contaVinculadaNome) : "Anônima"}</div></div>` : ""}
       <div class="info-item" style="grid-column:1/-1"><div class="label">Local</div><div class="value">${r.endereco?AQ.esc(`${r.endereco.tipoVia||""} ${r.endereco.nomeVia||""}, ${r.endereco.numeroOuKm||""} — ${r.endereco.bairro||""}, ${r.endereco.municipio||""}`):"—"}</div></div>
       ${r.endereco?.pontoReferencia?`<div class="info-item" style="grid-column:1/-1"><div class="label">Ponto de referência</div><div class="value">${AQ.esc(r.endereco.pontoReferencia)}</div></div>`:""}
       ${r.endereco?.coordenadas?`<div class="info-item" style="grid-column:1/-1"><div class="label">Coordenadas</div><div class="value" style="font-family:monospace">${Number(r.endereco.coordenadas.latitude).toFixed(5)}, ${Number(r.endereco.coordenadas.longitude).toFixed(5)}</div></div>`:""}

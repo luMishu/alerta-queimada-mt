@@ -148,7 +148,7 @@ function openOccDetails(protocol){
       <div class="info-item"><div class="label">Risco à vida</div><div class="value">${r.riscoAVida === true ? "Sim" : r.riscoAVida === false ? "Não" : "Não sei"}</div></div>
       <div class="info-item"><div class="label">Acesso</div><div class="value">${AQ.esc(r.acesso) || "—"}</div></div>
       ${AQ.operations.detailsHtml(r)}
-      ${!r.anonima && r.userEmail ? `<div class="info-item" style="grid-column:1/-1"><div class="label">Denunciante</div><div class="value">${AQ.esc(r.userEmail)}</div></div>` : `<div class="info-item" style="grid-column:1/-1"><div class="label">Denunciante</div><div class="value" style="color:var(--muted)">Anônima</div></div>`}
+      ${r.contaVinculadaNome ? `<div class="info-item" style="grid-column:1/-1"><div class="label">Conta vinculada após envio anônimo</div><div class="value">${AQ.esc(r.contaVinculadaNome)}${r.userEmail ? " · " + AQ.esc(r.userEmail) : ""}</div></div>` : !r.anonima && r.userEmail ? `<div class="info-item" style="grid-column:1/-1"><div class="label">Denunciante</div><div class="value">${AQ.esc(r.userEmail)}</div></div>` : `<div class="info-item" style="grid-column:1/-1"><div class="label">Denunciante</div><div class="value" style="color:var(--muted)">Anônima</div></div>`}
     </div>
 
     <div class="triagem-detalhe">

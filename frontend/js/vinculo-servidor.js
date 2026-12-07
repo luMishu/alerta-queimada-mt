@@ -40,7 +40,7 @@
     const canClaim = profile?.perfil === 'cidadao';
     if (canClaim) {
       dialog.querySelector('.link-recovery-account').textContent = 'Conta: ' + profile.email;
-      dialog.querySelector('.link-recovery-privacy').textContent = 'O vínculo libera o acompanhamento nesta conta. Seu e-mail fica oculto para o bombeiro.';
+      dialog.querySelector('.link-recovery-privacy').textContent = 'Ao confirmar, seu nome será exibido ao bombeiro e ao administrador como titular da conta vinculada. O vínculo será registrado na auditoria. Seu e-mail continua visível apenas à administração entre os perfis da equipe.';
     }
     if (pagina === 'denuncia') {
       dialog.querySelector('.link-recovery-privacy').append(

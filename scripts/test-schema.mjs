@@ -272,6 +272,10 @@ await act(aid,asid,'administrador');
 const antesDoVinculo = await resumoAnonimo();
 assert.equal(antesDoVinculo.envio_anonimo,true);
 assert.equal(antesDoVinculo.vinculado_a_conta,false);
+const ocorrenciaAnonima = async () => (await db.query('select public.listar_ocorrencias() as r')).rows[0].r.find(r=>r.id===anonymousId);
+assert.equal((await ocorrenciaAnonima()).conta_vinculada_nome,null);
+await act(oid,osid,'operador');
+assert.equal((await ocorrenciaAnonima()).conta_vinculada_nome,null);
 await act(other,otherSid,'cidadao');
 const claim=(secret,account=other)=>db.query('select public.vincular_envio_anonimo($1,$2) ok',[secret,account]).then(r=>r.rows[0].ok);
 assert.equal(await claim('f'.repeat(64)),false);
@@ -282,6 +286,14 @@ await act(aid,asid,'administrador');
 const depoisDoVinculo = await resumoAnonimo();
 assert.equal(depoisDoVinculo.envio_anonimo,true);
 assert.equal(depoisDoVinculo.vinculado_a_conta,true);
+const contaVinculada = await ocorrenciaAnonima();
+assert.equal(contaVinculada.envio_anonimo,true);
+assert.ok(contaVinculada.conta_vinculada_nome);
+const eventosVinculo = (await db.query(
+  "select ator_id, dados_novos->>'denunciante_id' as conta from public.logs_auditoria where registro_id=$1 and acao='UPDATE' and (dados_anteriores->>'denunciante_id') is null and dados_novos->>'denunciante_id'=$2",
+  [anonymousId,other]
+)).rows;
+assert.deepEqual(eventosVinculo,[{ator_id:other,conta:other}]);
 assert.equal(Object.hasOwn(depoisDoVinculo,'denunciante_id'),false);
 assert.equal(Object.hasOwn(depoisDoVinculo,'userEmail'),false);
 await act(other,otherSid,'cidadao');
@@ -292,6 +304,8 @@ assert.equal(await claim(claimSecret,id),false);
 await act(oid,osid,'operador');
 const assigned=(await db.query('select public.listar_ocorrencias() as r')).rows[0].r.find(r=>r.id===anonymousId);
 assert.equal(assigned.userEmail,null);
+assert.equal(assigned.envio_anonimo,true);
+assert.equal(assigned.conta_vinculada_nome,contaVinculada.conta_vinculada_nome);
 assert.equal(assigned.detalhes.contato,undefined);
 assert.equal(assigned.historico_status[0].status_novo,'recebida');
 assert.equal(assigned.midias_denuncia[0].tipo_midia,'audio');
