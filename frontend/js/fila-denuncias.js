@@ -68,11 +68,24 @@
       const estado = document.createElement('p');
       estado.textContent = item.enviada
         ? 'Denúncia enviada. Você pode entrar para acompanhar.'
-        : executando ? 'Conferindo denúncias pendentes…'
-          : 'Pendente. O servidor ainda não confirmou o recebimento. Em caso de perigo imediato, ligue 193.';
+        : item.recusada
+          ? 'Não enviada: ' + item.motivo + ' Registre uma nova denúncia com os dados corrigidos. Em caso de perigo imediato, ligue 193.'
+          : executando ? 'Conferindo denúncias pendentes…'
+            : 'Pendente. O servidor ainda não confirmou o recebimento. Em caso de perigo imediato, ligue 193.';
       const data = document.createElement('small');
       data.textContent = new Date(item.criada).toLocaleString('pt-BR');
       cartao.append(data, estado);
+      if (item.recusada) {
+        const nova = document.createElement('a');
+        nova.className = 'btn btn-outline';
+        nova.href = 'denuncia.html';
+        nova.textContent = 'Registrar nova denúncia';
+        cartao.append(nova, botao('Excluir deste aparelho', async () => {
+          await remover(item.chave);
+          await mostrar();
+        }, executando));
+        return cartao;
+      }
       if (item.enviada) {
         cartao.append(botao('Acompanhar denúncia', async () => {
           if (!navigator.onLine) {
@@ -99,7 +112,7 @@
     if (!navigator.onLine || document.hidden || executando) return;
     executando = true;
     try {
-      const lista = (await vigentes()).filter(item => !item.enviada);
+      const lista = (await vigentes()).filter(item => !item.enviada && !item.recusada);
       if (!lista.length) return;
       await mostrar();
       for (const item of lista) {
@@ -112,6 +125,19 @@
           });
           aviso.textContent = 'Denúncia enviada com sucesso.';
         } catch (erro) {
+          // Recusa definitiva do servidor (dados inválidos, por exemplo): reenviar não muda
+          // nada. Antes ela era reenviada a cada volta à página e ficava "pendente" para sempre.
+          const recusada = !erro.falhaConexao && erro.status >= 400 && erro.status < 500
+            && ![408, 425, 429].includes(erro.status);
+          if (recusada) {
+            const motivo = erro.message || 'O servidor recusou esta denúncia.';
+            await salvar({
+              chave: item.chave, criada: item.criada, expira: Date.now() + validade,
+              recusada: true, motivo
+            });
+            aviso.textContent = 'Uma denúncia guardada não foi aceita pelo servidor: ' + motivo;
+            continue;
+          }
           aviso.textContent = erro.message || 'O envio continua pendente.';
           if (erro.falhaConexao || !erro.status || erro.status >= 500 || erro.status === 429) break;
         }

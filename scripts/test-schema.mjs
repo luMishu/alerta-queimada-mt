@@ -12,7 +12,7 @@ create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,na
 alter table storage.objects enable row level security;
 grant usage on schema storage to authenticated,service_role;
 grant select on storage.objects to authenticated;
-create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}', email_confirmed_at timestamptz default now(), last_sign_in_at timestamptz);
+create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}', raw_app_meta_data jsonb default '{}', email_confirmed_at timestamptz default now(), last_sign_in_at timestamptz, encrypted_password text);
 create table auth.sessions(id uuid primary key,user_id uuid references auth.users(id),not_after timestamptz);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
@@ -588,6 +588,34 @@ const eventosLogin = (await db.query('select public.alertas_login_administracao(
 assert.equal(eventosLogin.length,1);
 assert.equal(eventosLogin[0].falhas,5);
 await db.exec('reset role');
+// Redefinir a senha desbloqueia; a situação diz quanto falta ou que há tentativa em andamento.
+{
+  const situacao = async () => (await db.query('select public.situacao_login_protegido($1) as s',[chaveLogin])).rows[0].s;
+  await db.exec('set role service_role');
+  assert.equal(await reservarLogin(),true);
+  const emAndamento = await situacao();
+  assert.equal(emAndamento.em_andamento,true);assert.equal(emAndamento.bloqueado_ate,null);
+  await concluirLogin('falha');
+  for (let i=0;i<4;i++){ assert.equal(await reservarLogin(),true); await concluirLogin('falha'); }
+  assert.equal(await reservarLogin(),false);
+  const bloqueio = await situacao();
+  assert.ok(bloqueio.bloqueado_ate);assert.equal(bloqueio.em_andamento,false);
+  await db.exec('reset role');
+  assert.equal((await db.query('select conta from private.protecao_login where chave=$1',[chaveLogin])).rows[0].conta,other);
+  await db.query("update auth.users set email='outro-email@example.invalid' where id=$1",[other]);
+  assert.equal((await db.query('select 1 from private.protecao_login where chave=$1',[chaveLogin])).rows.length,1);
+  await db.query("update auth.users set encrypted_password='nova-senha' where id=$1",[other]);
+  assert.equal((await db.query('select 1 from private.protecao_login where chave=$1',[chaveLogin])).rows.length,0);
+  await db.query("update auth.users set email='two@example.invalid' where id=$1",[other]);
+  await db.exec('set role service_role');
+  assert.equal(await reservarLogin(),true);
+  await concluirLogin('sucesso');
+  await db.exec('reset role');
+  await act(id,sid,'cidadao');
+  await assert.rejects(db.query("select public.situacao_login_protegido('x')"),/permission denied/);
+  await db.exec('reset role');
+}
+console.log('PASS: trocar a senha desbloqueia o login e a situação distingue bloqueio de tentativa em andamento.');
 const sessaoOutra = '12345678-1234-4234-8234-123456789013';
 await db.query('insert into auth.sessions(id,user_id) values ($1,$2)',[sessaoOutra,other]);
 await act(other,sessaoOutra,'cidadao');
