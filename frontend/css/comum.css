@@ -345,6 +345,15 @@ html[data-theme="light"] body .btn-primary:hover {
   border-color: var(--orange);
   background: var(--orange-soft);
 }
+/* Gravação interrompida (microfone cortado ou tela bloqueada): aviso que se destaca. */
+.audio-card p.aviso {
+  color: var(--text);
+  font-weight: 600;
+  padding: 8px 10px;
+  border-left: 4px solid var(--orange);
+  border-radius: 6px;
+  background: var(--orange-soft);
+}
 .record-dot {
   display: inline-block;
   width: 8px;

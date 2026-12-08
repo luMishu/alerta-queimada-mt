@@ -14,7 +14,10 @@
     opening = false,
     versao = 0,
     previewURL = null,
-    tipoSessaoAnterior;
+    tipoSessaoAnterior,
+    travaTela = null,
+    paradaEsperada = false,
+    motivoInterrupcao = null;
   const formatos = { "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a" };
   function tipoAudio(tipo) {
     const mime = tipo.split(";")[0].trim().toLowerCase();
@@ -62,10 +65,41 @@
       };
     });
   }
-  function situacao(texto) {
+  function situacao(texto, aviso = false) {
     const el = $("audioStatus");
-    if (el && el.textContent !== texto) el.textContent = texto;
+    if (!el) return;
+    if (el.textContent !== texto) el.textContent = texto;
+    el.classList.toggle("aviso", aviso);
   }
+  const relogio = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+  /* No celular a tela apaga sozinha (no iPhone, 30 s sem toque) e o navegador deixa de
+     captar o microfone. Durante a gravação pedimos para manter a tela ligada. */
+  async function manterTelaLigada() {
+    try {
+      if (!navigator.wakeLock?.request || document.visibilityState !== "visible") return;
+      const trava = await navigator.wakeLock.request("screen");
+      if (!ativoLocal) { trava.release?.().catch?.(() => {}); return; }
+      travaTela = trava;
+      travaTela.addEventListener?.("release", () => { if (travaTela === trava) travaTela = null; });
+    } catch {}
+  }
+  function liberarTela() {
+    const trava = travaTela;
+    travaTela = null;
+    try { trava?.release?.()?.catch?.(() => {}); } catch {}
+  }
+  /* Microfone desligado (ligação, outro aplicativo, tela bloqueada) ou página escondida:
+     para a gravação e guarda o que já foi gravado, avisando que ela foi interrompida. */
+  function interromper(tentativa, motivo) {
+    if (tentativa !== versao || !ativoLocal) return;
+    motivoInterrupcao = motivoInterrupcao || motivo;
+    try { if (gravador?.state === "recording") gravador.stop(); } catch {}
+  }
+  const MOTIVOS = {
+    microfone: "o microfone foi desligado (por exemplo, por uma ligação ou outro aplicativo)",
+    tela: "a tela foi bloqueada ou você saiu da página",
+    erro: "o navegador parou a gravação",
+  };
   function prepararSessaoDeAudio() {
     const sessao = navigator.audioSession;
     if (!sessao) return;
@@ -77,6 +111,7 @@
   }
   function release() {
     clearInterval(temporizador);
+    liberarTela();
     fluxoAudio?.getTracks().forEach((track) => track.stop());
     fluxoAudio = null;
     if (tipoSessaoAnterior !== undefined) {
@@ -118,6 +153,7 @@
   function limpar() {
     if ($("audioTime")) $("audioTime").textContent = "00:00";
     versao++;
+    paradaEsperada = true;
     if (gravador?.state === "recording") gravador.stop();
     release();
     blob = null;
@@ -179,6 +215,7 @@
     })();
     $("audioRecord").addEventListener("click", async () => {
       if (ativoLocal) {
+        paradaEsperada = true;
         gravador.stop();
         return;
       }
@@ -205,6 +242,10 @@
           return;
         }
         fluxoAudio = acquired;
+        for (const faixa of acquired.getTracks()) {
+          faixa.addEventListener?.("ended", () => interromper(tentativa, "microfone"));
+          faixa.addEventListener?.("mute", () => interromper(tentativa, "microfone"));
+        }
         const formatosAceitos = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
         if (navigator.vendor?.startsWith("Apple")) formatosAceitos.unshift("audio/mp4");
         else formatosAceitos.push("audio/mp4");
@@ -251,25 +292,46 @@
           blob = audio;
           savedAt = Date.now();
           renderizar();
+          // Parada que a pessoa não pediu (nem o limite de 2 min): a gravação foi interrompida.
+          if (!paradaEsperada) {
+            situacao(
+              `Gravação interrompida aos ${relogio(duracaoLocal)}: ${MOTIVOS[motivoInterrupcao] || MOTIVOS.microfone}. ` +
+                "O que foi gravado até ali foi guardado. Ouça antes de enviar ou grave novamente.",
+              true,
+            );
+            return;
+          }
           situacao(
             "Gravação pronta. Ouça para conferir. A descrição escrita não é mais obrigatória.",
           );
         };
         gravador.onerror = () => {
           if (tentativa !== versao) return;
-          limpar();
-          situacao("Não foi possível concluir a gravação. Tente novamente ou use texto.");
+          // Tenta guardar o que já foi gravado; o navegador costuma encerrar com "stop".
+          motivoInterrupcao = motivoInterrupcao || "erro";
+          try { if (gravador.state !== "inactive") gravador.stop(); } catch {}
+          setTimeout(() => {
+            if (tentativa !== versao || !ativoLocal) return;
+            limpar();
+            situacao("Não foi possível concluir a gravação. Tente novamente ou use texto.", true);
+          }, 1500);
         };
         started = Date.now();
         opening = false;
         ativoLocal = true;
+        paradaEsperada = false;
+        motivoInterrupcao = null;
         renderizar();
+        void manterTelaLigada();
         temporizador = setInterval(() => {
           const seconds = Math.floor((Date.now() - started) / 1000);
           $("audioTime").textContent =
             `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
           situacao("Gravando. Fale o que está acontecendo e onde fica o local.");
-          if (seconds >= 120 && gravador.state === "recording") gravador.stop();
+          if (seconds >= 120 && gravador.state === "recording") {
+            paradaEsperada = true;
+            gravador.stop();
+          }
         }, 250);
       } catch (erro) {
         if (tentativa !== versao) return;
@@ -284,6 +346,10 @@
       }
     });
     $("audioDelete").addEventListener("click", limpar);
+    // Ao bloquear a tela ou trocar de aplicativo, o celular corta o microfone da página.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") interromper(versao, "tela");
+    });
     renderizar();
   }
   window.addEventListener("pagehide", () => {

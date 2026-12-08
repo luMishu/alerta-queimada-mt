@@ -357,3 +357,66 @@ try {
   submissionDom.window.close();
 }
 console.log('PASS: confirmação de envio anônimo oferece login e guarda o comprovante oculto.');
+
+// Áudio no celular: tela ligada durante a gravação, gravação interrompida guardada com aviso
+// e reprodução nos painéis sem corte quando o link assinado expira.
+{
+  const doc=new JSDOM(read('denuncia.html'),{url:'https://example.invalid/denuncia.html',runScripts:'outside-only'});
+  const jw=doc.window;
+  try{
+    jw.HTMLMediaElement.prototype.pause=()=>{};jw.URL.createObjectURL=()=>'blob:teste';jw.URL.revokeObjectURL=()=>{};
+    const travas=[];
+    Object.defineProperty(jw.navigator,'wakeLock',{value:{request:async tipo=>{assert.equal(tipo,'screen');const t={liberada:false,release:async()=>{t.liberada=true;},addEventListener(){}};travas.push(t);return t;}}});
+    let faixa;
+    Object.defineProperty(jw.navigator,'mediaDevices',{value:{getUserMedia:async()=>{
+      const ouvintes={};faixa={stop(){},addEventListener:(ev,fn)=>{ouvintes[ev]=fn;},disparar:ev=>ouvintes[ev]?.()};
+      return {getTracks:()=>[faixa]};
+    }}});
+    jw.MediaRecorder=class{
+      static isTypeSupported(){return true;}
+      constructor(){this.mimeType='audio/webm';}
+      start(){this.state='recording';}
+      stop(){if(this.state!=='recording')return;this.state='inactive';this.ondataavailable({data:new jw.Blob(['x'],{type:'audio/webm'})});this.onstop();}
+    };
+    let visibilidade='visible';Object.defineProperty(jw.document,'visibilityState',{get:()=>visibilidade});
+    jw.eval(read('js/relato-audio.js'));await jw.FFAudio.ready;
+    const botao=jw.document.getElementById('audioRecord'),status=jw.document.getElementById('audioStatus');
+    // 1) Parada normal: tela ligada durante a gravação e liberada no fim, sem aviso.
+    botao.click();await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));
+    assert.equal(travas.length,1);assert.equal(travas[0].liberada,false);
+    botao.click();
+    assert.equal(travas[0].liberada,true);assert.match(status.textContent,/Gravação pronta/);assert.equal(status.classList.contains('aviso'),false);
+    // 2) Microfone cortado no meio: guarda o áudio e avisa.
+    jw.confirm=()=>true;botao.click();await new Promise(r=>setImmediate(r));
+    faixa.disparar('mute');
+    assert.equal(jw.FFAudio.isRecording(),false);assert.equal(jw.FFAudio.has(),true);
+    assert.match(status.textContent,/Gravação interrompida aos 0:0\d: o microfone foi desligado/);assert.equal(status.classList.contains('aviso'),true);
+    // 3) Tela bloqueada ou troca de aplicativo: mesma coisa, com o motivo certo.
+    botao.click();await new Promise(r=>setImmediate(r));
+    visibilidade='hidden';jw.document.dispatchEvent(new jw.Event('visibilitychange'));
+    assert.equal(jw.FFAudio.isRecording(),false);assert.equal(jw.FFAudio.has(),true);
+    assert.match(status.textContent,/a tela foi bloqueada ou você saiu da página/);
+    assert.ok(travas.every(t=>t.liberada));
+  }finally{doc.window.close();}
+
+  // Painéis: o áudio é baixado enquanto o link vale e continua tocando depois que ele expira.
+  const md=new JSDOM('<main></main>',{url:'https://example.invalid',runScripts:'outside-only'}),pw=md.window;
+  try{
+    pw.eval(read('account-utils.js'));let expirar;
+    pw.FIRE_FORCE_SUPABASE={};pw.AQ.auth={client:{storage:{from:()=>({createSignedUrl:async()=>({data:{signedUrl:'https://example.invalid/relato.webm?token=1'}})})}}};
+    pw.setTimeout=fn=>{expirar=fn;return 1;};pw.clearTimeout=()=>{};
+    pw.URL.createObjectURL=()=>'blob:relato-local';pw.URL.revokeObjectURL=()=>{};
+    pw.HTMLMediaElement.prototype.pause=()=>{};
+    let baixados=0;pw.fetch=async url=>{baixados++;assert.match(url,/relato\.webm/);return {ok:true,blob:async()=>new pw.Blob(['audio'],{type:'audio/webm'})};};
+    pw.eval(read('reports-client.js'));
+    const caixa=pw.document.querySelector('main');
+    pw.AQ.reports.mountMedia(caixa,[{caminho_storage:'x/relato.webm',tipo_midia:'audio'}],()=>{});
+    caixa.querySelector('button').click();await new Promise(r=>setTimeout(r,10));
+    const player=caixa.querySelector('audio');
+    assert.equal(baixados,1);assert.equal(player.getAttribute('src'),'blob:relato-local');assert.equal(player.hidden,false);
+    expirar();
+    assert.equal(player.getAttribute('src'),'blob:relato-local');assert.equal(player.hidden,false);
+    assert.equal(caixa.querySelector('a').hidden,true);
+  }finally{md.window.close();}
+}
+console.log('PASS: áudio mantém a tela ligada, guarda a gravação interrompida com aviso e toca inteiro nos painéis depois que o link expira.');

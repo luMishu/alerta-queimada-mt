@@ -32,16 +32,33 @@
         group.className='private-media-item';button.type='button';button.className=link.className='btn btn-outline btn-sm';
         button.textContent=`Abrir anexo ${i+1}`;link.textContent=`Visualizar anexo ${i+1}`;
         link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;hint.setAttribute('role','status');
-        let timer,expires=0;
-        function expire(){if(player){player.pause();player.removeAttribute('src');player.hidden=true;}link.hidden=true;link.removeAttribute('href');button.textContent=`Abrir anexo ${i+1}`;hint.textContent='O link expirou. Abra o anexo novamente para continuar.';}
+        let timer,expires=0,audioLocal=null;
+        // O link assinado dura 60 s. O áudio é baixado inteiro enquanto o link vale e toca da
+        // memória: antes o player era desligado aos 55 s e relatos mais longos eram cortados.
+        function expire(){if(player&&!audioLocal){player.pause();player.removeAttribute('src');player.hidden=true;}link.hidden=true;link.removeAttribute('href');button.textContent=`Abrir anexo ${i+1}`;hint.textContent=audioLocal?'Áudio carregado. O link para baixar expirou; abra de novo se precisar baixar.':'O link expirou. Abra o anexo novamente para continuar.';}
         link.onclick=event=>{if(Date.now()>=expires){event.preventDefault();expire();}};
+        async function carregarAudio(url){
+          hint.textContent='Carregando áudio…';
+          try{
+            const resposta=await fetch(url);
+            if(!resposta.ok)throw Error('Não foi possível carregar o áudio. Tente de novo.');
+            const conteudo=await resposta.blob();
+            if(audioLocal)URL.revokeObjectURL(audioLocal);
+            audioLocal=URL.createObjectURL(conteudo);
+            player.src=audioLocal;
+          }catch(error){
+            if(!(error instanceof TypeError))throw error;
+            player.src=url; // sem acesso direto ao arquivo: toca pelo link enquanto ele vale
+          }
+        }
         button.onclick=async()=>{
           button.disabled=true;
           try{
             const url=await AQ.reports.media(media.caminho_storage);
             clearTimeout(timer);expires=Date.now()+55000;link.href=url;link.hidden=false;
-            if(player){player.src=url;player.hidden=false;}
-            button.textContent=`Renovar link do anexo ${i+1}`;hint.textContent='Link temporário disponível por até 1 minuto.';
+            if(player){await carregarAudio(url);player.hidden=false;}
+            button.textContent=`Renovar link do anexo ${i+1}`;
+            hint.textContent=player&&audioLocal?'Áudio carregado: pode ouvir inteiro. O link para baixar vale 1 minuto.':'Link temporário disponível por até 1 minuto.';
             timer=setTimeout(expire,55000);
           }catch(error){clearTimeout(timer);expire();hint.textContent=error.message;notify(error.message);}
           finally{button.disabled=false;}
