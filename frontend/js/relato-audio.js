@@ -15,7 +15,12 @@
     versao = 0,
     previewURL = null;
   const formatos = { "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a" };
-  const tipoAudio = (type) => type.split(";")[0].trim().toLowerCase();
+  function tipoAudio(tipo) {
+    const mime = tipo.split(";")[0].trim().toLowerCase();
+    if (["video/mp4", "audio/x-m4a", "audio/m4a"].includes(mime)) return "audio/mp4";
+    if (mime === "video/webm") return "audio/webm";
+    return mime;
+  }
   function db() {
     return new Promise((resolve, reject) => {
       if (!window.indexedDB) {
@@ -182,17 +187,27 @@
           return;
         }
         fluxoAudio = acquired;
-        const type = [
+        const formatosAceitos = [
           "audio/webm;codecs=opus",
           "audio/webm",
           "audio/mp4",
           "audio/ogg;codecs=opus",
-        ].find((t) => MediaRecorder.isTypeSupported(t));
-        gravador = type
-          ? new MediaRecorder(fluxoAudio, {
-              mimeType: type,
-            })
-          : new MediaRecorder(fluxoAudio);
+        ];
+        let tipoSolicitado;
+        let erroAoIniciar;
+        for (const tipo of [...formatosAceitos, null]) {
+          if (tipo && MediaRecorder.isTypeSupported && !MediaRecorder.isTypeSupported(tipo)) continue;
+          try {
+            gravador = tipo ? new MediaRecorder(fluxoAudio, { mimeType: tipo }) : new MediaRecorder(fluxoAudio);
+            gravador.start();
+            tipoSolicitado = tipo;
+            erroAoIniciar = null;
+            break;
+          } catch (erro) {
+            erroAoIniciar = erro;
+          }
+        }
+        if (erroAoIniciar) throw erroAoIniciar;
         const partes = [];
         gravador.ondataavailable = (evento) => {
           if (tentativa === versao && evento.data.size) partes.push(evento.data);
@@ -202,7 +217,7 @@
           release();
           ativoLocal = false;
           opening = false;
-          const formato = [partes[0]?.type, gravador.mimeType, type]
+          const formato = [partes[0]?.type, gravador.mimeType, tipoSolicitado]
             .filter(Boolean).map(tipoAudio).find((mime) => formatos[mime]);
           if (!formato) {
             limpar();
@@ -230,7 +245,6 @@
           limpar();
           situacao("Não foi possível concluir a gravação. Tente novamente ou use texto.");
         };
-        gravador.start(1000);
         started = Date.now();
         opening = false;
         ativoLocal = true;
@@ -248,7 +262,9 @@
         situacao(
           erro.name === "NotAllowedError"
             ? "Microfone não permitido. Você pode liberar a permissão ou escrever o relato."
-            : "Não foi possível acessar o microfone. Tente novamente ou escreva o relato.",
+            : erro.name === "NotSupportedError"
+              ? "Este navegador não conseguiu iniciar a gravação. Abra o site diretamente no Safari ou Chrome, ou escreva o relato."
+              : "Não foi possível acessar o microfone. Tente novamente ou escreva o relato.",
         );
       }
     });

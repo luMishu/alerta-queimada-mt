@@ -95,6 +95,46 @@ for(const file of ['denuncia.js','minhas-denuncias.js'])assert.doesNotMatch(fs.r
 console.log('PASS: handler publicado valida dados e assinatura de arquivos, envio anônimo, idempotência, limpeza em falha, sessão obrigatória, limite remoto e origem.');
 console.log('PASS: falha antes da gravação limpa uploads; resposta perdida ou resultado incerto da gravação preservam as fotos.');
 const read=file=>fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8');
+const audioMovel = new JSDOM(read('denuncia.html'), {url:'https://example.invalid/denuncia.html',runScripts:'outside-only'});
+const movel = audioMovel.window;
+movel.HTMLMediaElement.prototype.pause = () => {};
+movel.URL.createObjectURL = () => 'blob:gravacao-teste';
+movel.URL.revokeObjectURL = () => {};
+Object.defineProperty(movel.navigator,'mediaDevices',{value:{
+  getUserMedia:async restricoes=>{
+    assert.equal(restricoes.audio,true);
+    assert.equal(restricoes.video,undefined);
+    return {getTracks:()=>[{stop(){}}]};
+  }
+}});
+movel.MediaRecorder = class {
+  static isTypeSupported(tipo) { return tipo === 'audio/mp4'; }
+  constructor(_fluxo, opcoes) {
+    if (opcoes) throw new movel.DOMException('Formato explícito recusado','NotSupportedError');
+    this.mimeType = 'video/mp4';
+  }
+  start(...args) {
+    assert.equal(args.length,0);
+    this.state = 'recording';
+  }
+  stop() {
+    this.state = 'inactive';
+    this.ondataavailable({data:new movel.Blob(['amostra'],{type:'video/mp4'})});
+    this.onstop();
+  }
+};
+movel.eval(read('js/relato-audio.js'));
+await movel.FFAudio.ready;
+const gravarMovel = movel.document.getElementById('audioRecord');
+gravarMovel.click();
+await new Promise(r=>setImmediate(r));
+assert.equal(movel.FFAudio.isRecording(),true);
+gravarMovel.click();
+assert.equal(movel.FFAudio.file().type,'audio/mp4');
+assert.equal(movel.FFAudio.file().name,'relato.m4a');
+audioMovel.window.close();
+console.log('PASS: a gravação usa o formato padrão quando o navegador recusa a opção explícita e normaliza o contêiner MP4.');
+
 const dom=new JSDOM(read('denuncia.html'),{url:'http://localhost:5500/denuncia.html',runScripts:'outside-only'});
 const w=dom.window;w.lucide={createIcons(){}};w.HTMLElement.prototype.scrollIntoView=function(){};w.eval(read('account-utils.js'));w.eval(read('dados/municipios.js'));w.eval(read('js/municipios.js'));
 let sends=0,releaseSend,submittedPayload,submittedRecording,recording;
