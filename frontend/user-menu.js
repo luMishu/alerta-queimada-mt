@@ -49,7 +49,6 @@
   }
   .aq-av img,.aq-avatar-img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 
-  /* --- aba Foto --- */
   .aq-foto-wrap{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
   .aq-foto-prev{
     width:110px;height:110px;border-radius:50%;flex:none;overflow:hidden;
@@ -103,7 +102,6 @@
   .aq-item.danger:hover{background:var(--danger-soft,#fee2e2)}
   .aq-item.danger svg{color:var(--danger,#dc2626)}
 
-  /* ---------- Modal ---------- */
   .aq-overlay{
     position:fixed;inset:0;background:rgba(15,10,5,.55);backdrop-filter:blur(3px);
     display:none;align-items:center;justify-content:center;padding:16px;z-index:200;
@@ -313,7 +311,6 @@
 
         <div class="aq-body">
 
-          <!-- DADOS PESSOAIS -->
           <div class="aq-pane active" data-pane="dados">
             <div class="aq-note">
               ${I.shield}
@@ -354,7 +351,6 @@
             </div>
           </div>
 
-          <!-- FOTO DE PERFIL -->
           <div class="aq-pane" data-pane="foto">
             <div class="aq-note">
               ${I.camera}
@@ -377,7 +373,6 @@
             </div>
           </div>
 
-          <!-- ENDEREÇO -->
           <div class="aq-pane" data-pane="endereco">
             <div class="aq-note">
               ${I.mapPin}
@@ -401,7 +396,6 @@
             </div>
           </div>
 
-          <!-- SEGURANÇA -->
           <div class="aq-pane" data-pane="seguranca">
             <div class="aq-grid">
               <div class="aq-f full" id="f_atual">
@@ -436,7 +430,6 @@
             <button class="aq-b primary" id="aqSavePass" style="margin-top:4px">Alterar senha</button>
           </div>
 
-          <!-- PREFERÊNCIAS -->
           <div class="aq-pane" data-pane="prefs">
             <label class="aq-switch">
               <input type="checkbox" id="p_notifEmail" ${u.notifEmail !== false ? "checked" : ""} />

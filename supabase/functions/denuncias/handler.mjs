@@ -131,8 +131,6 @@ export function createHandler({admin,secret,origins=['http://127.0.0.1:5500','ht
       return respond(proofHash ? {...result, vinculoDisponivel:true} : result);
     }catch(error){
       await cleanupStaged();
-      // Registra só o motivo da recusa: as mensagens de InputError são textos fixos do
-      // servidor, sem nada do relato. Sem isso não dava para saber por que um envio falhou.
       if(error instanceof InputError){console.warn(JSON.stringify({evento:'denuncias_recusada',status:error.status,motivo:error.message}));return respond({error:error.message},error.status);}
       if(error instanceof SyntaxError){console.warn(JSON.stringify({evento:'denuncias_recusada',status:400,motivo:'json_invalido'}));return respond({error:'Dados de envio inválidos.'},400);}
       console.error('denuncias_request_failed');

@@ -358,8 +358,6 @@ try {
 }
 console.log('PASS: confirmação de envio anônimo oferece login e guarda o comprovante oculto.');
 
-// Áudio no celular: tela ligada durante a gravação, gravação interrompida guardada com aviso
-// e reprodução nos painéis sem corte quando o link assinado expira.
 {
   const doc=new JSDOM(read('denuncia.html'),{url:'https://example.invalid/denuncia.html',runScripts:'outside-only'});
   const jw=doc.window;
@@ -381,17 +379,14 @@ console.log('PASS: confirmação de envio anônimo oferece login e guarda o comp
     let visibilidade='visible';Object.defineProperty(jw.document,'visibilityState',{get:()=>visibilidade});
     jw.eval(read('js/relato-audio.js'));await jw.FFAudio.ready;
     const botao=jw.document.getElementById('audioRecord'),status=jw.document.getElementById('audioStatus');
-    // 1) Parada normal: tela ligada durante a gravação e liberada no fim, sem aviso.
     botao.click();await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));
     assert.equal(travas.length,1);assert.equal(travas[0].liberada,false);
     botao.click();
     assert.equal(travas[0].liberada,true);assert.match(status.textContent,/Gravação pronta/);assert.equal(status.classList.contains('aviso'),false);
-    // 2) Microfone cortado no meio: guarda o áudio e avisa.
     jw.confirm=()=>true;botao.click();await new Promise(r=>setImmediate(r));
     faixa.disparar('mute');
     assert.equal(jw.FFAudio.isRecording(),false);assert.equal(jw.FFAudio.has(),true);
     assert.match(status.textContent,/Gravação interrompida aos 0:0\d: o microfone foi desligado/);assert.equal(status.classList.contains('aviso'),true);
-    // 3) Tela bloqueada ou troca de aplicativo: mesma coisa, com o motivo certo.
     botao.click();await new Promise(r=>setImmediate(r));
     visibilidade='hidden';jw.document.dispatchEvent(new jw.Event('visibilitychange'));
     assert.equal(jw.FFAudio.isRecording(),false);assert.equal(jw.FFAudio.has(),true);
@@ -399,7 +394,6 @@ console.log('PASS: confirmação de envio anônimo oferece login e guarda o comp
     assert.ok(travas.every(t=>t.liberada));
   }finally{doc.window.close();}
 
-  // Painéis: o áudio é baixado enquanto o link vale e continua tocando depois que ele expira.
   const md=new JSDOM('<main></main>',{url:'https://example.invalid',runScripts:'outside-only'}),pw=md.window;
   try{
     pw.eval(read('account-utils.js'));let expirar;
@@ -421,8 +415,6 @@ console.log('PASS: confirmação de envio anônimo oferece login e guarda o comp
 }
 console.log('PASS: áudio mantém a tela ligada, guarda a gravação interrompida com aviso e toca inteiro nos painéis depois que o link expira.');
 
-// Formulário: todas as pendências de uma vez, ponto fora de MT, limites do servidor,
-// Cancelar sem erros sobrando, ponto do rascunho visível e protocolo na confirmação.
 {
   const formDom=new JSDOM(read('denuncia.html'),{url:'http://localhost:5500/denuncia.html',runScripts:'outside-only'});
   const fw=formDom.window;
@@ -438,36 +430,30 @@ console.log('PASS: áudio mantém a tela ligada, guarda a gravação interrompid
     fw.eval(read('denuncia.js'));await new Promise(r=>setImmediate(r));
     const $=id=>fw.document.getElementById(id);
     const enviar=()=>$('reportForm').dispatchEvent(new fw.Event('submit',{cancelable:true}));
-    // Rascunho com ponto: aparece na tela antes do mapa, e fora de MT bloqueia o envio.
     assert.match($('coordReadout').textContent,/-23\.55000, -46\.63000/);
     assert.equal($('mapError').classList.contains('show'),true);
     enviar();await new Promise(r=>setImmediate(r));
     assert.equal(enviados,0);
     assert.match($('formIssues').textContent,/Ponto no mapa/);
     assert.match($('formIssues').textContent,/Termos de privacidade/);
-    // Os limites do HTML acompanham o servidor.
     assert.equal($('contact').maxLength,150);assert.equal($('streetName').maxLength,150);assert.equal($('reference').maxLength,300);
     $('contact').value='6'.repeat(151);enviar();await new Promise(r=>setImmediate(r));
     assert.match($('formIssues').textContent,/Contato — use no máximo 150/);
-    // Cancelar limpa tudo, inclusive tipo, risco e a lista.
     $('cancelBtn').click();
     for(const id of ['typeChips','riskGroup','severityChips'])assert.equal($(id).classList.contains('error'),false,id);
     for(const id of ['typeError','riskError','severityError','mapError'])assert.equal($(id).classList.contains('show'),false,id);
     assert.equal($('formIssues').hidden,true);
-    // Formulário vazio: todas as pendências na primeira tentativa, inclusive os termos.
     enviar();await new Promise(r=>setImmediate(r));
     const itens=[...$('formIssues').querySelectorAll('li')].map(li=>li.textContent);
     for(const nome of ['Tipo de ocorrência','Relato','Risco à vida','Município','Endereço ou ponto de referência','Tamanho estimado do fogo','Termos de privacidade'])
       assert.ok(itens.some(t=>t.startsWith(nome)),nome);
     assert.match($('toast').textContent,/Faltam 7 itens/);
-    // Envio válido: o protocolo devolvido pelo servidor chega à confirmação.
     for(const [g,v] of [['typeChips','queimada'],['riskGroup','nao'],['severityChips','medio']])fw.document.querySelector(`#${g} [data-value="${v}"]`).click();
     $('description').value=payload.descricao;$('city').value='Cuiabá';$('streetName').value='Rua Teste';$('lgpdConsent').checked=true;
     enviar();await new Promise(r=>setTimeout(r,20));
     assert.equal(enviados,1);
     assert.equal(oferta.protocolo,'QMD-2026-'+'C'.repeat(32));
   }finally{formDom.window.close();}
-  // A caixa do protocolo só aceita o formato do servidor e não usa innerHTML com o valor.
   const protoDom=new JSDOM('<body><div id="c"></div></body>',{url:'http://localhost:5500/denuncia.html',runScripts:'outside-only'});
   try{
     protoDom.window.AQ={};protoDom.window.eval(read('js/vinculo-servidor.js'));

@@ -956,7 +956,6 @@ html[data-theme="dark"] .pac-matched {
   opacity: 0.9;
 }
 
-
 .checkbox-row {
   display: flex;
   align-items: flex-start;
@@ -1364,7 +1363,6 @@ footer {
   margin: 10px 0 0;
 }
 
-
 .aq-combo {
   position: relative;
   width: 100%;
@@ -1522,13 +1520,11 @@ html[data-theme="dark"] .aq-combo-list {
   height: 46px;
 }
 
-
 #reportForm[hidden] {
   display: block !important;
   visibility: hidden;
 }
 
-/* Pendências do envio (lista acima do botão Enviar) */
 .form-issues{margin:0 0 16px;padding:12px 14px;border:1px solid var(--danger);border-left-width:4px;border-radius:10px;background:var(--danger-soft)}
 .form-issues-title{margin:0 0 6px;font-weight:700;color:var(--danger);font-size:14px}
 .form-issues ul{margin:0;padding:0;list-style:none;display:grid;gap:2px}

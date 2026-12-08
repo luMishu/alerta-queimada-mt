@@ -20,8 +20,6 @@
     return restantes[0];
   }
 
-  /* Protocolo da denúncia recém-enviada, com botão Copiar. Sem a consulta pública,
-     ele serve de referência para falar com a equipe ou com o 193. */
   AQ.mostrarProtocolo = function (container, protocolo) {
     if (!container || !/^QMD-\d{4}-[A-F0-9]{32}$/.test(protocolo || '')) return;
     const caixa = document.createElement('div'), rotulo = document.createElement('span');
