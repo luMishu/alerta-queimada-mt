@@ -281,3 +281,42 @@ for (let entrada=0; entrada<2; entrada++) {
   } finally { painel.window.close(); }
 }
 console.log('PASS: ocultar o aviso não impede que ele apareça na próxima entrada.');
+
+// Sem reserva: o login diz quanto falta do bloqueio (com a saída por "Esqueci minha senha")
+// ou que só há outra tentativa em andamento, em vez de "Aguarde" para tudo.
+{
+  let situacao;
+  const login = criarLoginProtegido({
+    admin:{async rpc(nome){
+      if (nome==='reservar_login_protegido') return {data:false};
+      if (nome==='situacao_login_protegido') return {data:situacao};
+      return {data:true};
+    }},
+    url:'https://example.invalid',chavePublica:'publica',segredo:'chave-teste',
+    origens:['https://site.example.invalid'],consultar:async()=>{throw Error('não deveria consultar o Auth');}
+  });
+  const tentar = () => login(new Request('https://example.invalid/functions/v1/login-protegido',{
+    method:'POST',headers:{origin:'https://site.example.invalid','x-forwarded-for':'192.0.2.7'},
+    body:JSON.stringify({email:'pessoa@example.invalid',password:'senha'})
+  }));
+  situacao={bloqueado_ate:new Date(Date.now()+29.5*60000).toISOString(),em_andamento:false};
+  let resposta=await tentar(),corpo=await resposta.json();
+  assert.equal(resposta.status,429);assert.equal(corpo.error_code,'login_bloqueado');assert.equal(corpo.minutos,30);
+  assert.match(corpo.msg,/Tente de novo em 30 min ou use "Esqueci minha senha"/);
+  situacao={bloqueado_ate:null,em_andamento:true};
+  resposta=await tentar();corpo=await resposta.json();
+  assert.equal(resposta.status,429);assert.equal(corpo.error_code,'login_em_andamento');assert.match(corpo.msg,/em andamento/);
+  situacao=null;
+  corpo=await (await tentar()).json();
+  assert.equal(corpo.error_code,'login_bloqueado');assert.match(corpo.msg,/mais tarde ou use "Esqueci minha senha"/);
+  // O site mostra a mensagem do servidor (com o tempo) e explica CPF ou telefone repetidos no cadastro.
+  const aw=new JSDOM('<body></body>',{url:'https://example.invalid/',runScripts:'outside-only'}).window;
+  aw.FIRE_FORCE_SUPABASE={url:'https://example.invalid',publishableKey:'x'};aw.supabase={createClient:()=>({auth:{onAuthStateChange(){}}})};
+  aw.eval(fs.readFileSync(new URL('../frontend/auth-client.js',import.meta.url),'utf8'));
+  assert.match(aw.AQ.auth.message({code:'login_bloqueado',message:'Muitas tentativas com este e-mail. Tente de novo em 12 min ou use "Esqueci minha senha" para criar uma nova senha e entrar na hora.'}),/12 min/);
+  assert.match(aw.AQ.auth.message({code:'login_bloqueado',message:'outra coisa'}),/Esqueci minha senha/);
+  assert.match(aw.AQ.auth.message({code:'login_em_andamento'}),/em andamento/);
+  assert.match(aw.AQ.auth.message({code:'unexpected_failure',message:'Database error saving new user'}),/CPF ou o telefone/);
+  aw.close();
+}
+console.log('PASS: login bloqueado informa o tempo e a saída pela nova senha; tentativa em andamento e CPF repetido têm mensagem própria.');

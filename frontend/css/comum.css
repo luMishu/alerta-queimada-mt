@@ -3341,3 +3341,8 @@ html:not([data-pode-denunciar="true"]) [data-requer-denuncia] {
   gap: .75rem;
 }
 .alerta-seguranca-login p { flex-basis: 100%; margin: 0; }
+
+/* Protocolo exibido depois do envio da denúncia */
+.protocolo-envio{display:grid;gap:6px;justify-items:center;margin:4px 0 14px;padding:12px;border:1px dashed var(--border);border-radius:12px;text-align:center}
+.protocolo-envio span{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.protocolo-envio strong{font-family:monospace;font-size:14px;overflow-wrap:anywhere;user-select:all}

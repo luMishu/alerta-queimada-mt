@@ -420,3 +420,60 @@ console.log('PASS: confirmação de envio anônimo oferece login e guarda o comp
   }finally{md.window.close();}
 }
 console.log('PASS: áudio mantém a tela ligada, guarda a gravação interrompida com aviso e toca inteiro nos painéis depois que o link expira.');
+
+// Formulário: todas as pendências de uma vez, ponto fora de MT, limites do servidor,
+// Cancelar sem erros sobrando, ponto do rascunho visível e protocolo na confirmação.
+{
+  const formDom=new JSDOM(read('denuncia.html'),{url:'http://localhost:5500/denuncia.html',runScripts:'outside-only'});
+  const fw=formDom.window;
+  try{
+    fw.lucide={createIcons(){}};fw.HTMLElement.prototype.scrollIntoView=function(){};
+    fw.eval(read('account-utils.js'));fw.eval(read('dados/municipios.js'));fw.eval(read('js/municipios.js'));
+    fw.sessionStorage.setItem('denuncia_draft',JSON.stringify({tipo:'queimada',risco:'nao',gravidade:'medio',descricao:payload.descricao,municipio:'Cuiabá',coordenadas:{latitude:-23.55,longitude:-46.63},_salvoEm:Date.now()}));
+    let enviados=0,oferta=null;
+    fw.FFAudio={draftFiles:()=>[],has:()=>false,file:()=>null,isRecording:()=>false,clear(){},deleteDraft:async()=>{}};
+    fw.AQ.authReady=Promise.resolve(null);fw.AQ.auth={current:null,message:e=>e.message};
+    fw.AQ.reportClaim={prepare:async()=>({secret:'b'.repeat(64),submissionKey:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'}),offer:(proof,perfil,protocolo)=>{oferta={proof,protocolo};}};
+    fw.AQ.reports={submit:async()=>{enviados++;return {id:'x',protocolo:'QMD-2026-'+'C'.repeat(32)};}};
+    fw.eval(read('denuncia.js'));await new Promise(r=>setImmediate(r));
+    const $=id=>fw.document.getElementById(id);
+    const enviar=()=>$('reportForm').dispatchEvent(new fw.Event('submit',{cancelable:true}));
+    // Rascunho com ponto: aparece na tela antes do mapa, e fora de MT bloqueia o envio.
+    assert.match($('coordReadout').textContent,/-23\.55000, -46\.63000/);
+    assert.equal($('mapError').classList.contains('show'),true);
+    enviar();await new Promise(r=>setImmediate(r));
+    assert.equal(enviados,0);
+    assert.match($('formIssues').textContent,/Ponto no mapa/);
+    assert.match($('formIssues').textContent,/Termos de privacidade/);
+    // Os limites do HTML acompanham o servidor.
+    assert.equal($('contact').maxLength,150);assert.equal($('streetName').maxLength,150);assert.equal($('reference').maxLength,300);
+    $('contact').value='6'.repeat(151);enviar();await new Promise(r=>setImmediate(r));
+    assert.match($('formIssues').textContent,/Contato — use no máximo 150/);
+    // Cancelar limpa tudo, inclusive tipo, risco e a lista.
+    $('cancelBtn').click();
+    for(const id of ['typeChips','riskGroup','severityChips'])assert.equal($(id).classList.contains('error'),false,id);
+    for(const id of ['typeError','riskError','severityError','mapError'])assert.equal($(id).classList.contains('show'),false,id);
+    assert.equal($('formIssues').hidden,true);
+    // Formulário vazio: todas as pendências na primeira tentativa, inclusive os termos.
+    enviar();await new Promise(r=>setImmediate(r));
+    const itens=[...$('formIssues').querySelectorAll('li')].map(li=>li.textContent);
+    for(const nome of ['Tipo de ocorrência','Relato','Risco à vida','Município','Endereço ou ponto de referência','Tamanho estimado do fogo','Termos de privacidade'])
+      assert.ok(itens.some(t=>t.startsWith(nome)),nome);
+    assert.match($('toast').textContent,/Faltam 7 itens/);
+    // Envio válido: o protocolo devolvido pelo servidor chega à confirmação.
+    for(const [g,v] of [['typeChips','queimada'],['riskGroup','nao'],['severityChips','medio']])fw.document.querySelector(`#${g} [data-value="${v}"]`).click();
+    $('description').value=payload.descricao;$('city').value='Cuiabá';$('streetName').value='Rua Teste';$('lgpdConsent').checked=true;
+    enviar();await new Promise(r=>setTimeout(r,20));
+    assert.equal(enviados,1);
+    assert.equal(oferta.protocolo,'QMD-2026-'+'C'.repeat(32));
+  }finally{formDom.window.close();}
+  // A caixa do protocolo só aceita o formato do servidor e não usa innerHTML com o valor.
+  const protoDom=new JSDOM('<body><div id="c"></div></body>',{url:'http://localhost:5500/denuncia.html',runScripts:'outside-only'});
+  try{
+    protoDom.window.AQ={};protoDom.window.eval(read('js/vinculo-servidor.js'));
+    const c=protoDom.window.document.getElementById('c');
+    protoDom.window.AQ.mostrarProtocolo(c,'<img src=x>');assert.equal(c.children.length,0);
+    protoDom.window.AQ.mostrarProtocolo(c,'QMD-2026-'+'D'.repeat(32));assert.match(c.textContent,/QMD-2026-D{32}/);
+  }finally{protoDom.window.close();}
+}
+console.log('PASS: formulário lista todas as pendências, barra ponto fora de MT e textos acima do limite, Cancelar limpa os avisos e a confirmação mostra o protocolo.');

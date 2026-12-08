@@ -24,7 +24,20 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
     if (req.method==='OPTIONS') return new Response(null,{status:204,headers});
     if (req.method!=='POST') return responder(405,{code:'method_not_allowed'});
     const limite = (code,msg) => responder(429,{code,msg});
-    const bloqueado = () => limite('login_bloqueado','Aguarde antes de tentar entrar com este e-mail novamente.');
+    // Sem reserva: diz se é bloqueio (e quanto falta, com a saída pela redefinição de senha,
+    // que desbloqueia) ou só outra tentativa ainda em andamento (duplo toque, duas abas).
+    async function bloqueado(chave) {
+      let situacao = null;
+      try { situacao = await rpc('situacao_login_protegido',{p_chave:chave}); } catch {}
+      if (situacao?.em_andamento) {
+        return limite('login_em_andamento','Já existe uma tentativa de entrar com este e-mail em andamento. Aguarde alguns segundos e tente de novo.');
+      }
+      const ate = situacao?.bloqueado_ate ? Date.parse(situacao.bloqueado_ate) : NaN;
+      const minutos = Number.isFinite(ate) ? Math.max(1, Math.ceil((ate - Date.now()) / 60000)) : null;
+      return responder(429,{code:'login_bloqueado', ...(minutos ? {minutos} : {}),
+        msg:(minutos ? `Muitas tentativas com este e-mail. Tente de novo em ${minutos} min` : 'Muitas tentativas com este e-mail. Tente de novo mais tarde')
+          + ' ou use "Esqueci minha senha" para criar uma nova senha e entrar na hora.'});
+    }
     try {
       if (Number(req.headers.get('content-length')) > 8192) return responder(413,{code:'invalid_request'});
       const ip = (req.headers.get('x-forwarded-for') || '').split(',').at(-1).trim();
@@ -39,7 +52,7 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
       const chave = await assinar('login-conta:'+email);
       const reserva = {p_chave:chave,p_reserva:crypto.randomUUID()};
       if (!await rpc('reservar_login_protegido',reserva)) {
-        return bloqueado();
+        return bloqueado(chave);
       }
       let resultado = 'outro';
       let conclusao;
@@ -65,7 +78,7 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
         if (!resposta.ok && code==='invalid_credentials') {
           resultado = 'falha';
           const restantes = await concluir();
-          if (restantes===0) return bloqueado();
+          if (restantes===0) return bloqueado(chave);
           if (restantes===1) return responder(400,{code:'login_resta_uma',msg:'E-mail ou senha incorretos. Resta uma tentativa antes do bloqueio.'});
           if (restantes===2) return responder(400,{code:'login_restam_duas',msg:'E-mail ou senha incorretos. Restam duas tentativas antes do bloqueio.'});
           return responder(400,{code:'invalid_credentials',msg:'E-mail ou senha incorretos.'});
