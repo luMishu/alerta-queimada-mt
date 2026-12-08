@@ -13,7 +13,8 @@
     ativoLocal = false,
     opening = false,
     versao = 0,
-    previewURL = null;
+    previewURL = null,
+    tipoSessaoAnterior;
   const formatos = { "audio/webm": "webm", "audio/ogg": "ogg", "audio/mp4": "m4a" };
   function tipoAudio(tipo) {
     const mime = tipo.split(";")[0].trim().toLowerCase();
@@ -65,10 +66,23 @@
     const el = $("audioStatus");
     if (el && el.textContent !== texto) el.textContent = texto;
   }
+  function prepararSessaoDeAudio() {
+    const sessao = navigator.audioSession;
+    if (!sessao) return;
+    try {
+      const anterior = sessao.type;
+      sessao.type = "play-and-record";
+      tipoSessaoAnterior = anterior;
+    } catch {}
+  }
   function release() {
     clearInterval(temporizador);
     fluxoAudio?.getTracks().forEach((track) => track.stop());
     fluxoAudio = null;
+    if (tipoSessaoAnterior !== undefined) {
+      try { navigator.audioSession.type = tipoSessaoAnterior; } catch {}
+      tipoSessaoAnterior = undefined;
+    }
   }
   function renderizar() {
     if (!$("audioRecord")) return;
@@ -182,6 +196,7 @@
       renderizar();
       situacao("Aguardando permissão do microfone…");
       try {
+        prepararSessaoDeAudio();
         const acquired = await navigator.mediaDevices.getUserMedia({
           audio: true,
         });

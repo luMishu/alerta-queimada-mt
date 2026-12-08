@@ -100,8 +100,11 @@ const movel = audioMovel.window;
 movel.HTMLMediaElement.prototype.pause = () => {};
 movel.URL.createObjectURL = () => 'blob:gravacao-teste';
 movel.URL.revokeObjectURL = () => {};
+const sessaoMovel = {type:'auto'};
+Object.defineProperty(movel.navigator,'audioSession',{value:sessaoMovel});
 Object.defineProperty(movel.navigator,'mediaDevices',{value:{
   getUserMedia:async restricoes=>{
+    assert.equal(sessaoMovel.type,'play-and-record');
     assert.equal(restricoes.audio,true);
     assert.equal(restricoes.video,undefined);
     return {getTracks:()=>[{stop(){}}]};
@@ -136,6 +139,7 @@ assert.equal(movel.FFAudio.isRecording(),true);
 gravarMovel.click();
 assert.equal(movel.FFAudio.file().type,'audio/mp4');
 assert.equal(movel.FFAudio.file().name,'relato.m4a');
+assert.equal(sessaoMovel.type,'auto');
 assert.deepEqual(formatosTentados,['audio/mp4',undefined]);
 outroFormatoDisponivel = true;
 movel.confirm = () => true;
