@@ -588,7 +588,6 @@ const eventosLogin = (await db.query('select public.alertas_login_administracao(
 assert.equal(eventosLogin.length,1);
 assert.equal(eventosLogin[0].falhas,5);
 await db.exec('reset role');
-// Redefinir a senha desbloqueia; a situação diz quanto falta ou que há tentativa em andamento.
 {
   const situacao = async () => (await db.query('select public.situacao_login_protegido($1) as s',[chaveLogin])).rows[0].s;
   await db.exec('set role service_role');

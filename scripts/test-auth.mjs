@@ -141,7 +141,6 @@ await submitRecovery();assert.match(rw.document.getElementById('toast').textCont
 rw.document.getElementById('recNewPass2').value='Teste12!';await submitRecovery();assert.equal(resets,1);
 recovery.window.close();console.log('PASS: recuperação preserva privacidade e não permite trocar senha com código inválido.');
 
-
 for (const [perfil, destino] of [['admin', 'painel-admin.html'], ['bombeiro', 'painel-bombeiro.html'], ['cidadao', null], [null, null]]) {
   for (const pagina of ['', 'index.html', 'denuncia', 'acompanhar.html', ...(destino ? ['painel-admin', 'painel-bombeiro.html'] : [])]) {
     const dataset = {};
@@ -282,8 +281,6 @@ for (let entrada=0; entrada<2; entrada++) {
 }
 console.log('PASS: ocultar o aviso não impede que ele apareça na próxima entrada.');
 
-// Sem reserva: o login diz quanto falta do bloqueio (com a saída por "Esqueci minha senha")
-// ou que só há outra tentativa em andamento, em vez de "Aguarde" para tudo.
 {
   let situacao;
   const login = criarLoginProtegido({
@@ -309,7 +306,6 @@ console.log('PASS: ocultar o aviso não impede que ele apareça na próxima entr
   situacao=null;
   corpo=await (await tentar()).json();
   assert.equal(corpo.error_code,'login_bloqueado');assert.match(corpo.msg,/mais tarde ou use "Esqueci minha senha"/);
-  // O site mostra a mensagem do servidor (com o tempo) e explica CPF ou telefone repetidos no cadastro.
   const aw=new JSDOM('<body></body>',{url:'https://example.invalid/',runScripts:'outside-only'}).window;
   aw.FIRE_FORCE_SUPABASE={url:'https://example.invalid',publishableKey:'x'};aw.supabase={createClient:()=>({auth:{onAuthStateChange(){}}})};
   aw.eval(fs.readFileSync(new URL('../frontend/auth-client.js',import.meta.url),'utf8'));

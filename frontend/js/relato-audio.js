@@ -72,8 +72,6 @@
     el.classList.toggle("aviso", aviso);
   }
   const relogio = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-  /* No celular a tela apaga sozinha (no iPhone, 30 s sem toque) e o navegador deixa de
-     captar o microfone. Durante a gravação pedimos para manter a tela ligada. */
   async function manterTelaLigada() {
     try {
       if (!navigator.wakeLock?.request || document.visibilityState !== "visible") return;
@@ -88,8 +86,6 @@
     travaTela = null;
     try { trava?.release?.()?.catch?.(() => {}); } catch {}
   }
-  /* Microfone desligado (ligação, outro aplicativo, tela bloqueada) ou página escondida:
-     para a gravação e guarda o que já foi gravado, avisando que ela foi interrompida. */
   function interromper(tentativa, motivo) {
     if (tentativa !== versao || !ativoLocal) return;
     motivoInterrupcao = motivoInterrupcao || motivo;
@@ -292,7 +288,6 @@
           blob = audio;
           savedAt = Date.now();
           renderizar();
-          // Parada que a pessoa não pediu (nem o limite de 2 min): a gravação foi interrompida.
           if (!paradaEsperada) {
             situacao(
               `Gravação interrompida aos ${relogio(duracaoLocal)}: ${MOTIVOS[motivoInterrupcao] || MOTIVOS.microfone}. ` +
@@ -307,7 +302,6 @@
         };
         gravador.onerror = () => {
           if (tentativa !== versao) return;
-          // Tenta guardar o que já foi gravado; o navegador costuma encerrar com "stop".
           motivoInterrupcao = motivoInterrupcao || "erro";
           try { if (gravador.state !== "inactive") gravador.stop(); } catch {}
           setTimeout(() => {
@@ -346,7 +340,6 @@
       }
     });
     $("audioDelete").addEventListener("click", limpar);
-    // Ao bloquear a tela ou trocar de aplicativo, o celular corta o microfone da página.
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") interromper(versao, "tela");
     });

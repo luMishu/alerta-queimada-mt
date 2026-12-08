@@ -538,10 +538,6 @@
     }, 15000);
   }
   let widgetStarted = false;
-  /* No celular, o botão do VLibras fica no meio da lateral direita e cobre conteúdo
-     (o "193" do aviso de emergência, o "Baixar áudio" do relato). Ele é desenhado no
-     shadow DOM aberto do plugin, então a regra entra lá: em telas estreitas o botão vai
-     para o canto inferior direito (o de acessibilidade fica no esquerdo). */
   function ajustarBotaoLibras(tentativas = 0) {
     const raiz = document.getElementById("vlibras-access-wrapper")?.shadowRoot;
     if (!raiz) {

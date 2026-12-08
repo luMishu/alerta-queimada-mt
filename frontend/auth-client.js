@@ -51,7 +51,6 @@
     if (code === 'email_not_confirmed') return 'Confirme seu e-mail com o código recebido antes de entrar.';
     if (code === 'login_resta_uma') return 'E-mail ou senha incorretos. Resta uma tentativa antes do bloqueio.';
     if (code === 'login_restam_duas') return 'E-mail ou senha incorretos. Restam duas tentativas antes do bloqueio.';
-    // O servidor diz quanto falta e que "Esqueci minha senha" desbloqueia na hora.
     if (code === 'login_bloqueado') return /^Muitas tentativas com este e-mail/.test(text) ? text
       : 'Muitas tentativas com este e-mail. Tente de novo mais tarde ou use "Esqueci minha senha" para criar uma nova senha e entrar na hora.';
     if (code === 'login_em_andamento') return 'Já existe uma tentativa de entrar com este e-mail em andamento. Aguarde alguns segundos e tente de novo.';
@@ -69,7 +68,6 @@
     if (code === 'telegram_unavailable') return 'A conexão com o Telegram ainda não está disponível.';
     if (code === 'oauth_cancelled') return 'Login com o Google cancelado.';
     if (code === 'oauth_failed') return 'Não foi possível entrar com o Google. Tente novamente.';
-    // O banco recusa CPF ou telefone já usados por outra conta (o Supabase só devolve um erro genérico).
     if (/database error saving new user|duplicate key/i.test(text)) return 'Não foi possível criar a conta: o CPF ou o telefone informado já está em uso por outra conta. Se a conta é sua, entre ou use "Esqueci minha senha".';
     return 'Não foi possível concluir a operação. Confira os dados e tente novamente.';
   }

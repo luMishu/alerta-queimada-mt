@@ -214,8 +214,6 @@ const MT_CENTER = { lat: -12.64, lng: -55.42 };
 const MT_ZOOM   = 6;
 let map, geocoder, autocomplete, marker;
 
-/* Mesma área aceita pelo servidor (supabase/functions/denuncias/validation.mjs):
-   um ponto fora dela é recusado no envio, então avisamos antes. */
 const MT_LIMITES = { sul: -18.1, norte: -7.3, oeste: -61.7, leste: -50.2 };
 const dentroDeMT = (lat, lng) => lat >= MT_LIMITES.sul && lat <= MT_LIMITES.norte
   && lng >= MT_LIMITES.oeste && lng <= MT_LIMITES.leste;
@@ -229,13 +227,6 @@ function conferirPontoMT(lat, lng){
   return !fora;
 }
 
-/* Restaura o rascunho (se houver) imediatamente, sem depender do Google
-   Maps ter carregado — assim os campos de texto/seleção voltam mesmo que
-   o mapa demore, falhe ou nunca chame o callback. Só a coordenada do
-   marcador (se existir) fica pendente até o mapa ficar pronto.
-   IMPORTANTE: isso só pode rodar depois que "map" (acima) já foi
-   declarado com let — chamar antes disso lança ReferenceError (TDZ)
-   e a restauração falha silenciosamente. */
 (function restaurarRascunhoInicial(){
   const restaurou = restaurarRascunho();
   if(restaurou) showToast("Rascunho restaurado. Continue de onde parou.");
@@ -306,7 +297,6 @@ function initApp(){
       const lat = place.geometry.location.lat();
       const lng = place.geometry.location.lng();
       if(!dentroDeMT(lat, lng)){
-        // Não troca o município digitado pelo de outro estado.
         map.setZoom(15); map.panTo({ lat, lng });
         setMarker(lat, lng, { fillInput: false });
         showToast("Esse local fica fora de Mato Grosso. Escolha um local dentro de MT.");
@@ -421,7 +411,6 @@ function clearMarker(){
 let geocodeRequest = 0;
 function reverseGeocode(lat, lng, { overwrite = false } = {}){
   if(!dentroDeMT(lat, lng)){
-    // Fora de MT o Google devolveria um município de outro estado.
     geocodeRequest++;
     showToast("Esse ponto fica fora de Mato Grosso. O endereço não foi preenchido.");
     return;
@@ -554,7 +543,6 @@ mediaInput.addEventListener("change", () => {
   validarArquivos();
 });
 
-
 function markError(fieldEl){ fieldEl.classList.add("error"); }
 function clearError(fieldEl){ fieldEl.classList.remove("error"); }
 
@@ -571,7 +559,6 @@ function getReportCoords(){
     || Math.abs(coords.latitude) > 90 || Math.abs(coords.longitude) > 180) return null;
   return coords;
 }
-/* Limites do servidor (validation.mjs): acima deles o campo seria apagado sem aviso. */
 const LIMITES_TEXTO = [
   { input: streetName, campo: "streetNameField", label: "Nome da via", max: 150 },
   { input: streetNumber, campo: "streetNumberField", label: "Número ou km", max: 150 },
@@ -579,8 +566,6 @@ const LIMITES_TEXTO = [
   { input: reference, campo: "referenceField", label: "Ponto de referência", max: 300 },
   { input: document.getElementById("contact"), campo: "contactField", label: "Contato", max: 150 }
 ];
-/* Confere tudo de uma vez (inclusive os termos) e devolve cada pendência com um nome
-   que a pessoa entende, na ordem em que aparece na página. */
 function validateForm(){
   const issues = [];
   const add = (el, label, hint) => { if(el && !issues.some(i => i.el === el)) issues.push({ el, label, hint }); };
@@ -633,8 +618,6 @@ function validateForm(){
   return { ok: issues.length === 0, issues };
 }
 
-/* Lista de pendências logo acima do botão Enviar. Aparece depois da primeira tentativa,
-   acompanha as correções e some quando tudo estiver certo. */
 let mostrarPendencias = false;
 const issuesBox = document.createElement("div");
 issuesBox.className = "form-issues"; issuesBox.id = "formIssues"; issuesBox.hidden = true;
@@ -672,8 +655,6 @@ function revalidar(){
   if(event.target?.closest?.("#formIssues, #cancelBtn")) return;
   revalidar();
 }));
-
-/* ===== PERSISTÊNCIA DO FORMULÁRIO (rascunho) ===== */
 
 function salvarRascunho(){
   if(!reportForm) return;
@@ -801,7 +782,6 @@ function restaurarRascunho(){
         } catch (e) {   }
       } else {
         pendingCoords = draft.coordenadas;
-        // Mostra o ponto já recuperado mesmo antes de o mapa carregar.
         updateCoords(draft.coordenadas.latitude, draft.coordenadas.longitude);
       }
     }
@@ -918,7 +898,6 @@ reportForm.addEventListener("submit", async (e) => {
   mostrarPendencias = true;
   renderPendencias(issues);
   if(!ok){
-    // Diz o que falta e leva ao primeiro item; a lista completa fica acima do botão.
     showToast(issues.length === 1
       ? "Falta: " + issues[0].label + " (" + issues[0].hint + ")."
       : "Faltam " + issues.length + " itens. Veja a lista acima do botão Enviar.");

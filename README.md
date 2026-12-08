@@ -85,6 +85,7 @@ sem o mapa.
 - `supabase/` contém o banco, as migrations e as funções de servidor.
 - `backend/` guarda o guia de configuração e publicação do Supabase.
 - `scripts/` tem as ferramentas de execução, testes e empacotamento.
+- [`COMENTARIOS-DO-CODIGO.md`](COMENTARIOS-DO-CODIGO.md) guarda as explicações que antes ficavam em comentários no código.
 
 ## Executar e testar
 

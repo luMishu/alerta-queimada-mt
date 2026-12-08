@@ -33,8 +33,6 @@
         button.textContent=`Abrir anexo ${i+1}`;link.textContent=`Visualizar anexo ${i+1}`;
         link.target='_blank';link.rel='noopener noreferrer';link.hidden=true;hint.setAttribute('role','status');
         let timer,expires=0,audioLocal=null;
-        // O link assinado dura 60 s. O áudio é baixado inteiro enquanto o link vale e toca da
-        // memória: antes o player era desligado aos 55 s e relatos mais longos eram cortados.
         function expire(){if(player&&!audioLocal){player.pause();player.removeAttribute('src');player.hidden=true;}link.hidden=true;link.removeAttribute('href');button.textContent=`Abrir anexo ${i+1}`;hint.textContent=audioLocal?'Áudio carregado. O link para baixar expirou; abra de novo se precisar baixar.':'O link expirou. Abra o anexo novamente para continuar.';}
         link.onclick=event=>{if(Date.now()>=expires){event.preventDefault();expire();}};
         async function carregarAudio(url){
@@ -48,7 +46,7 @@
             player.src=audioLocal;
           }catch(error){
             if(!(error instanceof TypeError))throw error;
-            player.src=url; // sem acesso direto ao arquivo: toca pelo link enquanto ele vale
+            player.src=url;
           }
         }
         button.onclick=async()=>{

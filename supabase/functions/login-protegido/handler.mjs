@@ -24,8 +24,6 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
     if (req.method==='OPTIONS') return new Response(null,{status:204,headers});
     if (req.method!=='POST') return responder(405,{code:'method_not_allowed'});
     const limite = (code,msg) => responder(429,{code,msg});
-    // Sem reserva: diz se é bloqueio (e quanto falta, com a saída pela redefinição de senha,
-    // que desbloqueia) ou só outra tentativa ainda em andamento (duplo toque, duas abas).
     async function bloqueado(chave) {
       let situacao = null;
       try { situacao = await rpc('situacao_login_protegido',{p_chave:chave}); } catch {}

@@ -125,8 +125,6 @@
           });
           aviso.textContent = 'Denúncia enviada com sucesso.';
         } catch (erro) {
-          // Recusa definitiva do servidor (dados inválidos, por exemplo): reenviar não muda
-          // nada. Antes ela era reenviada a cada volta à página e ficava "pendente" para sempre.
           const recusada = !erro.falhaConexao && erro.status >= 400 && erro.status < 500
             && ![408, 425, 429].includes(erro.status);
           if (recusada) {
