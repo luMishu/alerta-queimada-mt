@@ -31,3 +31,16 @@
   border-radius: .35rem;
   cursor: pointer;
 }
+
+.fila-denuncias {
+  margin: 1rem auto;
+  width: min(100% - 2rem, 55rem);
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  overflow-wrap: anywhere;
+}
+
+.fila-denuncias .btn {
+  margin: .25rem .5rem .25rem 0;
+}

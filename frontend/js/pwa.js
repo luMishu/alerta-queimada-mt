@@ -30,7 +30,7 @@
     aviso.hidden = !offline && !temAtualizacao;
     atualizar.hidden = offline || paginaDenuncia || !temAtualizacao;
     mensagem.textContent = offline
-      ? 'Sem internet. Conecte-se para enviar denúncias. Em caso de perigo imediato, ligue 193.'
+      ? 'Sem internet. Você pode guardar uma denúncia anônima para enviar quando a conexão voltar. Em caso de perigo imediato, ligue 193.'
       : temAtualizacao && paginaDenuncia
         ? 'Nova versão disponível. Termine de preencher a denúncia e atualize em outra página.'
         : temAtualizacao ? 'Nova versão disponível.' : '';

@@ -13,11 +13,11 @@
     if(token)headers.Authorization='Bearer '+token;
     if(!(body instanceof FormData))headers['Content-Type']='application/json';
     let response;
-    try{response=await fetch(config.url+'/functions/v1/denuncias',{method:'POST',headers,body:body instanceof FormData?body:JSON.stringify(body)});}
-    catch(_){throw Error('Não foi possível conectar. Confira sua internet e tente novamente.');}
+    try{response=await fetch(config.url+'/functions/v1/denuncias',{method:'POST',headers,body:body instanceof FormData?body:JSON.stringify(body),signal:AbortSignal.timeout(90000)});}
+    catch(_){throw Object.assign(Error('Não foi possível conectar. Confira sua internet e tente novamente.'),{falhaConexao:true});}
     let result;
     try{result=await response.json();}catch(_){throw Error('O servidor está indisponível. Tente novamente.');}
-    if(!response.ok)throw Error(result.error||'Não foi possível concluir o envio. Tente novamente.');
+    if(!response.ok)throw Object.assign(Error(result.error||'Não foi possível concluir o envio. Tente novamente.'),{status:response.status});
     return result;
   }
   AQ.reports={

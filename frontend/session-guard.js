@@ -10,7 +10,18 @@
     const painel = paineis[profile?.perfil];
     return painel && somentePainel.has(page) && page !== painel ? painel : null;
   }
-  AQ.authReady = AQ.auth.refresh().then(profile => {
+  const formularioPublico = ['index.html', 'denuncia.html'].includes(page);
+  // O cache de perfil serve aqui só para impedir o uso do formulário por
+  // uma conta operacional conhecida. A autorização online segue no servidor.
+  const perfilOffline = () => {
+    if (localStorage.getItem('admin') || localStorage.getItem('operador')) {
+      throw Error('Conecte-se para acessar o painel da sua conta.');
+    }
+    return null;
+  };
+  const sessao = formularioPublico && navigator.onLine === false
+    ? Promise.resolve().then(perfilOffline) : AQ.auth.refresh();
+  AQ.authReady = sessao.then(profile => {
     document.documentElement.dataset.podeDenunciar = String(!profile || profile.perfil === 'cidadao');
     const painel = page === 'acompanhar.html' && profile?.perfil === 'cidadao'
       ? 'minhas-denuncias.html'

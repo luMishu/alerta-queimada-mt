@@ -8,6 +8,7 @@
     <script defer src="vendor/supabase-2.118.0.js"></script>
     <script defer src="supabase-config.js"></script>
     <script defer src="auth-client.js"></script>
+    <script defer src="reports-client.js"></script>
     <script defer src="session-guard.js"></script>
     <script async fetchpriority="low" src="bibliotecas/icones/lucide.min.js" onload="lucide.createIcons()"></script>
     <script defer src="theme.js"></script>
@@ -37,6 +38,7 @@
   <body class="citizen-explorer">
     <p id="estadoPaginaInicial" role="status">Carregando o Alerta Queimada…</p>
     <div class="page" id="paginaInicial" hidden>
+      <section class="fila-denuncias" id="filaDenuncias" aria-label="Denúncias deste aparelho" hidden></section>
       <header>
         <a href="index.html" class="brand">
           <span class="brand-mark"><i data-lucide="flame"></i></span>
@@ -285,7 +287,9 @@
     <div class="toast" id="toast"></div>
 
     <script defer src="localizacao-inicial.js"></script>
+    <script defer src="js/vinculo-servidor.js"></script>
     <script defer src="index.js"></script>
+    <script defer src="js/fila-denuncias.js"></script>
     <script defer src="js/acessibilidade.js"></script>
   </body>
 </html>

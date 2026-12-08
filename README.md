@@ -89,3 +89,12 @@ Supabase está em `frontend/supabase-config.js` e determina qual projeto o site 
 
 Para colaborar, faça suas alterações em uma branch e abra um pull request.
 Credenciais e arquivos `.env` ficam fora do Git.
+
+### Testar denúncia anônima sem conexão
+
+1. Com `npm start`, abra `http://127.0.0.1:5500` no Chrome com internet e aguarde o service worker ficar ativo em **DevTools → Application → Service Workers**. No celular, use uma publicação de teste em HTTPS e abra o aplicativo online pelo menos uma vez.
+2. Em **Network**, selecione **Offline**. Recarregue o início, abra o formulário e selecione o envio anônimo. Escolha o município e informe um ponto de referência se o mapa e o GPS estiverem indisponíveis. Use texto ou grave áudio.
+3. Selecione **Guardar para enviar depois** e confirme. Reabra o início ainda sem conexão e confira o estado pendente. A fila guarda os dados e anexos no aparelho por até 24 horas e oferece exclusão.
+4. Restaure a conexão com o aplicativo aberto ou reabra-o online. O aviso de envio depende da confirmação do servidor e oferece a opção de acompanhar o relato com uma conta. Se houver falha, use **Tentar enviar agora**.
+
+Configure o frontend para usar um Supabase de teste antes de reconectar, pois o envio cria uma denúncia no projeto configurado. A entrega usa o endpoint e a chave de envio já existentes. O login, os painéis e os mapas dependem de conexão.

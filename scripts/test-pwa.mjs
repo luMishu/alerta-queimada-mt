@@ -8,9 +8,11 @@ const eventos = new Map();
 const guardados = new Map();
 const removidos = [];
 const cache = {
-  async add(pedido) {
-    assert.equal(pedido.credentials, 'omit');
-    guardados.set(pedido.url, 'aviso offline');
+  async addAll(pedidos) {
+    for (const pedido of pedidos) {
+      assert.equal(pedido.credentials, 'omit');
+      guardados.set(pedido.url, pedido.url === paginaOffline ? 'aviso offline' : pedido.url);
+    }
   },
   async match(url) { return guardados.get(url); },
 };
@@ -46,21 +48,26 @@ function emitir(tipo, dados = {}) {
 }
 
 await emitir('install');
-assert.deepEqual([...guardados.keys()], [paginaOffline]);
+assert.ok(guardados.has(paginaOffline));
+assert.ok(!guardados.has(escopo + 'minhas-denuncias.html'));
 await emitir('activate');
 assert.deepEqual(removidos, ['alerta-queimada-offline:' + escopo + ':antigo']);
 const navegacao = { method: 'GET', mode: 'navigate', url: escopo + 'minhas-denuncias.html' };
 assert.equal(await emitir('fetch', { request: navegacao }), 'página da rede');
 online = false;
+assert.equal(await emitir('fetch', { request: {...navegacao, url:escopo} }), escopo + 'index.html');
+assert.equal(await emitir('fetch', { request: {...navegacao, url:escopo+'denuncia.html'} }), escopo + 'denuncia.html');
+assert.equal(await emitir('fetch', { request: {...navegacao, mode:'cors', url:escopo+'js/fila-denuncias.js'} }), escopo + 'js/fila-denuncias.js');
 assert.equal(await emitir('fetch', { request: navegacao }), 'aviso offline');
 for (const request of [
   { ...navegacao, url: 'https://externo.invalid/app/' },
   { ...navegacao, url: escopo + 'anexo', mode: 'cors' },
   { ...navegacao, method: 'POST' }
 ]) assert.equal(emitir('fetch', { request }), undefined);
-assert.deepEqual([...guardados.keys()], [paginaOffline]);
+assert.ok(guardados.has(paginaOffline));
+assert.ok(!guardados.has(escopo + 'minhas-denuncias.html'));
 await emitir('message', { data: 'outra-mensagem' });
 assert.equal(ativacoes, 0);
 await emitir('message', { data: 'ativar-nova-versao' });
 assert.equal(ativacoes, 1);
-console.log('PASS: o PWA usa a rede para denúncias e contas, guarda somente o aviso público e ativa a atualização a pedido.');
+console.log('PASS: o PWA abre início e formulário offline, mantém contas e APIs na rede e ativa a atualização a pedido.');

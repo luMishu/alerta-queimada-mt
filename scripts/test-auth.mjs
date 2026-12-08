@@ -151,7 +151,7 @@ for (const [perfil, destino] of [['admin', 'painel-admin.html'], ['bombeiro', 'p
     let redirecionamento;
     const AQ = { auth: { refresh: async () => perfil ? { perfil } : null } };
     vm.runInNewContext(source('session-guard.js'), {
-      AQ, setInterval() {}, document: { documentElement: { dataset }, addEventListener() {} },
+      AQ, navigator: { onLine: true }, setInterval() {}, document: { documentElement: { dataset }, addEventListener() {} },
       location: { pathname: '/' + pagina, replace: endereco => { redirecionamento = endereco; } }
     });
     const destinoEsperado = perfil === 'cidadao' && pagina === 'acompanhar.html' ? 'minhas-denuncias.html' : destino;
@@ -167,6 +167,23 @@ for (const [perfil, destino] of [['admin', 'painel-admin.html'], ['bombeiro', 'p
   }
 }
 console.log('PASS: cidadão e visitante acessam o início e a denúncia; bombeiro e administrador retornam ao respectivo painel.');
+
+for (const contaOperacional of [false, true]) {
+  const dataset = {};
+  const AQ = { auth: { refresh: async () => assert.fail('Consulta online em modo offline') } };
+  vm.runInNewContext(source('session-guard.js'), {
+    AQ, navigator: { onLine: false },
+    localStorage: { getItem: chave => contaOperacional && chave === 'operador' ? '{}' : null },
+    document: { documentElement: { dataset } },
+    location: { pathname: '/denuncia.html' }
+  });
+  if (contaOperacional) await assert.rejects(AQ.authReady, /painel da sua conta/);
+  else {
+    assert.equal(await AQ.authReady, null);
+    assert.equal(dataset.podeDenunciar, 'true');
+  }
+}
+console.log('PASS: o formulário offline funciona sem consulta de sessão e bloqueia perfil operacional conhecido.');
 
 const resultadosLogin = [];
 const bloqueios = new Map();

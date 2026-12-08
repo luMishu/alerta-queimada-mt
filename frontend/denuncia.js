@@ -247,6 +247,10 @@ const mapaElemento = document.getElementById("map");
 let scriptMapa;
 function carregarMapa() {
   if (scriptMapa || !mapaElemento.dataset.mapaSrc) return;
+  if (!navigator.onLine) {
+    mapaElemento.textContent = "Mapa indisponível sem internet. Use o GPS ou informe o endereço manualmente.";
+    return;
+  }
   observadorMapa?.disconnect();
   window.initGoogleMaps = initApp;
   scriptMapa = document.createElement("script");
@@ -267,6 +271,7 @@ const observadorMapa = typeof IntersectionObserver === "function"
 if (observadorMapa) observadorMapa.observe(mapaElemento);
 else carregarMapa();
 locationSearch.addEventListener("focus", carregarMapa);
+window.addEventListener("online", carregarMapa);
 function initApp(){
   geocoder = new google.maps.Geocoder();
   map = new google.maps.Map(document.getElementById("map"), {
@@ -809,6 +814,14 @@ async function confirmarEnvio(duplicata, distante, repetidaNaAba) {
 }
 
 /* SUBMIT */
+function atualizarBotaoDeEnvio() {
+  const botao = reportForm.querySelector('button[type="submit"]');
+  if (!botao.disabled) botao.textContent = navigator.onLine === false
+    ? "Guardar para enviar depois" : "Enviar denúncia";
+}
+window.addEventListener("online", atualizarBotaoDeEnvio);
+window.addEventListener("offline", atualizarBotaoDeEnvio);
+atualizarBotaoDeEnvio();
 let submitting=false, submissionKey=crypto.randomUUID(), submissionSignature='', proof;
 reportForm.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -837,6 +850,10 @@ reportForm.addEventListener("submit", async (e) => {
     return;
   }
 
+  if (navigator.onLine === false && linkChoice !== "anonima") {
+    showToast("Sem internet. Selecione o envio anônimo para guardar a denúncia neste aparelho.");
+    return;
+  }
   if(linkChoice !== "anonima" && !currentUser){
     if (!await salvarRascunhoCompleto()) return;
     showToast("Faça login para acompanhar. Seus dados foram salvos.");
@@ -892,6 +909,26 @@ reportForm.addEventListener("submit", async (e) => {
   submitting=true;
   const submitBtn=reportForm.querySelector('button[type="submit"]'),original=submitBtn.innerHTML;
   submitBtn.disabled=true;submitBtn.textContent='Enviando denúncia e anexos...';cancelBtn.disabled=true;
+  async function guardarParaReconexao() {
+    if (novaDenuncia.vincular || !AQ.filaDenuncias) throw Error("Conecte-se à internet para enviar esta denúncia.");
+    const confirmacao = confirm(
+      "Guardar esta denúncia anônima por até 24 horas e tentar enviar quando a conexão voltar? " +
+      "O relato, a localização e os anexos ficam neste aparelho. O contato preenchido não será enviado."
+    );
+    if (!confirmacao) return;
+    try {
+      await AQ.filaDenuncias.guardar(novaDenuncia, files, submissionKey, proof, recording);
+    } catch {
+      throw Error("O aparelho não conseguiu guardar a denúncia. Mantenha o formulário aberto e tente novamente.");
+    }
+    cancelBtn.disabled = false;
+    cancelBtn.click();
+    submissionKey = crypto.randomUUID();
+    submissionSignature = "";
+    proof = undefined;
+    showToast("Denúncia guardada. Aguarde a confirmação de envio. Em caso de perigo imediato, ligue 193.");
+    document.getElementById("filaDenuncias")?.scrollIntoView({ block: "center" });
+  }
   try {
     const hash = await hashLocalRelato(novaDenuncia).catch(() => null);
     const repetidaNaAba = relatosRecentesDaAba().some(relato => relato.hash === hash);
@@ -907,11 +944,21 @@ reportForm.addEventListener("submit", async (e) => {
       proof = claim.secret;
       submissionKey = claim.submissionKey;
     }
-    await AQ.reports.submit(novaDenuncia,files,submissionKey,novaDenuncia.vincular ? null : proof,recording);
+    if (navigator.onLine === false) {
+      await guardarParaReconexao();
+      return;
+    }
+    try {
+      await AQ.reports.submit(novaDenuncia,files,submissionKey,novaDenuncia.vincular ? null : proof,recording);
+    } catch (erro) {
+      if (novaDenuncia.vincular || (!erro.falhaConexao && navigator.onLine !== false)) throw erro;
+      await guardarParaReconexao();
+      return;
+    }
     lembrarRelatoDaAba(hash);
   }
   catch(error){showToast(error.message);return;}
-  finally {submitting=false;submitBtn.disabled=false;submitBtn.innerHTML=original;cancelBtn.disabled=false;lucide.createIcons();}
+  finally {submitting=false;submitBtn.disabled=false;submitBtn.innerHTML=original;cancelBtn.disabled=false;atualizarBotaoDeEnvio();lucide.createIcons();}
   submitBtn.disabled=true;submitting=true;
   limparRascunho();
   showToast("Denúncia registrada.");
@@ -984,7 +1031,7 @@ cancelBtn.addEventListener("click", () => {
 /* Fallback: se o Google Maps não chamar initApp em 5s,
    chama mesmo assim para restaurar o rascunho. */
 setTimeout(() => {
-  if (!map && typeof initApp === "function") {
+  if (!map && window.google?.maps?.Map && typeof initApp === "function") {
     console.warn("[maps] Google Maps não inicializou a tempo — iniciando sem mapa.");
     try { initApp(); } catch(e) { console.warn(e); }
   }
