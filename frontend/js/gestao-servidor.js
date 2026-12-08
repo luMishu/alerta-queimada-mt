@@ -1,4 +1,3 @@
-/* Indicadores do painel a partir das consultas autorizadas do Supabase. */
 window.AQ.mountAdminOverview = function (reload) {
   const $ = id => document.getElementById(id);
   const period = $('gestaoPeriod');

@@ -1,5 +1,3 @@
-/* CIDADAO DADOS */
-/* Apresentação e filtros dos relatos retornados pelo servidor. */
 window.AQCitizenData = (() => {
   const statuses = {
     pendente: {
@@ -139,8 +137,6 @@ window.AQCitizenData = (() => {
     types,
   };
 })();
-/* CIDADAO VUE */
-/* Vue 3: acompanhamento reativo, filtros, lista/cronologia e detalhes acessíveis. */
 (async () => {
   "use strict";
 

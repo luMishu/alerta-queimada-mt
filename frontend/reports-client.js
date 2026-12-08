@@ -80,8 +80,6 @@
       return data;
     },
     async mine(perfilInicial){
-      // A abertura do painel já validou esta sessão. As consultas seguintes
-      // revalidam normalmente e o banco sempre aplica as políticas de acesso.
       const profile=perfilInicial && perfilInicial===AQ.auth.current
         ? perfilInicial : await AQ.auth.refresh();
       if(profile?.perfil!=='cidadao')throw Error('Entre com uma conta de cidadão para ver suas denúncias.');

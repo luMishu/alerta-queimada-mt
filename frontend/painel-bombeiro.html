@@ -40,7 +40,8 @@
   <link rel="apple-touch-icon" href="imagens/icone-180.png">
   <link rel="stylesheet" href="css/pwa.css">
   <script defer src="js/pwa.js"></script>
-</head>
+  <link rel="icon" type="image/png" sizes="192x192" href="imagens/icone-192.png">
+  </head>
   <body data-report-role="bombeiro" class="operations-explorer">
     <div class="page">
       <header class="painel-cabecalho">
@@ -75,7 +76,6 @@
           </div>
         </div>
 
-        <!-- STATS -->
         <div class="stats">
           <div class="stat-card">
             <div class="stat-head">
@@ -114,7 +114,6 @@
           </div>
         </div>
 
-        <!-- ============ MAPA DE CALOR ============ -->
         <div class="map-card" id="mapCard">
           <div class="map-card-head">
             <h3 class="map-card-title">
@@ -154,7 +153,6 @@
           </div>
         </div>
 
-        <!-- TOOLBAR -->
         <div class="toolbar">
           <div class="search">
             <i data-lucide="search"></i>
@@ -195,7 +193,6 @@
           <p id="opsDateError" class="ops-date-error" role="alert"></p>
         </div>
 
-        <!-- TABLE -->
         <p class="card-sub" id="estadoAgrupamento" role="status"></p>
         <div class="table-wrap" id="tableWrap">
           <table>
@@ -228,7 +225,6 @@
       </footer>
     </div>
 
-    <!-- MODAL OCORRÊNCIA -->
     <div class="modal-overlay" id="modalOverlay">
       <div class="modal" role="dialog" aria-modal="true">
         <div class="modal-head">
@@ -249,7 +245,6 @@
 
     <div class="toast" id="toast"></div>
 
-    <!-- Google Maps + camada de calor compatível com a API atual -->
 
     <dialog class="report-dialog" id="reportDialog" aria-labelledby="reportTitle" aria-describedby="reportRoleNote">
       <div class="report-dialog-inner">

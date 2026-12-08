@@ -1,4 +1,3 @@
-/* Lista explícita dos campos exportáveis para cada perfil. */
 window.AQReportData = (() => {
   const labels={pendente:'Pendente',analise:'Em análise',em_andamento:'Em andamento',concluida:'Concluída',invalida:'Inválida',queimada:'Queimada',fumaca:'Fumaça densa','fogo-controlado':'Fogo controlado',pequeno:'Pequeno',medio:'Médio',grande:'Grande','muito-grande':'Muito grande',sim:'Sim',nao:'Não','nao-sei':'Não sei',facil:'Fácil acesso',moderado:'Acesso moderado',dificil:'Difícil acesso','apenas-a-pe':'Apenas a pé',ativo:'Fogo ativo',controlado:'Controlado',extinto:'Extinto'};
   const label=v=>labels[v]||v||'Não informado';
@@ -39,7 +38,6 @@ window.AQReportData = (() => {
     });
   }
   function build(records,ids,role){
-    // Revalida a lista permitida na geração, mesmo com seleção alterada no DOM.
     const selected=allowed(role).filter(c=>ids.includes(c.id));
     if(!selected.length)throw Error('Selecione pelo menos um campo para o relatório.');
     return [selected.map(c=>c.title),...records.map(r=>selected.map(c=>c.get(r)??''))];

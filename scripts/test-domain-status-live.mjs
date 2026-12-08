@@ -1,5 +1,3 @@
-// Teste remoto opt-in. Cria somente a denúncia identificada pela fixture local
-// de e-mail e muda seu status uma vez. Pode enviar um aviso ao inbox autorizado.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';

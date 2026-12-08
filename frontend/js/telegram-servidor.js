@@ -1,4 +1,3 @@
-/* O código temporário conecta o bot à conta já autenticada. */
 AQ.abrirTelegram = function () {
   const janela = document.createElement('dialog');
   janela.className = 'link-recovery-dialog';

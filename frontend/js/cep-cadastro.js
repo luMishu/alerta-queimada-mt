@@ -1,4 +1,3 @@
-/* Consulta pública de CEP. Não exige backend e mantém a edição manual disponível. */
 (() => {
   "use strict";
 

@@ -1,4 +1,3 @@
-/* Consulta a posição ao abrir o início. O formulário só a usa ao acionar o GPS. */
 (() => {
   const KEY='aq_initial_location',ATTEMPT='aq_location_attempt',TTL=5*60*1000;
   let cached=null,inFlight=null;

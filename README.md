@@ -27,9 +27,18 @@ Você pode denunciar sem criar conta. Se quiser acompanhar a ocorrência, use
 **Entrar ou criar conta** na confirmação do envio e permaneça na mesma aba.
 Depois de entrar, vá a **Minhas denúncias** e confirme o vínculo. A aba guarda
 um comprovante temporário, e o servidor verifica esse comprovante antes de
-vincular a ocorrência à conta. A denúncia continua anônima para a equipe
-operacional e aparece somente para você em **Minhas denúncias**. Acompanhar
-uma denúncia exige entrar na conta.
+vincular a ocorrência à conta. Após a confirmação, a denúncia aparece em
+**Minhas denúncias**. O bombeiro pode ver o nome da conta vinculada, o
+administrador pode ver nome e e-mail, e o vínculo fica na auditoria. Um relato
+que permanece sem vínculo continua anônimo.
+
+### Auditoria e relatórios
+
+Em **Auditoria → Ver alterações**, o administrador consulta o campo alterado
+e os valores anterior e novo, quando registrados. A auditoria identifica quem
+confirmou o vínculo e mantém o evento do envio original no histórico.
+Em **Exportar auditoria**, selecione o período no horário de Cuiabá e exporte
+em CSV ou PDF. Com as datas em branco, a consulta usa todo o histórico disponível.
 
 ## Instalar pela tela inicial
 
@@ -37,11 +46,18 @@ Abra o site publicado em HTTPS. No Android ou no computador, use **Instalar** ou
 **Adicionar à tela inicial**, conforme a opção do navegador. No iPhone, abra
 pelo Safari e use **Compartilhar → Adicionar à Tela de Início**.
 
-O sistema exige internet para preencher, enviar e acompanhar denúncias.
-Depois de uma primeira visita online, o aplicativo pode exibir um aviso de
-conexão indisponível com a orientação de ligar **193** em caso de perigo
-imediato. O aplicativo guarda apenas essa página de aviso no cache próprio.
-Sessões, anexos, relatórios e comprovantes ficam fora dele.
+Após abrir o aplicativo online e o service worker preparar os arquivos
+públicos, é possível abrir a página inicial e preencher uma denúncia anônima
+sem internet. Se o mapa estiver indisponível, selecione o município e informe
+um endereço ou ponto de referência. Use o GPS se o aparelho conseguir obter
+a posição. Em caso de perigo imediato, ligue **193**.
+
+Ao escolher **Guardar para enviar depois**, o relato, seus anexos e o
+comprovante ficam temporariamente no IndexedDB do aparelho. Você pode
+excluir a denúncia pendente. O aplicativo tenta enviá-la quando a conexão
+voltar com o PWA aberto ou na próxima abertura online. O servidor precisa
+confirmar o recebimento. Sessões e relatórios ficam fora do cache público,
+e o login e o acompanhamento usam a rede.
 
 Quando houver uma atualização, o navegador pode mostrar um aviso. Na página
 de denúncia, termine o preenchimento antes de atualizar em outra tela.
@@ -71,14 +87,14 @@ sem o mapa.
 
 ## Executar e testar
 
-Com Node.js 20 ou superior, rode na raiz do repositório:
+Com Node.js 22 ou superior, rode na raiz do repositório:
 
 ```bash
 npm ci
 npm start
 ```
 
-Abra `http://localhost:5500`. A gravação de áudio requer permissão para usar o
+Abra `http://127.0.0.1:5500`. A gravação de áudio requer permissão para usar o
 microfone e funciona em HTTPS ou em `localhost`. A configuração pública do
 Supabase está em `frontend/supabase-config.js` e determina qual projeto o site usa.
 

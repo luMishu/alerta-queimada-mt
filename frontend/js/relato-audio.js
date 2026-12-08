@@ -1,4 +1,3 @@
-/* Guarda o rascunho de áudio neste navegador até o envio. */
 (() => {
   "use strict";
 

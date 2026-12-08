@@ -27,8 +27,9 @@ Supabase Auth. Os modelos de e-mail em `supabase/templates/` usam
 administrador deve ser provisionado pelo responsável pelo Supabase.
 
 O servidor verifica a sessão e o cargo para acessar ocorrências e anexos.
-O cidadão vê suas próprias denúncias. Os dados operacionais do bombeiro
-excluem identificação e contato do denunciante. Arquivos ficam em
+O cidadão vê suas próprias denúncias. Na denúncia anônima vinculada, o
+bombeiro vê o nome da conta vinculada e o administrador também vê o e-mail.
+A denúncia sem vínculo permanece anônima. Arquivos ficam em
 armazenamento privado, acessível por links temporários de 60 segundos.
 
 O envio anônimo dispensa sessão. O vínculo posterior exige a sessão do
@@ -36,7 +37,7 @@ cidadão e o comprovante privado gerado no envio. A RPC
 `vincular_envio_anonimo` valida o comprovante temporário e impede sua
 reutilização. A consulta por protocolo público está desativada.
 
-## Experimento de triagem na branch mecanismo
+## Triagem e prevenção de fraudes
 
 A migration `20261128000100_indicios_para_triagem.sql` habilita **Ver indícios**
 no detalhe da ocorrência para o bombeiro e o administrador. Os sinais são
@@ -54,7 +55,7 @@ calculados pelo banco quando a equipe consulta:
 
 Os sinais não mudam o status da ocorrência nem bloqueiam o envio. O servidor
 já limita os envios por origem, por conta autenticada e pelo volume total.
-O experimento não coleta a posição separada do denunciante. Uma distância
+O mecanismo usa o ponto informado para a ocorrência. Uma distância
 grande entre o denunciante e o fogo pode indicar que ele avistou fumaça de
 longe ou já saiu para um lugar seguro.
 
@@ -71,8 +72,9 @@ envios anônimos, inclusive os vinculados depois, sem identificar a conta no
 resultado. Os indícios orientam a revisão e não alteram o atendimento.
 
 A aba **Segurança** é exclusiva do administrador. Mostra dados agregados das
-últimas 24 horas, janelas de rajada que atingiram o limite e até dez contas com
-cinco ou mais falhas de senha nos últimos 15 minutos. O horário das 0h às 5h
+últimas 24 horas, contas com bloqueio de login ativo e contas em atenção.
+Esse último grupo inclui contas com pelo menos três falhas de senha nos
+últimos 15 minutos e sem bloqueio ativo. O horário das 0h às 5h
 segue Cuiabá e conta somente verificações de senha que o provedor marcou como
 válidas. Horário e falhas anteriores não impedem um acesso com senha correta.
 
@@ -178,7 +180,7 @@ com o botão **Salvar e atualizar vinculados**.
 
 ### Conferir a versão usada no teste
 
-O formulário da branch avisa quando a função publicada é antiga ou quando
+O formulário avisa quando a função publicada é antiga ou quando
 as migrations do mecanismo estão pendentes. O diagnóstico é somente leitura.
 No endereço da função `/functions/v1/denuncias`, o método GET deve retornar
 `{"mecanismo":"mecanismo-v1","pronto":true}` depois da publicação da função
@@ -192,6 +194,14 @@ relatos semelhantes registrados na mesma aba nos últimos 30 minutos. O
 navegador guarda até 12 assinaturas locais, sem consultar envios de terceiros. Cada envio anônimo tem seu
 próprio comprovante de vínculo, preservado na aba até confirmar, dispensar
 ou expirar.
+
+## Auditoria
+
+O banco registra o autor, o horário e os dados disponíveis de cada alteração.
+A função `detalhar_auditoria` oferece a administradores um comparativo dos
+campos autorizados. O vínculo de uma denúncia anônima à conta é registrado
+como evento próprio no painel. Os relatórios da aba podem consultar todo o
+histórico ou um intervalo de datas e exportar CSV ou PDF.
 
 ## Publicação
 

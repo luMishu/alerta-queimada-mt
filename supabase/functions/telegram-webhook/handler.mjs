@@ -1,5 +1,3 @@
-// Recebe as mensagens do bot. O Telegram prova a origem com o cabeçalho secreto
-// configurado em setWebhook; sem ele, nada é processado.
 const digest = async value => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
 async function sameSecret(a, b) {
   const [x, y] = await Promise.all([digest(a), digest(b)]);
@@ -7,7 +5,6 @@ async function sameSecret(a, b) {
   for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
   return diff === 0;
 }
-// Respostas em HTML do Telegram; o nome vem do banco e passa por esc().
 const esc = value => String(value ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const firstName = value => { const n = String(value || '').trim(); return n ? esc(n.charAt(0).toUpperCase() + n.slice(1)) : ''; };
 const FOOTER = '\n\n🚨 Em perigo imediato, ligue <b>193</b>.';
@@ -21,8 +18,6 @@ const TEXT = {
   notLinked: 'Este chat não está conectado a nenhuma conta, então não há avisos para desativar. Envie /ajuda para saber como conectar.',
   failed: '😕 Não consegui concluir agora. Tente de novo em alguns instantes.'
 };
-// Código do site: 8 símbolos do alfabeto do código (sem O, 0, I e 1), com ou sem hífen
-// ou espaço no meio. Assim "Obrigado" ou "obrigada" não são tratados como código.
 const CODE = /^[A-HJ-NP-Z2-9]{4}[\s-]?[A-HJ-NP-Z2-9]{4}$/i;
 export function createTelegramWebhook({ admin, botToken, webhookSecret, transport = fetch }) {
   const reply = async (chatId, text) => {
@@ -41,17 +36,13 @@ export function createTelegramWebhook({ admin, botToken, webhookSecret, transpor
     if (!webhookSecret || !botToken || !(await sameSecret(sent, webhookSecret))) return respond({ error: 'Não autorizado.' }, 401);
     let update;
     try { update = await req.json(); } catch (_) { return respond({ error: 'Corpo inválido.' }, 400); }
-    // Só conversa privada com texto; grupos, canais e mídia são ignorados. Sempre 200
-    // para o Telegram não reenviar a mesma atualização.
     const message = update?.message;
     if (!message || message.chat?.type !== 'private' || typeof message.text !== 'string' || !Number.isSafeInteger(message.chat.id)) return respond({ ok: true });
     const chatId = message.chat.id, text = message.text.trim();
     const start = text.match(/^\/start(?:@\w+)?(?:\s+([A-Za-z0-9_-]{1,64}))?$/i);
-    // O código chega pelo link (/start CÓDIGO) ou colado pela pessoa, quando o app abre o chat sem enviá-lo.
     const code = start?.[1] || (CODE.test(text) ? text : null);
     try {
       if (code) {
-        // Limite por chat: impede adivinhar códigos de outras contas por tentativa e erro.
         const { data: allowed, error: limitError } = await admin.rpc('consumir_limite_denuncias', { p_chave: 'telegram-vinculo:' + chatId, p_limite: 10, p_segundos: 3600 });
         if (limitError) throw Error('limit_backend');
         if (!allowed) { await reply(chatId, TEXT.tooMany); return respond({ ok: true }); }
@@ -63,8 +54,6 @@ export function createTelegramWebhook({ admin, botToken, webhookSecret, transpor
         if (error) throw Error('unlink_backend');
         await reply(chatId, data ? TEXT.stopped : TEXT.notLinked);
       } else {
-        // /start sem código, /ajuda ou qualquer outra mensagem: saúda quem já está conectado
-        // e explica o passo a passo para quem ainda não está.
         const { data: name, error } = await admin.rpc('nome_vinculo_telegram', { p_chat_id: chatId });
         if (error) throw Error('status_backend');
         await reply(chatId, typeof name === 'string' && !/^\/ajuda/i.test(text) ? TEXT.linkedHello(name) : TEXT.welcome);

@@ -1,4 +1,3 @@
-/* Municípios oficiais locais: pesquisa, seleção por UF e validação compartilhada. */
 (() => {
   "use strict";
 
@@ -43,7 +42,6 @@
   };
   AQ.ufsMunicipios = () => [...byUF.keys()].sort();
   AQ.municipioPorCodigo = (codigo) => byCode.get(String(codigo || "").trim()) || null;
-  // Resolver é somente leitura: não corrige nem regrava registros históricos.
   AQ.localidade = (address = {}) => {
     const nomeLocal = String(address.municipio || address.cidade || "").trim();
     const uf = String(address.uf || "")
@@ -293,7 +291,6 @@
         correspondencias = available().filter(
           (c) => !busca || normalizarTexto(c.nome).includes(busca),
         );
-      // Por UF, mostrar a lista completa. A busca nacional é refinada para não renderizar milhares de opções.
       candidates = estado() ? correspondencias : correspondencias.slice(0, 80);
       ativo = -1;
       lista.hidden = !candidates.length;
@@ -309,7 +306,6 @@
       renderizar();
     }
     function choose(municipioLocal) {
-      // Uma opção renderizada para a UF anterior nunca pode ser aceita.
       if (estado() && estado() !== municipioLocal.uf) {
         atualizar();
         abrir(true);

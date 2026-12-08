@@ -5,22 +5,16 @@ try { await AQ.authReady; } catch (error) {
 }
 lucide.createIcons();
 
-/* ============== UTILS ============== */
 const toast = document.getElementById("toast");
 function showToast(m){ toast.textContent=m; toast.classList.add("show");
   clearTimeout(window.tt); window.tt=setTimeout(()=>toast.classList.remove("show"),3000); }
 
 const htmlEl = document.documentElement;
-/* ============== SESSÃO DO OPERADOR ============== */
-/* O avatar/menu vem de js/user-menu.js — esta página não escreve
-   mais em #navUserSlot. Aqui só resolvemos quem está logado e o
-   que essa pessoa pode fazer. */
 const operador = AQ.auth.current;
 if(!operador || !['bombeiro','admin'].includes(operador.perfil)) return;
 
 lucide.createIcons();
 
-/* ============== MAPAS DE STATUS ============== */
 const STATUS_MAP={
   pendente:     { label:"Pendente",     cls:"badge-pendente",  icon:"clock",           color:"#f59e0b" },
   analise:      { label:"Em análise",   cls:"badge-analise",   icon:"search",          color:"#3b82f6" },
@@ -36,7 +30,6 @@ const SEV_MAP={
 };
 const TYPE_LABEL={"queimada":"Queimada","fumaca":"Fumaça densa","fogo-controlado":"Fogo controlado"};
 
-/* ============== DADOS ============== */
 let allReports = [];
 
 
@@ -49,7 +42,6 @@ function fmtDate(ts){
          " "+d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
 }
 
-/* ============== FILTROS ============== */
 let fStatus="", fSeverity="", fSearch="", fSort="recent";
 const dateFrom = document.getElementById('opsFrom');
 const dateTo = document.getElementById('opsTo');
@@ -172,7 +164,6 @@ function renderTable(){
   lucide.createIcons();
 }
 
-/* ============== MODAL ============== */
 const modalOverlay=document.getElementById("modalOverlay");
 const modalBody=document.getElementById("modalBody");
 const modalProtocol=document.getElementById("modalProtocol");
@@ -242,7 +233,6 @@ document.getElementById("modalCloseBtn").addEventListener("click",closeModal);
 modalOverlay.addEventListener("click",(e)=>{ if(e.target===modalOverlay) closeModal(); });
 document.addEventListener("keydown",(e)=>{ if(e.key==="Escape") closeModal(); });
 
-/* ============== MAPA DE CALOR ============== */
 const MT_CENTER = { lat: -12.64, lng: -55.42 };
 const MT_ZOOM = 6;
 
@@ -367,10 +357,8 @@ function waitForMaps(cb, tries = 0){
 }
 waitForMaps(() => initHeatMap());
 
-/* ============== EVENTOS (filtros) ============== */
 function refreshAll(){ renderTable(); updateHeatMap(); }
 
-/* Busca com debounce: não refiltra a tabela a cada tecla */
 const buscarComDebounce = AQ.debounce((valor)=>{ fSearch=valor; refreshAll(); }, 250);
 document.getElementById("searchInput").addEventListener("input",(e)=>{
   buscarComDebounce(e.target.value);
@@ -397,7 +385,6 @@ async function reloadReports(manual = false){
   finally{loadingReports=false;button.disabled=false;}
 }
 
-/* ============== INIT ============== */
 await reloadReports();
 setInterval(()=>{if(!document.hidden)reloadReports();},60000);
 lucide.createIcons();

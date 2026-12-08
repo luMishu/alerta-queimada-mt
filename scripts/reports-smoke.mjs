@@ -1,5 +1,3 @@
-// Teste remoto explícito. O modo submit cria UMA denúncia técnica sem anexos.
-// Anote o id retornado e remova exclusivamente esse registro técnico após conferir.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';

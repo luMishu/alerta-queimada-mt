@@ -1,8 +1,4 @@
-/* ESTILOS DA PÁGINA */
-/* painel-admin.html — painel administrativo
-   Complementa css/base.css (não repete o que já está lá). */
 
-/* HEADER */
 
 .brand-tag {
   font-size: 10.5px;
@@ -114,7 +110,6 @@ main {
   line-height: 1.5;
 }
 
-/* STATS */
 
 .stats {
   display: grid;
@@ -190,7 +185,6 @@ main {
   line-height: 1.1;
 }
 
-/* MAPA */
 
 .map-card {
   background: var(--card-bg);
@@ -331,7 +325,6 @@ html[data-theme="dark"] .map-view-btn.active {
   color: var(--muted);
 }
 
-/* CARDS */
 
 .card {
   background: var(--card-bg);
@@ -380,7 +373,6 @@ html[data-theme="dark"] .map-view-btn.active {
   margin: 0;
 }
 
-/* Mini filtros dentro do card */
 
 .mini-filters {
   display: flex;
@@ -411,7 +403,6 @@ html[data-theme="dark"] .map-view-btn.active {
   box-shadow: 0 0 0 3px var(--purple-soft);
 }
 
-/* DASHBOARD GRID */
 
 .dash-grid {
   display: grid;
@@ -430,7 +421,6 @@ html[data-theme="dark"] .map-view-btn.active {
   width: 100%;
 }
 
-/* TABELA */
 
 .table-wrap {
   overflow-x: auto;
@@ -596,7 +586,6 @@ tbody tr.inactive {
   justify-content: flex-end;
 }
 
-/* MODAL */
 
 .modal-overlay {
   position: fixed;
@@ -840,7 +829,6 @@ tbody tr.inactive {
   border-left: 2px solid var(--orange);
 }
 
-/* CONFIRM DIALOG */
 
 .confirm-overlay {
   position: fixed;
@@ -994,7 +982,6 @@ tbody tr.inactive {
   }
 }
 
-/* Responsividade complementar dos painéis administrativo e operacional */
 html,
 body {
   max-width: 100%;
@@ -1206,7 +1193,6 @@ button {
   }
 }
 
-/* Correções de layout: evita colisões entre abas, painéis, filtros e cards. */
 .admin-explorer,
 .admin-explorer body,
 .admin-explorer .page {

@@ -69,7 +69,6 @@
       conferir();
     }).catch(() => {});
   }
-  // Registrar depois do carregamento evita competir com o formulário e as imagens.
   if (document.readyState === 'complete') registrar();
   else window.addEventListener('load', registrar, { once: true });
 })();

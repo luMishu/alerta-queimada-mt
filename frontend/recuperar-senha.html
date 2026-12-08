@@ -31,7 +31,8 @@
   <link rel="apple-touch-icon" href="imagens/icone-180.png">
   <link rel="stylesheet" href="css/pwa.css">
   <script defer src="js/pwa.js"></script>
-</head>
+  <link rel="icon" type="image/png" sizes="192x192" href="imagens/icone-192.png">
+  </head>
 
   <body>
     <div class="page">
@@ -73,7 +74,6 @@
             Informe seu e-mail cadastrado para receber um código de verificação.
           </p>
 
-          <!-- Indicador de etapas -->
           <div class="steps" id="recoverSteps">
             <span class="step-dot active" data-step="1">
               <span class="num">1</span>
@@ -91,10 +91,8 @@
             </span>
           </div>
 
-          <!-- ================= ETAPA 1 — IDENTIFICAR ================= -->
           <form class="auth-form active" id="stepIdentifyForm" novalidate="">
 
-          <!-- ESCOLHA DO MÉTODO (mesmo componente do cadastro) -->
           <div class="verify-choice">
             <p class="verify-choice-title">
               <i data-lucide="shield-check"></i>
@@ -107,14 +105,12 @@
             <p>A recuperação será enviada para o e-mail cadastrado.</p>
           </div>
 
-          <!-- Campo de e-mail -->
           <div class="field" id="recEmailField">
             <label for="recEmail">E-mail cadastrado <span class="req">*</span></label>
             <input id="recEmail" type="email" placeholder="seu@email.com" autocomplete="email">
             <p class="field-error-msg" id="recEmailError">Informe um e-mail válido.</p>
           </div>
 
-          <!-- Campo de telefone -->
           <div class="field" id="recPhoneField" style="display:none">
             <label for="recPhone">Celular cadastrado <span class="req">*</span></label>
             <input id="recPhone" type="text" inputmode="numeric" placeholder="(65) 90000-0000" autocomplete="tel">
@@ -131,7 +127,6 @@
           </div>
         </form>
 
-          <!-- ================= ETAPA 2 — CÓDIGO ================= -->
           <form class="auth-form" id="stepCodeForm" novalidate="">
             <div class="info-box">
               <i data-lucide="shield-check"></i>
@@ -174,7 +169,6 @@
             </div>
           </form>
 
-          <!-- ================= ETAPA 3 — NOVA SENHA ================= -->
           <form class="auth-form" id="stepNewPassForm" novalidate="">
             <div class="info-box">
               <i data-lucide="lock"></i>

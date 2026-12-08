@@ -3,7 +3,6 @@ try { await AQ.authReady; } catch (error) {
   const box = document.createElement("p"); box.setAttribute("role", "alert");
   box.textContent = AQ.auth.message(error); document.body.prepend(box); return;
 }
-/* O botão original abre a configuração; nenhum arquivo é baixado ao abrir. */
 (() => {
   const dialog=document.getElementById('reportDialog'),trigger=document.getElementById('exportBtn');
   if(!dialog || !trigger || !window.AQReportData)return;

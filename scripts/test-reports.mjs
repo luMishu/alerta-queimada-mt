@@ -51,8 +51,6 @@ let response=await handler(request({...payload,acesso:null},[image]));assert.equ
 existing={id:'existing',protocolo:protocol,denunciante_id:null};response=await handler(request(payload,[image]));assert.equal(response.status,200);assert.equal(uploads,1);existing=null;
 uploadErrorAt=uploads+2;response=await handler(request(payload,[image,image]));assert.equal(response.status,503);assert.equal(removed,1);uploadErrorAt=0;
 writeError=true;response=await handler(request(payload,[image]));assert.equal(response.status,503);assert.equal(removed,1);writeError=false;
-// Commit pode ter ocorrido mesmo quando a resposta da RPC falha. Não perder
-// a foto referenciada; uma falha de leitura também não comprova ausência.
 writeError=true;persistedAfterError=true;response=await handler(request(payload,[image]));assert.equal(response.status,503);assert.equal(removed,1);
 persistedAfterError=false;readAfterErrorFails=true;response=await handler(request(payload,[image]));assert.equal(response.status,503);assert.equal(removed,1);
 readAfterErrorFails=false;writeError=false;
@@ -63,7 +61,6 @@ admin.auth.getUser=async()=>({data:{user:{id:'verified-id',email_confirmed_at:'2
 response=await handler(authRequest.clone());assert.equal(response.status,401);
 validSession=true;response=await handler(authRequest.clone());assert.equal(response.status,200);assert.equal(stored.p_usuario,'verified-id');assert.equal(stored.p_sessao,'session-id');
 allow=false;response=await handler(request());assert.equal(response.status,429);allow=true;
-// O limite por origem vem antes do global: quem já estourou o seu não consome o de todos.
 limitKeys.length=0;response=await handler(request());assert.equal(response.status,200);
 assert.equal(limitKeys.length,3);assert.ok(limitKeys[0].startsWith('envio-rajada:'));assert.ok(limitKeys[1].startsWith('envio:'));assert.equal(limitKeys[2],'envio-global');
 allow=key=>!key.startsWith('envio-rajada:');limitKeys.length=0;
@@ -97,7 +94,6 @@ console.log('PASS: áudio aceito sem texto e comprovante armazenado somente como
 for(const file of ['denuncia.js','minhas-denuncias.js'])assert.doesNotMatch(fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8'),/localStorage\.(getItem|setItem)\(["']reports["']/);
 console.log('PASS: handler publicado valida dados e assinatura de arquivos, envio anônimo, idempotência, limpeza em falha, sessão obrigatória, limite remoto e origem.');
 console.log('PASS: falha antes da gravação limpa uploads; resposta perdida ou resultado incerto da gravação preservam as fotos.');
-// Formulário real: falha do servidor preserva campos e não grava falso sucesso local.
 const read=file=>fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8');
 const dom=new JSDOM(read('denuncia.html'),{url:'http://localhost:5500/denuncia.html',runScripts:'outside-only'});
 const w=dom.window;w.lucide={createIcons(){}};w.HTMLElement.prototype.scrollIntoView=function(){};w.eval(read('account-utils.js'));w.eval(read('dados/municipios.js'));w.eval(read('js/municipios.js'));
@@ -153,7 +149,6 @@ releaseSend();await new Promise(r=>setImmediate(r));
 dom.window.close();
 console.log('PASS: texto e gravação sempre visíveis, envio vazio bloqueado e áudio aceito sem descrição.');
 console.log('PASS: acesso opcional aceita envio em branco no formulário e servidor, rejeita escolhas inválidas, preserva dados em falha e impede duplicação.');
-// A mesma interface de anexos é usada pelo cidadão e pela equipe.
 const mediaDom=new JSDOM('<main></main>',{url:'https://example.invalid',runScripts:'outside-only'}),mw=mediaDom.window;
 mw.eval(read('account-utils.js'));let signedCalls=0,storageError=false,expireLink;
 mw.FIRE_FORCE_SUPABASE={};mw.AQ.auth={client:{storage:{from:()=>({createSignedUrl:async(path,seconds)=>{

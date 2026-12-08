@@ -24,7 +24,6 @@ export function createTelegramHandler({ admin, botToken, publicUrl, transport = 
         if (response.ok && result.ok === true && result.result?.message_id != null) providerId = String(result.result.message_id);
         else {
           errorCode = 'telegram_http_' + response.status;
-          // 403: o usuário bloqueou o bot ou apagou a conta. 400 "chat not found": o chat não existe mais.
           unlink = response.status === 403 || (response.status === 400 && /chat not found/i.test(String(result.description || '')));
           retry = !unlink && (response.status === 429 || response.status >= 500);
         }

@@ -187,7 +187,6 @@ for(const page of ['painel-admin','painel-bombeiro']){
   await flush();
   assert.equal(atualizar.dataset.atualizacao,'pronto');
   assert.equal(atualizar.parentElement.querySelector('[role="status"]').textContent,'Dados atualizados.');
-  // Exercita a geração do arquivo nos dois painéis, inclusive revogação e falha.
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
   w.TextEncoder=TextEncoder;w.TextDecoder=TextDecoder;
   w.eval(source('bibliotecas/pdf/jspdf.umd.min.js'));

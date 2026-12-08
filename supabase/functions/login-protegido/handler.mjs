@@ -17,7 +17,6 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
       'access-control-allow-headers':'apikey,authorization,content-type,x-client-info,x-supabase-api-version',
       'access-control-allow-methods':'POST,OPTIONS'};
     if (origem && origens.includes(origem)) headers['access-control-allow-origin']=origem;
-    // Auth JS também lê error_code quando a resposta não declara a versão da API.
     const responder = (status,dados) => new Response(
       JSON.stringify(status >= 400 ? {...dados,error_code:dados.code} : dados),{status,headers}
     );
@@ -37,7 +36,6 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
         return responder(400,{code:'invalid_credentials',msg:'E-mail ou senha incorretos.'});
       }
       const origemHash = await assinar('origem:'+ip);
-      // O bloqueio acompanha o e-mail mesmo se a origem mudar entre tentativas.
       const chave = await assinar('login-conta:'+email);
       const reserva = {p_chave:chave,p_reserva:crypto.randomUUID()};
       if (!await rpc('reservar_login_protegido',reserva)) {
@@ -49,7 +47,6 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
         return conclusao ??= rpc('concluir_login_com_tentativas',{...reserva,p_email:email,p_resultado:resultado});
       }
       try {
-        // Repetições de uma conta já bloqueada não consomem a cota da rede.
         if (!await rpc('consumir_limite_denuncias',{p_chave:'login-origem:'+origemHash,p_limite:40,p_segundos:60})) {
           return limite('login_limite_rede','A rede atingiu o limite de tentativas. Aguarde um minuto.');
         }
@@ -66,7 +63,6 @@ export function criarLoginProtegido({admin,url,chavePublica,segredo,origens,cons
         }
         const code = typeof retorno.code === 'string' ? retorno.code : retorno.error_code;
         if (!resposta.ok && code==='invalid_credentials') {
-          // Concluir e consultar o bloqueio na mesma transação do banco.
           resultado = 'falha';
           const restantes = await concluir();
           if (restantes===0) return bloqueado();

@@ -14,7 +14,6 @@ const toast = document.getElementById("toast");
 const mainNav = document.getElementById("mainNav");
 const menuBtn = document.getElementById("menuBtn");
 
-/* Toast */
 function showToast(msg){
   toast.textContent = msg;
   toast.classList.add("show");
@@ -22,7 +21,6 @@ function showToast(msg){
   window.toastTimer = setTimeout(() => toast.classList.remove("show"), 2800);
 }
 
-/* Menu mobile */
 function closeMenu(){
   mainNav.classList.remove("open");
   menuBtn.setAttribute("aria-expanded", "false");
@@ -34,9 +32,6 @@ menuBtn.addEventListener("click", () => {
 mainNav.querySelectorAll("a").forEach(a => a.addEventListener("click", closeMenu));
 window.addEventListener("resize", () => { if(window.innerWidth > 800) closeMenu(); });
 
-/* =========================
-   CARROSSEL (corrigido)
-   ========================= */
 const slides      = document.querySelectorAll("#slides .slide");
 const dotsWrap    = document.getElementById("dots");
 const prevBtn     = document.getElementById("prevBtn");
@@ -48,7 +43,6 @@ const AUTOPLAY_MS = 10000;
 let carrosselVisivel = !("IntersectionObserver" in window);
 const movimentoReduzido = window.matchMedia("(prefers-reduced-motion: reduce)");
 
-/* Cria as bolinhas */
 slides.forEach((_, i) => {
   const dot = document.createElement("button");
   dot.className = "dot-indicator" + (i === 0 ? " active" : "");
@@ -61,7 +55,6 @@ slides.forEach((_, i) => {
 });
 const dots = dotsWrap.querySelectorAll(".dot-indicator");
 
-/* Troca de slide SEM mexer no timer */
 function goToSlide(index){
   currentIndex = (index + slides.length) % slides.length;
   const imagem = slides[currentIndex].querySelector("img[data-src]");
@@ -78,7 +71,6 @@ function prevSlide(){ goToSlide(currentIndex - 1); }
 nextBtn.addEventListener("click", () => { nextSlide(); restartAutoplay(); });
 prevBtn.addEventListener("click", () => { prevSlide(); restartAutoplay(); });
 
-/* Autoplay — sempre garante apenas 1 timer */
 function startAutoplay(){
   stopAutoplay();
   if (!carrosselVisivel || document.hidden || movimentoReduzido.matches ||
@@ -111,13 +103,11 @@ new MutationObserver(restartAutoplay).observe(document.documentElement, {
   attributeFilter: ["data-a11y-motion"]
 });
 
-/* Pausa no hover */
 carousel.addEventListener("mouseenter", stopAutoplay);
 carousel.addEventListener("mouseleave", () => {
   if(!autoplayTimer) startAutoplay();
 });
 
-/* Swipe mobile */
 let touchStartX = 0;
 let touchEndX   = 0;
 carousel.addEventListener("touchstart", (e) => {
@@ -133,7 +123,6 @@ carousel.addEventListener("touchend", (e) => {
   }
 }, { passive: true });
 
-/* Teclado */
 document.addEventListener("keydown", (e) => {
   if(e.key === "ArrowLeft"){  prevSlide(); restartAutoplay(); }
   if(e.key === "ArrowRight"){ nextSlide(); restartAutoplay(); }

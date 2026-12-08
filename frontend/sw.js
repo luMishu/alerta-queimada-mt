@@ -1,4 +1,3 @@
-/* O pacote publicado substitui o identificador pelo hash dos arquivos públicos. */
 const VERSAO = "desenvolvimento";
 const PREFIXO = 'alerta-queimada-offline:' + self.registration.scope + ':';
 const CACHE = PREFIXO + VERSAO;
@@ -66,7 +65,6 @@ self.addEventListener('fetch', evento => {
       if (!navegacao) return (await cache.match(url.href)) || Response.error();
       const destino = pagina ? urlPublica(pagina) : paginaOffline;
       const salvo = await cache.match(destino);
-      // Hospedagens estáticas podem redirecionar /index.html para /.
       if (salvo?.redirected) return new Response(salvo.body, { headers: salvo.headers });
       return salvo || new Response('Sem conexão. Em caso de perigo imediato, ligue 193.', {
         status: 503,

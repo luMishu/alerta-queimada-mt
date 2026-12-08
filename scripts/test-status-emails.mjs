@@ -29,7 +29,6 @@ const template=emailPayload({...job,protocolo:'<script>BAD</script>',observacao:
 assert.equal(template.html.includes('<script>'),false);assert.match(template.html,/https:\/\/example.test\/minhas-denuncias.html/);
 assert.doesNotMatch(template.html,/Fire[ -]?Force/i);
 assert.match(template.html,/ALERTA QUEIMADA \/ MATO GROSSO/);
-// A observação é escapada (sem HTML da equipe), mantém quebras de linha e aparece só no aviso de status.
 assert.match(template.html,/OBSERVAÇÃO DA EQUIPE/);assert.equal(template.html.includes('<b>2</b>'),false);assert.match(template.html,/Linha 1<br>Linha &lt;b&gt;2&lt;\/b&gt; &amp; &quot;aspas&quot;/);
 const longNote=emailPayload({...job,observacao:'x'.repeat(5000)},'Teste');assert.equal((longNote.text.match(/x+/)||[''])[0].length,1000);
 for(const empty of [undefined,null,'','   ',42])assert.doesNotMatch(emailPayload({...job,observacao:empty},'Teste').html,/OBSERVAÇÃO DA EQUIPE/);
@@ -40,7 +39,6 @@ assert.match(receipt.subject,/Protocolo da sua denúncia/);assert.match(receipt.
 assert.match(receipt.text,/Status inicial: Recebida/);assert.ok(receipt.text.includes(job.protocolo));
 assert.equal(receipt.html.includes('PRIVATE-OBSERVATION'),false);assert.equal(receipt.html.includes('localhost'),false);
 assert.match(emailPayload(job,'Teste').subject,/Sua denúncia está em análise/);
-// URL pública mal configurada não derruba o aviso: sai sem link; só https vira link.
 for(const bad of ['fireforcemt.com.br','http://fireforcemt.com.br','nao é url'])assert.doesNotMatch(emailPayload(job,'Teste',bad).html,/Acompanhar denúncia/);
 assert.match(emailPayload(job,'Teste','https://fireforcemt.com.br/qualquer?x=1#y').html,/href="https:\/\/fireforcemt\.com\.br\/minhas-denuncias\.html"/);
 console.log('PASS: confirmação inicial contém protocolo e status inicial, sem dados livres; avisos anteriores preservados.');

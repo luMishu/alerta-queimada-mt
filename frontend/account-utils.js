@@ -1,7 +1,4 @@
-/* Máscaras, validação e controles compartilhados de conta. */
 
-/* Se o CDN dos ícones (Lucide) não carregar, as páginas seguem funcionando
-   sem ícones em vez de quebrar em lucide.createIcons(). */
 if (!window.lucide) window.lucide = { createIcons: function () {} };
 
 (function (global) {
@@ -34,7 +31,6 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
     aviso.textContent = mensagens[estado];
   };
 
-  /* ---------------- MÁSCARAS ---------------- */
   AQ.maskCPF = function (v) {
     v = (v || "").replace(/\D/g, "").slice(0, 11);
     return v
@@ -69,7 +65,6 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
 
   AQ.onlyDigits = function (v) { return (v || "").replace(/\D/g, ""); };
 
-  /* Liga a máscara a um input, preservando o cursor no fim */
   AQ.bindMask = function (input, maskFn) {
     if (!input) return;
     input.addEventListener("input", function () {
@@ -84,11 +79,10 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
     });
   };
 
-  /* ---------------- VALIDAÇÕES ---------------- */
   AQ.isValidCPF = function (cpf) {
     cpf = AQ.onlyDigits(cpf);
     if (cpf.length !== 11) return false;
-    if (/^(\d)\1{10}$/.test(cpf)) return false; // 111.111.111-11 etc.
+    if (/^(\d)\1{10}$/.test(cpf)) return false;
 
     let soma = 0;
     for (let i = 0; i < 9; i++) soma += parseInt(cpf[i], 10) * (10 - i);
@@ -116,7 +110,6 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
     return AQ.onlyDigits(v).length === 8;
   };
 
-  /* Aceita "dd/mm/aaaa" e devolve {ok, idade, date} */
   AQ.parseBirthDate = function (v) {
     const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((v || "").trim());
     if (!m) return { ok: false, motivo: "formato" };
@@ -139,8 +132,6 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
 
   AQ.MIN_AGE = 16;
 
-  /* ---------------- FORÇA DA SENHA ---------------- */
-  /* Retorna {score:0..4, label, cls} */
   AQ.passwordStrength = function (pass) {
     pass = pass || "";
     let score = 0;
@@ -174,9 +165,6 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
   AQ.UFS = ["AC","AL","AP","AM","BA","CE","DF","ES","GO","MA","MT","MS","MG",
             "PA","PB","PR","PE","PI","RJ","RN","RS","RO","RR","SC","SP","SE","TO"];
 
-  /* ---------------- SEGURANÇA / STRINGS ---------------- */
-  /* Escapa texto antes de jogar em innerHTML. Use SEMPRE que o
-     conteúdo vier do usuário (nome, endereço, descrição, etc.). */
   AQ.escapeHtml = function (s) {
     if (s === null || s === undefined) return "";
     return String(s).replace(/[&<>"'`=\/]/g, function (c) {
@@ -187,10 +175,8 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
     });
   };
 
-  /* Atalho curto, usado nos templates das páginas */
   AQ.esc = AQ.escapeHtml;
 
-  /* ---------------- TEMPO ---------------- */
   AQ.debounce = function (fn, ms) {
     ms = ms || 300;
     let t = null;
@@ -201,7 +187,6 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
     };
   };
 
-  /* Data segura: nunca devolve "Invalid Date" nem quebra com null */
   AQ.fmtDate = function (value, opts) {
     if (value === null || value === undefined || value === "") return "—";
     const d = (value instanceof Date) ? value : new Date(value);
@@ -220,8 +205,6 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
     return AQ.fmtDate(value, { day: "2-digit", month: "2-digit", year: "numeric" });
   };
 
-  /* ---------------- FORMATOS ---------------- */
-  /* Protocolo no padrão AQ-2026-000123 */
   AQ.maskProtocol = function (v) {
     let s = (v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (s.startsWith("AQ")) s = s.slice(2);
@@ -242,10 +225,6 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
     return val.toFixed(d).replace(".", ",") + " " + un[i];
   };
 
-  /* ---------------- CONFIRMAÇÃO UNIFICADA ---------------- */
-  /* Substitui os confirm() e modais improvisados de cada página.
-     Uso: AQ.confirm({titulo, mensagem, confirmar, cancelar, perigo})
-          .then(ok => { ... })                                        */
   AQ.confirm = function (opts) {
     opts = opts || {};
     const titulo    = opts.titulo || "Confirmar ação";
@@ -311,31 +290,18 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
     document.head.appendChild(st);
   }
 
-  /* ---------------- ALEATORIEDADE ESTÁVEL ---------------- */
-  /* Hash simples (32 bits) de uma string, sempre igual para a mesma
-     entrada — serve de "semente" para dar pseudo-aleatoriedade que
-     NÃO muda a cada re-render. */
   AQ.hashString = function (str) {
     str = String(str || "");
     let h = 0;
     for (let i = 0; i < str.length; i++) {
       h = (Math.imul(31, h) + str.charCodeAt(i)) | 0;
     }
-    return h >>> 0; // força inteiro sem sinal
+    return h >>> 0;
   };
 
-  /* Deslocamento (dx, dy) determinístico a partir de uma semente
-     (ex.: o protocolo de uma denúncia), no intervalo
-     [-amplitude/2, amplitude/2] em cada eixo.
-
-     Usado para "espalhar" no mapa denúncias que só têm a cidade (sem
-     coordenada exata): cada uma cai sempre no MESMO ponto dentro da
-     cidade, em vez de pular de lugar a cada atualização do mapa de
-     calor (o que acontecia com Math.random() puro). */
   AQ.seededOffset = function (seed, amplitude) {
     amplitude = amplitude || 1;
     const h = AQ.hashString(seed);
-    // dois números pseudo-aleatórios independentes a partir do mesmo hash
     const r1 = (h % 10000) / 10000;
     const r2 = (Math.imul(h, 2654435761) >>> 0) % 10000 / 10000;
     return {
@@ -344,12 +310,9 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
     };
   };
 
-  /* ---------------- AVATAR ---------------- */
-  AQ.AVATAR_MAX_BYTES = 5 * 1024 * 1024;   // 5 MB de arquivo bruto
+  AQ.AVATAR_MAX_BYTES = 5 * 1024 * 1024;
   AQ.AVATAR_TIPOS = ["image/jpeg", "image/png", "image/webp"];
 
-  /* Lê o arquivo, redimensiona num <canvas> e devolve um Data URL JPEG.
-     Corta no centro para sair sempre quadrado. */
   AQ.redimensionarAvatar = function (file, lado, qualidade) {
     lado = lado || 256;
     qualidade = qualidade || 0.85;
@@ -394,8 +357,6 @@ if (!window.lucide) window.lucide = { createIcons: function () {} };
     });
   };
 
-  /* Devolve o HTML do avatar: <img> se houver foto, iniciais se não.
-     Já sai escapado — pode ir direto para innerHTML. */
   AQ.renderAvatar = function (user, size, font, bg) {
     user = user || {};
     size = size || 30;

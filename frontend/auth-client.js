@@ -13,8 +13,6 @@
   }
   const client = window.supabase.createClient(config.url, config.publishableKey, {
     global: { fetch: buscarSupabase },
-    // PKCE: o retorno do Google traz só um código de uso único, trocado em login.js
-    // (detectSessionInUrl fica desligado para a troca ser explícita e controlada).
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce' }
   });
   const keys = ['user', 'operador', 'admin'];
@@ -26,8 +24,6 @@
     window.dispatchEvent(new CustomEvent('aq-auth-change', { detail: profile }));
     return profile;
   }
-  // A foto de perfil é uma preferência local (por conta, neste navegador); o
-  // perfil é refeito a partir do banco a cada revalidação e não a guarda.
   const avatarKey = id => 'aq_avatar_' + id;
   function readAvatar(id) {
     try {
@@ -39,7 +35,7 @@
     try {
       if (dataUrl) localStorage.setItem(avatarKey(id), dataUrl);
       else localStorage.removeItem(avatarKey(id));
-    } catch (_) { /* sem armazenamento: a foto vale só nesta sessão */ }
+    } catch (_) {   }
   }
   function message(error) {
     const code = error?.code, text = error?.message || '';
@@ -87,7 +83,6 @@
     if(error?.code==='PGRST116')throw Object.assign(Error('Entre novamente para atualizar seu acesso.'),{code:'profile_inaccessible'});
     if (error) throw Error('Não foi possível carregar seu perfil. Tente novamente.');
     if (!data.ativo) { await client.auth.signOut(); clear(); throw Error('Sua conta está desativada. Contate o administrador.'); }
-    // Autorização vem de app_metadata, nunca dos metadados editáveis pelo usuário.
     const papel = user.app_metadata?.papel || 'cidadao';
     const perfil = ({ administrador: 'admin', operador: 'bombeiro', cidadao: 'cidadao' })[papel];
     if (!perfil || data.papel !== papel) throw Error('Perfil de acesso inválido. Contate o administrador.');
@@ -122,7 +117,6 @@
         uf: data.endereco.uf, notif_email: data.notifEmail, termos_aceitos: true
       } } });
       if (error) throw error;
-      // O Supabase pode devolver um usuário fictício para um e-mail já confirmado.
       if (Array.isArray(result?.user?.identities) && result.user.identities.length === 0) {
         throw Object.assign(Error('E-mail já cadastrado.'), { code: 'email_exists' });
       }
@@ -143,7 +137,6 @@
       if (error) throw error;
       return profileFor(data.user);
     },
-    // O Google confirma o e-mail; conta nova entra sempre como cidadão (trigger no banco).
     async signInWithGoogle() {
       const { error } = await client.auth.signInWithOAuth({ provider: 'google', options: {
         redirectTo: location.origin + '/login.html', queryParams: { prompt: 'select_account' }
@@ -192,23 +185,18 @@
       if (error) throw error;
       return refresh();
     },
-    // Telegram (escolhido no envio da denúncia): o código de uso único vai no link do bot;
-    // o chat_id nunca chega ao navegador. Para desconectar, a pessoa envia /parar ao bot.
     telegramAvailable() { return /^[A-Za-z][A-Za-z0-9_]{4,31}$/.test(config.telegramBot || ''); },
     async telegramStatus() {
       const { data, error } = await client.rpc('status_telegram');
       if (error) throw error;
       return data;
     },
-    // app: abre o Telegram instalado direto (sem a página de prévia do navegador, que às vezes
-    // não repassa o código); web: reserva quando o app não está instalado; code: para colar no bot.
     async telegramLink() {
       if (!this.telegramAvailable()) throw Object.assign(Error('telegram_unavailable'), { code: 'telegram_unavailable' });
       const { data, error } = await client.rpc('gerar_vinculo_telegram');
       if (error) throw error;
       const start = encodeURIComponent(data);
       const app = 'tg://resolve?domain=' + config.telegramBot + '&start=' + start;
-      // webApp: Telegram Web já na conversa com o bot e com o código (o botão Start do t.me só funciona com o app instalado).
       return { code: data, app, web: 'https://t.me/' + config.telegramBot + '?start=' + start, webApp: 'https://web.telegram.org/k/#?tgaddr=' + encodeURIComponent(app) };
     }
   };

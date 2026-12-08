@@ -54,7 +54,6 @@ if (audio?.draftFiles().length && typeof DataTransfer !== "undefined") {
 }
 let linkChoice = currentUser ? "acompanhar" : "anonima";
 
-/* Inicializar antes da primeira chamada a restaurarRascunho(). */
 const FORM_DRAFT_KEY = "denuncia_draft";
 const DRAFT_TTL_MS = 30 * 60 * 1000;
 
@@ -77,7 +76,6 @@ menuBtn.addEventListener("click", () => {
 mainNav.querySelectorAll("a").forEach(a => a.addEventListener("click", closeMenu));
 window.addEventListener("resize", () => { if(window.innerWidth > 800) closeMenu(); });
 
-/* NAV USER */
 function renderNavUser(){
   if(!currentUser && navUserSlot){
     navUserSlot.innerHTML = `<a href="entrar.html" class="btn btn-outline">Entrar</a>`;
@@ -86,11 +84,9 @@ function renderNavUser(){
 }
 renderNavUser();
 
-/* O serviço de denúncias atende Mato Grosso. */
 const reportUf = document.getElementById("reportUf");
 AQ.prefillCidades?.(reportUf, city);
 
-/* SELEÇÕES */
 function setupSingleChips(containerId, errorId){
   const container = document.getElementById(containerId);
   if(!container) return;
@@ -133,7 +129,7 @@ function aplicarCoordenadasPendentes(){
     setMarker(pendingCoords.latitude, pendingCoords.longitude, { fillInput: false, reverse: pendingAddressFill, overwrite: pendingAddressFill });
     map.setCenter({ lat: pendingCoords.latitude, lng: pendingCoords.longitude });
     map.setZoom(15);
-  } catch (e) { /* ignora */ }
+  } catch (e) {   }
   pendingCoords = null;
   pendingAddressFill = false;
 }
@@ -159,8 +155,6 @@ setupRadioGroup("linkGroup", (val) => {
       ? 'Para acompanhar com conta, você precisa estar logado. <a href="#" class="js-ir-login">Entrar</a> ou <a href="#" class="js-ir-login">criar conta</a>. '
       : 'Sua denúncia será <strong>anônima</strong>. Após enviar, você poderá escolher acompanhar com uma conta.';
 
-    /* Antes de ir para o login, salva o que já foi preenchido no formulário
-       até agora — senão, ao voltar logado, não há nada para restaurar. */
     loginInfoBox.querySelectorAll(".js-ir-login").forEach(a => {
       a.addEventListener("click", async (e) => {
         e.preventDefault();
@@ -192,7 +186,6 @@ lgpdConsent.addEventListener("change", () => {
   if(lgpdConsent.checked) lgpdError.style.display = "none";
 });
 
-/* Estado inicial do bloco de privacidade */
 if(currentUser){
   document.querySelectorAll("#linkGroup .radio-pill").forEach(p => {
     p.classList.toggle("active", p.dataset.value === "acompanhar");
@@ -203,7 +196,6 @@ if(currentUser){
   linkChoice = "acompanhar";
 }
 
-/* CONTADOR */
 function updateCharCounter(){
   const len = descriptionInput.value.length;
   charCounter.textContent = `${len} / ${MAX_DESC}`;
@@ -218,18 +210,10 @@ descriptionInput.addEventListener("input", () => {
 });
 updateCharCounter();
 
-/* GOOGLE MAPS */
 const MT_CENTER = { lat: -12.64, lng: -55.42 };
 const MT_ZOOM   = 6;
 let map, geocoder, autocomplete, marker;
 
-/* Restaura o rascunho (se houver) imediatamente, sem depender do Google
-   Maps ter carregado — assim os campos de texto/seleção voltam mesmo que
-   o mapa demore, falhe ou nunca chame o callback. Só a coordenada do
-   marcador (se existir) fica pendente até o mapa ficar pronto.
-   IMPORTANTE: isso só pode rodar depois que "map" (acima) já foi
-   declarado com let — chamar antes disso lança ReferenceError (TDZ)
-   e a restauração falha silenciosamente. */
 (function restaurarRascunhoInicial(){
   const restaurou = restaurarRascunho();
   if(restaurou) showToast("Rascunho restaurado. Continue de onde parou.");
@@ -323,22 +307,15 @@ function initApp(){
   mapPronto = true;
   aplicarCoordenadasPendentes();
 
-  /* Se por algum motivo ainda não restauramos nenhum rascunho (ex.: esta
-     função rodou antes da restauração inicial), tenta de novo agora.
-     Só faz auto-localização se não havia nada para restaurar. */
   if(!rascunhoJaRestaurado){
     const restaurou = restaurarRascunho();
     if(restaurou) showToast("Rascunho restaurado. Continue de onde parou.");
-    /* O GPS é solicitado somente pelo botão, para não confundir a
-       posição de quem relata com o local da ocorrência. */
   }
 }
 
 function getMunicipalityComponent(places){
   const components = (Array.isArray(places) ? places : [places])
     .flatMap(place => place?.address_components || []);
-  // No Brasil, o município costuma vir no nível administrativo 2.
-  // Ele pode estar em outro resultado, separado do endereço da rua.
   for(const type of ["administrative_area_level_2", "locality", "postal_town"]){
     const component = components.find(c => c.types?.includes(type) && c.long_name);
     if(component) return { ...component, types: ["administrative_area_level_2"] };
@@ -469,7 +446,6 @@ gpsBtn.addEventListener("click", async () => {
   }
 });
 
-/* ===== ANEXOS: regras de upload ===== */
 const MAX_ARQUIVOS   = 5;
 const MAX_BYTES_ARQ  = 25 * 1024 * 1024;
 const TIPOS_ACEITOS  = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime"];
@@ -538,7 +514,6 @@ mediaInput.addEventListener("change", () => {
 });
 
 
-/* VALIDAÇÃO */
 function markError(fieldEl){ fieldEl.classList.add("error"); }
 function clearError(fieldEl){ fieldEl.classList.remove("error"); }
 
@@ -581,7 +556,6 @@ function validateForm(){
   return { ok: errors.length === 0, errors };
 }
 
-/* ===== PERSISTÊNCIA DO FORMULÁRIO (rascunho) ===== */
 
 function salvarRascunho(){
   if(!reportForm) return;
@@ -665,9 +639,6 @@ function restaurarRascunho(){
     setActive("situationGroup", draft.situacao);
     setActive("teamGroup", draft.equipe);
     setActive("linkGroup", draft.link);
-    /* Atualiza também linkChoice e os avisos de privacidade pelo mesmo
-       evento usado na seleção manual. Só alterar a classe não atualiza
-       o estado utilizado no envio. */
     if(draft.link){
       const selectedLink = document.querySelector("#linkGroup .radio-pill.active");
       if(selectedLink) selectedLink.click();
@@ -703,17 +674,13 @@ function restaurarRascunho(){
     reference.value = draft.referencia || "";
     lgpdConsent.checked = !!draft.lgpdAceito;
 
-    /* As coordenadas dependem do Google Maps já estar pronto. Se o mapa
-       ainda não carregou (ou nunca chega a carregar), guardamos a
-       coordenada pendente para aplicar depois — os outros campos do
-       formulário já foram restaurados de qualquer forma. */
     if(draft.coordenadas && draft.coordenadas.latitude != null){
       if(mapPronto && map && window.google && window.google.maps){
         try {
           setMarker(draft.coordenadas.latitude, draft.coordenadas.longitude, { fillInput: false });
           map.setCenter({ lat: draft.coordenadas.latitude, lng: draft.coordenadas.longitude });
           map.setZoom(15);
-        } catch (e) { /* ignora */ }
+        } catch (e) {   }
       } else {
         pendingCoords = draft.coordenadas;
       }
@@ -813,7 +780,6 @@ async function confirmarEnvio(duplicata, distante, repetidaNaAba) {
   return resultado;
 }
 
-/* SUBMIT */
 function atualizarBotaoDeEnvio() {
   const botao = reportForm.querySelector('button[type="submit"]');
   if (!botao.disabled) botao.textContent = navigator.onLine === false
@@ -993,7 +959,6 @@ reportForm.addEventListener("submit", async (e) => {
   }
 });
 
-/* CANCELAR */
 cancelBtn.addEventListener("click", () => {
   limparRascunho();
   audio?.clear();
@@ -1028,8 +993,6 @@ cancelBtn.addEventListener("click", () => {
   document.querySelector(".upload").style.borderColor = "var(--input-border)";
   showToast("Formulário limpo.");
 });
-/* Fallback: se o Google Maps não chamar initApp em 5s,
-   chama mesmo assim para restaurar o rascunho. */
 setTimeout(() => {
   if (!map && window.google?.maps?.Map && typeof initApp === "function") {
     console.warn("[maps] Google Maps não inicializou a tempo — iniciando sem mapa.");

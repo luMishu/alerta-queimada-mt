@@ -1,10 +1,3 @@
-/* ==========================================================
-   theme.js — Alerta Queimada MT
-   Alternância de tema claro/escuro, compartilhada por todas as
-   páginas. O tema inicial é aplicado no <head> (script anti-flash);
-   aqui cuidamos apenas do botão #themeToggle, do ícone e da
-   persistência em localStorage("theme").
-   ========================================================== */
 (function () {
   "use strict";
 
@@ -53,7 +46,6 @@
     });
   }
 
-  /* Outra aba trocou o tema? Reflete aqui também. */
   window.addEventListener("storage", function (e) {
     if (e.key !== "theme" || !e.newValue) return;
     htmlEl.setAttribute("data-theme", e.newValue);

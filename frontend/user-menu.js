@@ -1,29 +1,3 @@
-/* ==========================================================
-   USER MENU — Alerta Queimada MT
-   ----------------------------------------------------------
-   Um único arquivo que adiciona, em qualquer página:
-
-   1) Um botão de avatar no header (dentro de #navUserSlot; se
-      a página não tiver esse slot, ele se encaixa ao lado do
-      botão "Entrar" / #loginBtn).
-   2) Um dropdown ao clicar no avatar, com:
-        - nome, e-mail e papel do usuário
-        - atalhos por perfil (minhas denúncias / painel)
-        - "Meu perfil", "Segurança", alternar tema
-        - "Sair da conta" (com confirmação)
-   3) Um modal completo de configurações de conta, com abas:
-        Dados pessoais | Endereço | Segurança | Preferências
-
-   Depende de account-utils.js (máscaras e validações).
-   Inclua assim, antes do script principal da página:
-
-     <script src="account-utils.js"></script>
-     <script src="session-guard.js"></script>
-     <script src="user-menu.js"></script>
-
-   Não usa lucide (ícones são SVG inline), então funciona mesmo
-   que a CDN de ícones não carregue.
-   ========================================================== */
 (function () {
   "use strict";
 
@@ -39,7 +13,6 @@
     admin:    { label: "Administrador", lista: "internal_users", cor: "var(--purple, #8b5cf6)" }
   };
 
-  /* ====================== ÍCONES (SVG inline) ====================== */
   const I = {
     chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>',
     user:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
@@ -58,7 +31,6 @@
     eyeOff:  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.7 10.7 0 0 1 12 19c-7 0-11-7-11-7a19.5 19.5 0 0 1 5.1-5.9m3.3-1.7A10.7 10.7 0 0 1 12 5c7 0 11 7 11 7a19.6 19.6 0 0 1-3.2 4.2M1 1l22 22"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>'
   };
 
-  /* ====================== CSS ====================== */
   const CSS = `
   .aq-um-wrap{position:relative;display:inline-flex}
   .aq-avatar-btn{
@@ -260,7 +232,6 @@
   }
   `;
 
-  /* ====================== HELPERS ====================== */
   function el(html) {
     const t = document.createElement("template");
     t.innerHTML = html.trim();
@@ -282,8 +253,6 @@
   }
 
   function persist(role, data) {
-    // A foto fica neste navegador. CPF, data de
-    // nascimento e endereço não são duplicados nas listas locais de usuários.
     if (AQ.auth.current) AQ.auth.current.avatarDataUrl = data.avatarDataUrl || '';
     AQ.auth.saveAvatar(data.id, data.avatarDataUrl || '');
     localStorage.setItem(role, JSON.stringify({ id:data.id, nome:data.nome,
@@ -294,7 +263,7 @@
   let toastEl = null;
   function toast(msg) {
     if (!modal?.open && typeof window.showToast === "function" && window.showToast !== toast) {
-      try { window.showToast(msg); return; } catch (e) { /* segue */ }
+      try { window.showToast(msg); return; } catch (e) {   }
     }
     if (modal?.open) {
       modal.querySelector("#aqAvisoPerfil").textContent = msg;
@@ -310,7 +279,6 @@
     toastEl._t = setTimeout(function () { toastEl.classList.remove("show"); }, 3000);
   }
 
-  /* ====================== MODAL DE PERFIL ====================== */
   let modal = null, session = null, focoAnterior = null, rolagemAnterior = "";
 
   function ufOptions(sel) {
@@ -502,7 +470,6 @@
     return overlay;
   }
 
-  /* Escape único, vindo de account-utils.js */
   function esc(s) { return AQ.escapeHtml(s); }
 
 
@@ -576,11 +543,9 @@
       };
     }
 
-    /* Máscaras */
     AQ.bindMask(q("#p_tel"), AQ.maskPhone);
     AQ.bindMask(q("#p_cep"), AQ.maskCEP);
 
-    /* Limpa erro ao digitar */
     overlay.querySelectorAll(".aq-f input, .aq-f select").forEach(function (inp) {
       inp.addEventListener("input", function () {
         const f = inp.closest(".aq-f");
@@ -589,7 +554,6 @@
       });
     });
 
-    /* Mostrar/ocultar senha */
     overlay.querySelectorAll(".aq-peye").forEach(function (btn) {
       btn.addEventListener("click", function () {
         const inp = q("#" + btn.dataset.target);
@@ -600,7 +564,6 @@
       });
     });
 
-    /* Força da senha */
     const nova = q("#p_nova"), forca = q("#p_forca");
     nova.addEventListener("input", function () {
       const r = AQ.passwordStrength(nova.value);
@@ -609,7 +572,6 @@
         nova.value ? r.label : "Use letras, números e símbolos";
     });
 
-    /* ---------- Foto de perfil ---------- */
     const fotoPrev  = q("#aqFotoPrev");
     const fotoInput = q("#aqFotoInput");
     const fotoErro  = q("#aqFotoErro");
@@ -643,13 +605,13 @@
         persist(session.role, novo);
         session.data = novo;
         pintarFoto();
-        renderButton();          // header atualiza na hora
+        renderButton();
         atualizarAvatarModal();
         toast("Foto de perfil atualizada!");
       }).catch(function (err) {
         erroFoto(err.message || "Não foi possível usar esta imagem.");
       }).then(function () {
-        fotoInput.value = "";    // permite escolher o mesmo arquivo de novo
+        fotoInput.value = "";
       });
     });
 
@@ -672,15 +634,12 @@
       });
     });
 
-    /* Fechar */
     q("#aqModalClose").addEventListener("click", closeModal);
     q("#aqCancel").addEventListener("click", closeModal);
     overlay.addEventListener("click", function (e) { if (e.target === overlay) closeModal(); });
 
-    /* Salvar dados/endereço/preferências */
     q("#aqSave").addEventListener("click", function () { salvarDados(overlay); });
 
-    /* Alterar senha */
     q("#aqSavePass").addEventListener("click", function () { salvarSenha(overlay); });
 
   }
@@ -809,14 +768,12 @@
     if (modal?.open) modal.close();
   }
 
-  /* ====================== LOGOUT ====================== */
   async function logout() {
     try { await AQ.auth.logout(); } catch (error) { toast(AQ.auth.message(error)); return; }
     toast("Sessão encerrada.");
     setTimeout(function () { window.location.href = "entrar.html"; }, 700);
   }
 
-  /* ====================== BOTÃO + DROPDOWN ====================== */
   let wrap = null;
 
   function menuLinks() {
@@ -882,15 +839,12 @@
   }
 
   function findSlot() {
-    /* 1) Slot padrão das páginas internas */
     let slot = document.getElementById("navUserSlot");
     if (slot) return { node: slot, mode: "slot" };
 
-    /* 2) index.html: usa o botão "Entrar" como âncora */
     const loginBtn = document.getElementById("loginBtn");
     if (loginBtn) return { node: loginBtn, mode: "replace" };
 
-    /* 3) Último recurso: joga no fim do nav */
     const nav = document.getElementById("mainNav") || document.querySelector("header nav");
     if (nav) {
       const s = document.createElement("span");
@@ -957,7 +911,7 @@
   async function mount() {
     try { await AQ.authReady; } catch (_) { return; }
     session = getSession();
-    if (!session || !session.data) return; // deslogado: mantém o header original
+    if (!session || !session.data) return;
 
     if (session.role === "user") {
       document.querySelectorAll('a[href="acompanhar.html"]').forEach(link => {
@@ -985,7 +939,6 @@
     renderButton();
     montarBotaoSair();
 
-    /* Fecha ao clicar fora / ESC */
     document.addEventListener("click", function (e) {
       if (wrap && !wrap.contains(e.target)) setMenuOpen(false);
     });
@@ -998,14 +951,12 @@
       }
     });
 
-    /* Se outra aba alterar os dados do usuário, atualiza o botão */
     window.addEventListener("storage", function (e) {
       if (["users", "internal_users", "user", "operador", "admin"].indexOf(e.key) === -1) return;
       const s = getSession();
       if (s && s.data) { session = s; renderButton(); }
     });
 
-    /* API pública, caso a página queira abrir o modal por conta própria */
     window.AQUserMenu = {
       open: openModal,
       close: closeModal,
@@ -1014,8 +965,6 @@
     };
   }
 
-  /* O script principal das páginas roda inline no fim do body e
-     preenche #navUserSlot; por isso montamos depois do DOM pronto. */
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () { setTimeout(mount, 0); });
   } else {

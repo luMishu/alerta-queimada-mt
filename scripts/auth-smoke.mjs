@@ -1,5 +1,3 @@
-// Teste remoto opt-in: envia/valida recuperação, sem alterar senhas existentes.
-// Use somente um endereço cujo titular tenha autorizado o teste.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import * as sdk from '@supabase/supabase-js';

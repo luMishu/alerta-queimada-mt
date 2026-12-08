@@ -1,4 +1,3 @@
-/* Camada de calor sobre Google Maps, sem a biblioteca visualization. */
 window.AQHeatmapLayer = function(options = {}) {
   class HeatmapOverlay extends google.maps.OverlayView {
     constructor() {

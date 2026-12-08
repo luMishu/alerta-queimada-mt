@@ -1,6 +1,3 @@
-/* ESTILOS DA PÁGINA */
-/* minhas-denuncias.html — lista de denúncias do cidadão
-   Complementa css/base.css (não repete o que já está lá). */
 
 .btn-ghost {
   background: transparent;
@@ -90,7 +87,6 @@ main {
   line-height: 1.5;
 }
 
-/* STATS */
 
 .stats {
   display: grid;
@@ -161,7 +157,6 @@ main {
   line-height: 1.1;
 }
 
-/* FILTER TABS */
 
 .filter-tabs {
   display: flex;
@@ -209,7 +204,6 @@ html[data-theme="dark"] .filter-tab.active {
   font-size: 0.9em;
 }
 
-/* REPORT LIST */
 
 .report-list {
   display: flex;
@@ -329,7 +323,6 @@ html[data-theme="dark"] .filter-tab.active {
   align-items: flex-end;
 }
 
-/* STATUS BADGE */
 
 .badge {
   display: inline-flex;
@@ -379,7 +372,6 @@ html[data-theme="dark"] .filter-tab.active {
   background: #dc2626;
 }
 
-/* EMPTY STATE */
 
 .empty {
   background: var(--card-bg);
@@ -421,7 +413,6 @@ html[data-theme="dark"] .filter-tab.active {
   line-height: 1.6;
 }
 
-/* MODAL */
 
 .modal-overlay {
   position: fixed;
@@ -665,7 +656,6 @@ html[data-theme="dark"] .filter-tab.active {
   }
 }
 
-/* ESTILOS DA PÁGINA */
 [v-cloak] {
   display: none;
 }

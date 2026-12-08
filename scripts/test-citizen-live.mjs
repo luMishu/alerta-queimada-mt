@@ -1,5 +1,3 @@
-// Validação real de uma conta técnica já criada e de sua denúncia com anexo.
-// Não imprime senha, JWT ou URL assinada. Não modifica a senha nem os dados reais.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -26,7 +24,6 @@ try{
   const {data:signed,error:mediaError}=await client.storage.from('denuncias').createSignedUrl(media.caminho_storage,60);
   assert.equal(mediaError,null,mediaError?.message);
   const image=await fetch(signed.signedUrl);assert.equal(image.status,200);assert.match(image.headers.get('content-type'),/image\/jpeg/);
-  // Compara com o JPEG já armazenado na denúncia de teste.
   const bytes=Buffer.from(await image.arrayBuffer());
   assert.equal(bytes.length,media.tamanho_bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),'fab31e5b2cb5e3ef63858d65c4be83973eb08b76ff5bad96f72e0da6e47b02b8');
   const {error:forbidden}=await anon.storage.from('denuncias').createSignedUrl(media.caminho_storage,60);assert.ok(forbidden,'Visitante não pode gerar link do anexo.');

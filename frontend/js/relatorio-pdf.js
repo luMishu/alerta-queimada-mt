@@ -1,5 +1,3 @@
-/* RELATORIO PDF */
-/* Tabela compacta para poucos campos, com fichas para relatórios largos. */
 window.AQCompactPDF = (() => {
   function criar({ rows: linhas, filters: filtros = {}, perfil = "", now: agora = new Date(), titulo = "Relatório de ocorrências", descricao = "" }) {
     if (!linhas?.[0]?.length || linhas.length < 2) throw Error("Nenhum registro para exportar.");
@@ -83,8 +81,6 @@ window.AQCompactPDF = (() => {
           height: padding * 2 + rotulo.length * labelLine + 1 + lines.length * valueLine,
         };
       });
-      // Partição contígua equilibra a altura das colunas, sem desperdiçar
-      // uma linha inteira quando apenas um campo tem texto mais longo.
       const n = cells.length,
         k = Math.min(colunas, n),
         prefix = [0];
@@ -169,7 +165,6 @@ window.AQCompactPDF = (() => {
       });
       y = top + Math.max(...plan.groups.map((g) => g.height)) + 4;
     }
-    // Apenas textos excepcionalmente extensos recebem continuação; não se corta conteúdo.
     function longRecord(valores, number) {
       if (y !== freshY) newPage();
       doc.setFont(family, "bold");

@@ -1,6 +1,5 @@
 import { InputError, MAX_TOTAL, validateReport, validateFiles, audioTypes, mediaType } from './validation.mjs';
 
-// Injeção de dependências permite testar o mesmo handler publicado sem gravar dados reais.
 export function createHandler({admin,secret,origins=['http://127.0.0.1:5500','http://localhost:5500']}){
   return async req=>{
     const origin=req.headers.get('origin');
@@ -21,12 +20,8 @@ export function createHandler({admin,secret,origins=['http://127.0.0.1:5500','ht
     const staged=[];let committed=false, attemptedCommit=false, writeSucceeded=false, reportId=null;
     async function cleanupStaged(){
       if(committed||!staged.length)return;
-      // Se a RPC falhar, a gravação pode ainda estar em curso. Mesmo uma
-      // leitura vazia nesse instante não autoriza apagar os arquivos.
       if(attemptedCommit&&!writeSucceeded)return;
       try{
-        // Uma resposta perdida não prova rollback: preservar arquivos se o
-        // registro existir ou se o banco não conseguir confirmar sua ausência.
         if(attemptedCommit){
           const {data,error}=await admin.from('denuncias').select('id').eq('id',reportId).maybeSingle();
           if(error||data)return;
@@ -52,7 +47,6 @@ export function createHandler({admin,secret,origins=['http://127.0.0.1:5500','ht
         if(error)throw Error('rate_backend');
         if(!data)throw new InputError(avisoLimite,429);
       };
-      // O limite por origem vem antes do global.
       const { data: podeEnviar, error: erroRajada } = await admin.rpc('consumir_rajada_denuncias', { p_origem: digest });
       if (erroRajada) throw Error('rate_backend');
       if (!podeEnviar) throw new InputError(avisoLimite,429);
@@ -95,7 +89,6 @@ export function createHandler({admin,secret,origins=['http://127.0.0.1:5500','ht
         const {data,error}=await admin.auth.getUser(token);
         if(error||!data?.user?.email_confirmed_at)throw new InputError('Sua sessão expirou. Entre novamente.',401);
         userId=data.user.id;
-        // Decodificar só depois de getUser validar a assinatura e a identidade.
         const claims=JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
         sessionId=claims.session_id;
         const {data:valid,error:sessionError}=await admin.rpc('verificar_sessao_denuncia',{p_usuario:userId,p_sessao:sessionId});
@@ -104,7 +97,6 @@ export function createHandler({admin,secret,origins=['http://127.0.0.1:5500','ht
         await limit('usuario:'+userId,10,3600);
         if(raw.vincular!==true){userId=null;sessionId=null;}
       }
-      // Idempotência antes do upload evita reenviar anexos depois de uma resposta perdida.
       const {data:existing,error:existingError}=await admin.from('denuncias').select('id,protocolo,denunciante_id').eq('chave_envio',key).maybeSingle();
       if(existingError)throw Error('query_backend');
       if(existing){if(existing.denunciante_id!==userId)throw new InputError('Identificador de envio inválido.',409);if(!proofHash)return respond({id:existing.id,protocolo:existing.protocolo});
@@ -127,7 +119,6 @@ export function createHandler({admin,secret,origins=['http://127.0.0.1:5500','ht
       const {data:result,error}=await admin.rpc(proofHash?'registrar_denuncia_com_comprovante':'registrar_denuncia',args);
       if(error){
         if(error.code==='23514' && error.message?.includes('Município inválido')){
-          // O Postgres confirmou a rejeição da transação. Os uploads não têm referência.
           attemptedCommit=false;
           throw new InputError('Selecione um município válido de Mato Grosso.');
         }
@@ -136,15 +127,13 @@ export function createHandler({admin,secret,origins=['http://127.0.0.1:5500','ht
       }
       writeSucceeded=true;
       committed=result.id===id;
-      // Uma resposta perdida pode ter ocorrido APÓS o commit. Só limpar anexos
-      // se o banco confirmar que o registro não existe; nunca apagar mídia válida.
       await cleanupStaged();
       return respond(proofHash ? {...result, vinculoDisponivel:true} : result);
     }catch(error){
       await cleanupStaged();
       if(error instanceof InputError)return respond({error:error.message},error.status);
       if(error instanceof SyntaxError)return respond({error:'Dados de envio inválidos.'},400);
-      console.error('denuncias_request_failed'); // Nunca registrar descrição, contato, token ou anexos.
+      console.error('denuncias_request_failed');
       return respond({error:'Não foi possível concluir. Seus dados continuam no formulário; tente novamente.'},503);
     }
   };

@@ -5,7 +5,6 @@ try { await AQ.authReady; } catch (error) {
 }
 lucide.createIcons();
 
-/* ============== UTILS ============== */
 const toast = document.getElementById("toast");
 function showToast(m){
   toast.textContent = m;
@@ -15,15 +14,12 @@ function showToast(m){
 }
 
 const htmlEl = document.documentElement;
-/* ============== SESSÃO DO ADMIN ============== */
-/* O avatar/menu vem de js/user-menu.js — nada de #navUserSlot aqui. */
 const admin = AQ.auth.current;
 if(!admin || admin.perfil!=='admin') return;
 const adminAtual=admin;
 
 lucide.createIcons();
 
-/* ============== MAPAS DE STATUS ============== */
 const STATUS_MAP = {
   pendente:     { label:"Pendente",     cls:"badge-pendente",  icon:"clock",           color:"#f59e0b" },
   analise:      { label:"Em análise",   cls:"badge-analise",   icon:"search",          color:"#3b82f6" },
@@ -38,7 +34,6 @@ const PERFIL_CLS = { admin:"badge-admin", bombeiro:"badge-bombeiro", cidadao:"ba
 
 let reports=[],citizens=[],internalUsers=[],logs=[];
 
-/* ============== FORMAT ============== */
 function fmtDate(ts){
   if(ts===null||ts===undefined||ts==="") return "—";
   const d = ts instanceof Date ? ts : new Date(ts);
@@ -48,7 +43,6 @@ function fmtDate(ts){
 }
 
 
-/* ============== OCORRÊNCIAS ============== */
 let occStatusFilter = "";
 const occViewFilter = document.getElementById("occViewFilter");
 
@@ -116,7 +110,6 @@ function renderOcc(){
   lucide.createIcons();
 }
 
-/* ============== MODAL OCORRÊNCIA ============== */
 const occModalOverlay = document.getElementById("occModalOverlay");
 const occModalBody    = document.getElementById("occModalBody");
 const occModalProtocol= document.getElementById("occModalProtocol");
@@ -199,7 +192,6 @@ document.getElementById("occStatusFilter").addEventListener("change", (e) => {
   renderOcc();
 });
 
-/* ============== USUÁRIOS ============== */
 let userPerfilFilter = "";
 let userStatusFilter = "";
 
@@ -283,7 +275,6 @@ document.getElementById("userStatusFilter").addEventListener("change", (e) => {
   renderUsers();
 });
 
-/* ============== HELPERS DE BUSCA ============== */
 function findUser(id){
   return allUsers().find(u => u.id === id);
 }
@@ -293,7 +284,6 @@ async function updateUser(id,updates){
   await atualizarPainel();
 }
 
-/* ============== MODAL EDITAR USUÁRIO ============== */
 const userModalOverlay = document.getElementById("userModalOverlay");
 const userModalSub     = document.getElementById("userModalSub");
 const editUserName     = document.getElementById("editUserName");
@@ -313,7 +303,6 @@ function openUserEdit(id){
   editUserPerfil.value = u.perfil || "cidadao";
   editUserStatus.value = u.ativo ? "ativo" : "inativo";
 
-  // Proteção: admin não pode remover o próprio perfil admin
   const isSelf = u.email === adminAtual.email;
   editUserPerfil.disabled = isSelf;
   editUserStatus.disabled = isSelf;
@@ -346,7 +335,6 @@ document.getElementById('userModalSave').addEventListener('click',async()=>{
   finally{button.disabled=false;}
 });
 
-/* ============== CONFIRM DIALOG ============== */
 const confirmOverlay = document.getElementById("confirmOverlay");
 const confirmIcon    = document.getElementById("confirmIcon");
 const confirmTitle   = document.getElementById("confirmTitle");
@@ -382,7 +370,6 @@ confirmOk.addEventListener("click", async () => {
   finally{confirmOk.disabled=false;}
 });
 
-/* ============== TOGGLE USER ATIVO/INATIVO ============== */
 function confirmToggleUser(id){
   const u = findUser(id);
   if(!u) return;
@@ -422,7 +409,6 @@ function confirmToggleUser(id){
   }
 }
 
-/* ============== LOGS ============== */
 const camposAuditoria = {
   status:"Situação", prioridade:"Prioridade", municipio:"Município", estado:"UF",
   nome:"Nome", papel:"Perfil", ativo:"Conta ativa", tipo_midia:"Tipo de mídia",
@@ -505,10 +491,8 @@ function renderLogs(){
   });
 }
 
-/* ============== CHARTS ============== */
 
 
-/* ============== MAPA DE CALOR ============== */
 const MT_CENTER = { lat: -12.64, lng: -55.42 };
 const MT_ZOOM = 6;
 
@@ -613,7 +597,6 @@ function solicitarMapaAdmin() {
   document.head.append(scriptMapaAdmin);
 }
 
-/* ============== ESC ============== */
 document.addEventListener("keydown", (e) => {
   if(e.key === "Escape"){
     if(occModalOverlay.classList.contains("open")) closeOccModal();
@@ -622,7 +605,6 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-/* ============== INIT ============== */
 const botaoAtualizar = document.getElementById('gestaoRefresh');
 const renderizarVisaoGeral = AQ.mountAdminOverview(() => atualizarPainel(true));
 let carregandoPainel=false;

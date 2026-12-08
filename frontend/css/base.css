@@ -1,17 +1,8 @@
-/* ==========================================================
-   base.css — Alerta Queimada MT
-   Design system compartilhado por todas as páginas:
-   variáveis de tema (claro/escuro), reset, header/nav, botões,
-   toggle de tema, chip de usuário, toast, modal e utilitários.
-   Carregado ANTES do CSS específico de cada página — o CSS da
-   página sempre vence em caso de conflito.
-   ========================================================== */
 
 :root {
   --header-h: 70px;
 }
 
-/* --- Tokens de tema (união de todas as páginas) --- */
 html[data-theme="light"] {
   --bg: #f8f3ea;
   --card-bg: #ffffff;

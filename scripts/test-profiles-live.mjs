@@ -1,6 +1,3 @@
-// Teste remoto explícito de contas QA já provisionadas. Não cria contas nem denúncias.
-// Modo padrão/login requer fixtures ativas; modo inactive confere o encerramento.
-// Não imprime senhas, tokens, URLs assinadas ou dados de denúncias de outras pessoas.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -67,7 +64,6 @@ try{
     assert.equal((await citizen.client.storage.from('denuncias').createSignedUrl(media.caminho_storage,60)).error,null);
     const signed=await operator.client.storage.from('denuncias').createSignedUrl(media.caminho_storage,60);assert.equal(signed.error,null);
     const image=await fetch(signed.data.signedUrl);assert.equal(image.status,200);
-    // Compara com o JPEG já armazenado na denúncia de teste.
     const bytes=Buffer.from(await image.arrayBuffer());
     assert.equal(bytes.length,media.tamanho_bytes);assert.equal(createHash('sha256').update(bytes).digest('hex'),'fab31e5b2cb5e3ef63858d65c4be83973eb08b76ff5bad96f72e0da6e47b02b8');
     assert.ok((await anon.storage.from('denuncias').createSignedUrl(media.caminho_storage,60)).error);

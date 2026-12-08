@@ -106,7 +106,6 @@
         try {
           const resultado = await AQ.reports.submit(item.dados, item.arquivos, item.chave, item.comprovante, item.audio);
           if (!resultado?.id) throw Error('O servidor não confirmou o recebimento.');
-          // Após a confirmação ficam somente os dados necessários para acompanhar.
           await salvar({
             chave: item.chave, comprovante: item.comprovante, criada: item.criada,
             expira: Date.now() + validade, enviada: true

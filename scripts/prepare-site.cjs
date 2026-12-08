@@ -3,7 +3,6 @@ const {createHash}=require('node:crypto');
 const cabecalhos=require('./cabecalhos-site.cjs');
 const root=path.resolve(__dirname,'..');
 const source=path.join(root,'frontend');
-// Uma pasta nova por execução evita preservar arquivos antigos no pacote.
 const target=path.join(root,'dist','alerta-queimada-'+new Date().toISOString().replace(/[:.]/g,'-'));
 const allowed=new Set(['.html','.webmanifest','.css','.js','.json','.png','.jpg','.jpeg','.webp','.svg','.ico','.woff','.woff2','.ttf','.mp4','.mov','.txt']);
 let count=0;

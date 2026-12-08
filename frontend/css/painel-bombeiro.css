@@ -1,8 +1,4 @@
-/* ESTILOS DA PÁGINA */
-/* painel-bombeiro.html — painel operacional
-   Complementa css/base.css (não repete o que já está lá). */
 
-/* HEADER */
 
 .brand-tag {
   font-size: 10.5px;
@@ -54,7 +50,6 @@
   font-weight: 700;
 }
 
-/* MAIN */
 
 main {
   width: min(1320px, 94%);
@@ -96,7 +91,6 @@ main {
   line-height: 1.5;
 }
 
-/* STATS */
 
 .stats {
   display: grid;
@@ -177,7 +171,6 @@ main {
   line-height: 1.1;
 }
 
-/* ============ MAPA DE CALOR ============ */
 
 .map-card {
   background: var(--card-bg);
@@ -362,7 +355,6 @@ html[data-theme="dark"] .map-view-btn.active {
   margin: 4px 0;
 }
 
-/* TOOLBAR */
 
 .toolbar {
   background: var(--card-bg);
@@ -437,7 +429,6 @@ html[data-theme="dark"] .map-view-btn.active {
   box-shadow: 0 0 0 3px var(--orange-soft);
 }
 
-/* TABLE */
 
 .table-wrap {
   background: var(--card-bg);
@@ -620,7 +611,6 @@ tbody tr:hover {
   line-height: 1.6;
 }
 
-/* MODAL */
 
 .modal-overlay {
   position: fixed;
@@ -837,7 +827,6 @@ tbody tr:hover {
   border-left: 2px solid var(--orange);
 }
 
-/* FOOTER */
 
 @media (max-width: 1100px) {
   .stats {
@@ -913,7 +902,6 @@ tbody tr:hover {
   }
 }
 
-/* Responsividade complementar dos painéis administrativo e operacional */
 html,
 body {
   max-width: 100%;

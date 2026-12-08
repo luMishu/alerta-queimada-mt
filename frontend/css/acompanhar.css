@@ -1,10 +1,5 @@
-/* ESTILOS DA PÁGINA */
-/* consulta.html — busca por protocolo e linha do tempo
-   Complementa css/base.css (não repete o que já está lá). */
 
-/* HEADER */
 
-/* MAIN */
 
 main {
   width: min(760px, 92%);
@@ -41,7 +36,6 @@ main {
   max-width: 520px;
 }
 
-/* SEARCH CARD */
 
 .search-card {
   background: var(--card-bg);
@@ -183,7 +177,6 @@ main {
   min-width: 140px;
 }
 
-/* INFO BANNER */
 
 .info-banner {
   display: flex;
@@ -222,7 +215,6 @@ main {
   text-decoration: underline;
 }
 
-/* RESULT */
 
 .result {
   display: none;
@@ -358,7 +350,6 @@ main {
   color: var(--orange);
 }
 
-/* TIMELINE */
 
 .timeline {
   padding-left: 6px;
@@ -428,7 +419,6 @@ main {
   border-left: 3px solid var(--orange);
 }
 
-/* NOT FOUND */
 
 .not-found {
   background: var(--card-bg);
@@ -494,7 +484,6 @@ main {
   color: var(--orange);
 }
 
-/* RATE LIMIT */
 
 .rate-warning {
   display: none;
@@ -522,7 +511,6 @@ main {
   margin-top: 2px;
 }
 
-/* HELP BOX */
 
 .help-card {
   background: var(--card-soft);
@@ -578,7 +566,6 @@ main {
   text-decoration: underline;
 }
 
-/* FOOTER */
 
 @media (max-width: 800px) {
   header {

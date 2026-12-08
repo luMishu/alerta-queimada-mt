@@ -1,8 +1,4 @@
-/* ESTILOS DA PÁGINA */
-/* denuncia.html — formulário de denúncia, mapa e uploads
-   Complementa css/base.css (não repete o que já está lá). */
 
-/* Override de tom desta página (o restante vem de base.css) */
 html[data-theme="light"] {
   --card-soft: #f5efe3;
 }
@@ -445,7 +441,6 @@ main {
   margin-bottom: clamp(18px, 2.2vw, 22px);
 }
 
-/* ===== CHECK-ITEM CORRIGIDO ===== */
 .check-item {
   display: flex;
   align-items: center;
@@ -506,7 +501,6 @@ main {
 .check-item.checked .check-box i {
   opacity: 1;
 }
-/* ===== FIM CHECK-ITEM ===== */
 
 .risk-block {
   padding: 14px 16px;
@@ -962,9 +956,7 @@ html[data-theme="dark"] .pac-matched {
   opacity: 0.9;
 }
 
-/* LGPD / INFO BOXES */
 
-/* ===== CHECKBOX-ROW CORRIGIDO ===== */
 .checkbox-row {
   display: flex;
   align-items: flex-start;
@@ -1038,7 +1030,6 @@ html[data-theme="dark"] .pac-matched {
 .checkbox-row span.text a:hover {
   text-decoration: underline;
 }
-/* ===== FIM CHECKBOX-ROW ===== */
 
 .info-box {
   display: flex;
@@ -1304,7 +1295,6 @@ footer {
   }
 }
 
-/* ===== Erros de grupo (pílulas de seleção) e lista de arquivos ===== */
 .group-error {
   display: none;
   font-size: 12px;
@@ -1374,10 +1364,6 @@ footer {
   margin: 10px 0 0;
 }
 
-/* ==========================================================
-   COMBOBOX DE CIDADES — substitui o <datalist> nativo feio
-   (mesmo bloco do auth.css, adaptado para denuncia.css)
-   ========================================================== */
 
 .aq-combo {
   position: relative;
@@ -1400,7 +1386,6 @@ html[data-theme="dark"] .aq-combo input {
   cursor: text;
 }
 
-/* Lista */
 .aq-combo-list {
   position: absolute;
   top: calc(100% + 6px);
@@ -1448,7 +1433,6 @@ html[data-theme="dark"] .aq-combo-list {
   }
 }
 
-/* Itens */
 .aq-combo-item {
   padding: 9px 12px;
   border-radius: 8px;
@@ -1472,14 +1456,13 @@ html[data-theme="dark"] .aq-combo-list {
   color: var(--orange-dark);
 }
 
-/* Estado vazio */
 .aq-combo-empty {
   padding: 14px 12px;
   text-align: center;
   color: var(--muted);
   font-size: 13px;
   font-style: italic;
-} /* Formulário aberto: campos visíveis e seções numeradas. */
+}
 .form-section-title[data-step] {
   flex-wrap: wrap;
   gap: 10px;
@@ -1540,7 +1523,6 @@ html[data-theme="dark"] .aq-combo-list {
 }
 
 
-/* Reserva o espaço enquanto a sessão é conferida para o rodapé não saltar. */
 #reportForm[hidden] {
   display: block !important;
   visibility: hidden;

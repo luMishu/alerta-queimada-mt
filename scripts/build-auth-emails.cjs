@@ -1,4 +1,3 @@
-// HTML compatível com clientes de e-mail: tabelas, estilos inline e sem imagens externas.
 const fs=require('node:fs'),path=require('node:path');
 const variants={
   confirmation:{label:'CONFIRMAÇÃO DE CADASTRO',title:'Seu primeiro passo para<br>fazer a diferença.',intro:'Falta pouco para ativar sua conta no Alerta Queimada. Digite o código abaixo na tela de cadastro para confirmar seu e-mail.',codeLabel:'SEU CÓDIGO DE CONFIRMAÇÃO',note:'Se você não criou uma conta, ignore este e-mail. Nenhuma ação é necessária.'},

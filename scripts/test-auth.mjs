@@ -5,7 +5,6 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 const source = file => fs.readFileSync(new URL('../frontend/'+file,import.meta.url),'utf8');
 const flush = () => new Promise(resolve => setImmediate(resolve));
-// Cliente: sessões do protótipo não são aceitas; papel editável não eleva acesso.
 const storage = new Map([['admin','{"perfil":"admin"}']]);
 const user = { id:'test-id', email:'test@example.invalid', email_confirmed_at:'2026-10-24', user_metadata:{papel:'administrador'}, app_metadata:{} };
 let session = {user}, otpError = null, logoutCalls=0, signupPayload, sessionError=null, userError=null,profileError=null;
@@ -71,7 +70,6 @@ await assert.rejects(auth.completeOAuth('codigo-invalido'),e=>e.code==='oauth_fa
 console.log('PASS: Google redireciona para o endereço autorizado e exige código válido para concluir o login.');
 console.log('PASS: sessão de conta excluída é removida sem bloquear um novo cadastro.');
 console.log('PASS: cache forjado rejeitado, papel seguro, código inválido rejeitado e conta inativa bloqueada.');
-// Formulário: não avança se o servidor rejeitar o envio, e bloqueia cliques duplicados.
 const dom = new JSDOM(source('entrar.html'),{url:'https://example.invalid/login.html',runScripts:'outside-only'});
 const w=dom.window; w.lucide={createIcons(){}}; w.eval(source('account-utils.js'));w.eval(source('dados/municipios.js'));w.eval(source('js/municipios.js'));
 let release, sent=0;
@@ -119,7 +117,6 @@ assert.equal(w.AQ.municipio($('signupCity').value,$('signupUf').value).id,'51034
 console.log('PASS: CEP preenche município e UF oficiais e permite correção manual.');
 dom.window.close();
 console.log('PASS: cadastro espera o servidor, mostra falha SMTP, permite nova tentativa e não duplica envios.');
-// Recuperação: mensagem genérica evita revelar quais e-mails possuem conta.
 const recovery = new JSDOM(source('recuperar-senha.html'),{url:'https://example.invalid/recuperar-senha.html',runScripts:'outside-only'});
 const rw=recovery.window;rw.lucide={createIcons(){}};rw.eval(source('account-utils.js'));
 let recoveryCalls=0;rw.AQ.authReady=Promise.resolve(null);rw.AQ.auth={message:auth.message,requestRecovery:async()=>{recoveryCalls++;},verifyRecovery:async()=>{throw {code:'otp_expired',message:'Token has expired'};}};

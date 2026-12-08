@@ -1,4 +1,3 @@
-/* Senhas e códigos são validados exclusivamente pelo Supabase Auth. */
 (async function () {
   'use strict';
   const $ = id => document.getElementById(id);
@@ -18,7 +17,6 @@
     $('authSubtitle').textContent = name === 'login' ? 'Entre para acompanhar suas denúncias.' : 'Confirme seu e-mail para ativar a conta.';
     $('loginErrorBanner').classList.remove('visible');
   }
-  // O Google devolve o usuário sem a query original: guardar a intenção só nesta aba.
   const redirectKey = 'aq_login_redirect';
   function wantsReport() {
     if (new URLSearchParams(location.search).get('redirect') === 'denuncia') return true;
@@ -58,9 +56,6 @@
   AQ.prefillCidades?.(uf, $('signupCity'));
   [['signupCpf', AQ.maskCPF], ['signupBirth', AQ.maskDate], ['signupPhone', AQ.maskPhone], ['signupCep', AQ.maskCEP]].forEach(([id, mask]) => AQ.bindMask($(id), mask));
   $('signupPass').oninput = () => { const r = AQ.passwordStrength($('signupPass').value); $('signupStrength').className = 'strength ' + r.cls; $('signupStrength').querySelector('.lbl').textContent = r.label; };
-  /* Validação com pendências explicadas: cada campo com problema ganha a própria mensagem,
-     a lista acima dos botões mostra tudo o que falta (com link até o campo) e os avisos
-     somem conforme a pessoa corrige. */
   const LABELS = { loginEmail: 'E-mail', loginPass: 'Senha', signupName: 'Nome completo', signupCpf: 'CPF', signupBirth: 'Data de nascimento',
     signupPhone: 'Celular', signupCep: 'CEP', signupCity: 'Cidade', signupUf: 'Estado', signupEmail: 'E-mail', signupPass: 'Senha',
     signupPass2: 'Confirmar senha', signupTerms: 'Termos', signupCode: 'Código' };
@@ -128,7 +123,7 @@
     const box = boxOf(scope), ids = Object.keys(problems);
     STEP_IDS[scope].forEach(id => paintField(id, problems[id]));
     box.classList.remove('server');
-    if (ids.length < 2) { box.hidden = true; box.innerHTML = ''; return; } // um só: a mensagem no campo basta
+    if (ids.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
     box.hidden = false;
     box.innerHTML = `<p class="form-issues-title">Corrija ${ids.length} campos para continuar:</p><ul></ul>`;
     ids.forEach(id => {
@@ -148,14 +143,13 @@
     focusField(ids[0]);
     throw validationError(ids.length === 1 ? problems[ids[0]] : `Corrija ${ids.length} campos: ${ids.map(id => LABELS[id]).join(', ')}.`);
   }
-  // Depois da primeira tentativa, os avisos acompanham a digitação.
   ['input', 'change'].forEach(ev => ['loginForm', 'signupForm'].forEach(form => $(form).addEventListener(ev, () => {
     const scope = form === 'loginForm' ? 'login' : step;
     if (tried.has(scope)) renderIssues(scope, problemsFor(scope));
   })));
   function showServerError(message) {
     const scope = $('loginForm').classList.contains('active') ? 'login' : step;
-    if (scope === 'login') return; // o login já tem o próprio aviso no topo
+    if (scope === 'login') return;
     const box = boxOf(scope);
     box.hidden = false; box.classList.add('server');
     box.innerHTML = '<p class="form-issues-title"></p>';

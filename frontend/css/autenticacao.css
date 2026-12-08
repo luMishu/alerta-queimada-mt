@@ -1,8 +1,4 @@
-/* ESTILOS DA PÁGINA */
-/* login.html — cartão de autenticação e cadastro em etapas
-   Complementa css/base.css (não repete o que já está lá). */
 
-/* Override de tom desta página (o restante vem de base.css) */
 html[data-theme="light"] {
   --card-soft: #f5efe3;
 }
@@ -175,7 +171,6 @@ main {
   justify-content: center;
 }
 
-/* BANNER DE SESSÃO ENCERRADA */
 
 .session-ended-banner {
   display: none;
@@ -475,7 +470,6 @@ html[data-theme="dark"] .auth-tab.active {
   height: 17px;
 }
 
-/* ===== CADASTRO EM ETAPAS ===== */
 
 .steps {
   display: flex;
@@ -698,7 +692,6 @@ html[data-theme="dark"] .auth-tab.active {
   margin-top: 2px;
 }
 
-/* ===== CHECKBOX-ROW CORRIGIDO ===== */
 .checkbox-row {
   display: flex;
   align-items: flex-start;
@@ -767,7 +760,6 @@ html[data-theme="dark"] .auth-tab.active {
 .checkbox-row span.text a:hover {
   text-decoration: underline;
 }
-/* ===== FIM CHECKBOX-ROW ===== */
 
 .btn-auth {
   width: 100%;
@@ -1085,7 +1077,6 @@ footer {
   }
 }
 
-/* ===== ETAPA 3 — VERIFICAÇÃO POR E-MAIL ===== */
 .code-input {
   text-align: center;
   font-size: 26px !important;
@@ -1144,7 +1135,6 @@ footer {
   text-decoration: none;
 }
 
-/* ⚠️ Caixa de MOCK — sai junto com o mock quando houver back-end */
 .mock-box {
   display: flex;
   gap: 10px;
@@ -1173,7 +1163,6 @@ footer {
   color: var(--orange);
 }
 
-/* 3 etapas: o indicador precisa caber melhor no mobile */
 @media (max-width: 480px) {
   .step-dot {
     font-size: 11px;
@@ -1185,7 +1174,6 @@ footer {
     font-size: 10.5px;
   }
 }
-/* ===== Recuperação de senha: pílulas de método ===== */
 #metodoGroup .radio-pill {
   flex: 1;
   justify-content: center;
@@ -1198,7 +1186,6 @@ footer {
 #metodoGroup .radio-pill.active i {
   color: var(--orange-dark);
 }
-/* ===== Bloqueio temporário ===== */
 #bloqueioSessaoBox {
   margin-top: 12px;
   margin-bottom: 4px;
@@ -1212,7 +1199,6 @@ footer {
   color: var(--danger);
   font-variant-numeric: tabular-nums;
 }
-/* ===== Escolha do método de verificação (etapa 2) ===== */
 .verify-choice {
   margin: 20px 0 8px;
 }
@@ -1356,7 +1342,6 @@ footer {
   opacity: 1;
 }
 
-/* Aviso de verificação */
 .verify-warning {
   display: flex;
   align-items: flex-start;
@@ -1386,9 +1371,6 @@ footer {
   font-size: inherit;
 }
 
-/* ==========================================================
-   COMBOBOX DE CIDADES — substitui o <datalist> nativo feio
-   ========================================================== */
 
 .aq-combo {
   position: relative;
@@ -1397,11 +1379,10 @@ footer {
 
 .aq-combo input {
   width: 100%;
-  padding-right: 38px !important; /* espaço para a setinha */
+  padding-right: 38px !important;
   cursor: pointer;
 }
 
-/* Seta no canto direito (igual ao select) */
 .aq-combo input {
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23847a6c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
@@ -1415,7 +1396,6 @@ html[data-theme="dark"] .aq-combo input {
   cursor: text;
 }
 
-/* Lista */
 .aq-combo-list {
   position: absolute;
   top: calc(100% + 6px);
@@ -1463,7 +1443,6 @@ html[data-theme="dark"] .aq-combo-list {
   }
 }
 
-/* Itens */
 .aq-combo-item {
   padding: 9px 12px;
   border-radius: 8px;
@@ -1487,7 +1466,6 @@ html[data-theme="dark"] .aq-combo-list {
   color: var(--orange-dark);
 }
 
-/* Estado vazio */
 .aq-combo-empty {
   padding: 14px 12px;
   text-align: center;

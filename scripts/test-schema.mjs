@@ -54,17 +54,14 @@ for(const column of ['papel','ativo']) {
 }
 assert.equal((await db.query('select nome from public.perfis')).rows[0].nome,'Nome Atualizado');
 console.log('PASS: RLS isola usuários, permite editar o próprio nome e bloqueia papel/ativo.');
-// Conta desativada perde acesso mesmo quando ainda possui JWT válido.
 await db.exec('reset role'); await db.query('update public.perfis set ativo=false where id=$1',[id]);
 await db.exec('set role authenticated');
 assert.equal((await db.query('select id from public.perfis')).rows.length,0);
 assert.equal((await db.query('select private.sessao_ativa() as ok')).rows[0].ok,false);
 await db.exec('reset role'); await db.query('update public.perfis set ativo=true where id=$1',[id]);
-// Um JWT antigo de administrador não mantém privilégios após rebaixamento.
 await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:id,session_id:sid,app_metadata:{papel:'administrador'}})]);
 await db.exec('set role authenticated');
 assert.equal((await db.query("select private.tem_papel(array['administrador']) as ok")).rows[0].ok,false);
-// Nem um perfil administrativo permite ignorar a ausência da sessão real.
 await db.exec('reset role'); await db.query("update public.perfis set papel='administrador' where id=$1",[id]);
 await db.exec('set role authenticated');
 assert.equal((await db.query("select private.tem_papel(array['administrador']) as ok")).rows[0].ok,true);
@@ -78,7 +75,6 @@ await assert.rejects(db.query("insert into public.tentativas_submissao(usuario_i
 await db.exec('reset role');
 assert.equal((await db.query("select has_function_privilege('anon','private.sessao_ativa()','execute') as ok")).rows[0].ok,false);
 console.log('PASS: conta inativa, sessão expirada/revogada e papel antigo bloqueados no banco; função privada indisponível para anon.');
-// Escrita do servidor, idempotência, protocolo e isolamento de relatórios/anexos.
 await db.query('insert into auth.sessions(id,user_id) values ($1,$2)',[sid,id]);
 await db.query("update public.perfis set papel='cidadao' where id=$1",[id]);
 await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:id,session_id:sid,app_metadata:{papel:'cidadao'}})]);
@@ -113,7 +109,6 @@ assert.equal((await db.query('select * from storage.objects')).rows.length,0);
 await db.exec('reset role');
 assert.equal((await db.query("select has_function_privilege('anon','public.registrar_denuncia(uuid,uuid,uuid,uuid,jsonb,jsonb)','execute') as ok")).rows[0].ok,false);
 console.log('PASS: envio atômico e idempotente, protocolo seguro, consulta sem dados privados, limite no servidor e anexos isolados por RLS.');
-// Painéis: fixtures independentes, sem contas ou credenciais reais.
 const aid='77777777-7777-4777-8777-777777777777',oid='88888888-8888-4888-8888-888888888888';
 const asid='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',osid='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 await db.query("insert into auth.users(id,email,raw_user_meta_data) values($1,'admin@example.invalid','{\"nome\":\"Admin Teste\"}'),($2,'operador@example.invalid','{\"nome\":\"Operador Teste\"}')",[aid,oid]);
@@ -161,7 +156,6 @@ assert.equal((await db.query('select * from storage.objects')).rows.length,0);
 await db.exec('reset role');
 assert.equal((await db.query("select has_function_privilege('anon','public.atualizar_status_ocorrencia(uuid,text,text,bigint)','execute') as ok")).rows[0].ok,false);
 console.log('PASS: triagem com versões, histórico com autor, matriz de permissões, projeção sem contato para operador e gestão administrativa com revogação de sessões.');
-// Fila de e-mail: preferência real, apenas mudanças, reserva e confirmação únicas.
 await db.query("update auth.users set email='notificacao@example.test' where id=$1",[id]);
 await db.exec('delete from private.avisos_status_email');
 await db.query("insert into private.config_avisos_email(id,chave_hash,habilitado) values(true,encode(sha256(convert_to($1,'UTF8')),'hex'),true)",['test-worker-key-012345678901234567890123456789']);
@@ -181,7 +175,6 @@ await assert.rejects(db.query("select public.reservar_avisos_email('chave-incorr
 const workerKey='test-worker-key-012345678901234567890123456789';
 const reserve=async()=>(await db.query('select public.reservar_avisos_email($1,5) as jobs',[workerKey])).rows[0].jobs;
 const jobs=await reserve();assert.equal(jobs.length,2);assert.equal(jobs[0].destinatario,'notificacao@example.test');
-// A observação registrada junto com a mudança segue no aviso de status.
 assert.ok(jobs.every(job=>job.tipo==='status' && job.status==='resolvida'));
 assert.deepEqual(jobs.map(job=>job.observacao).sort(),['Nota sem mudança de status.','Teste de aviso autorizado.']);
 assert.equal((await reserve()).length,0);
@@ -210,7 +203,6 @@ await assert.rejects(db.query('select public.reservar_avisos_email($1,5)',[worke
 await db.exec('reset role');
 console.log('PASS: avisos do bombeiro incluem mudanças e observações; respeitam preferência, com reserva exclusiva, cancelamento, backoff e confirmação idempotente.');
 
-// Protocolo inicial: mesma elegibilidade e destino confiável, sem duplicar.
 await db.exec('delete from private.avisos_status_email');
 const initialHistory=async()=>db.query("insert into public.historico_status(denuncia_id,status_novo,observacao) values($1,'recebida','PRIVATE-OBSERVATION')",[reportId]);
 await db.query('update public.perfis set notif_email=false where id=$1',[id]);
@@ -236,7 +228,6 @@ assert.equal((await reserve()).length,0);
 await db.exec('reset role');
 console.log('PASS: protocolo inicial único respeita conta ativa, confirmação e preferência; o protocolo não leva observação.');
 
-// Mudança de status sem observação: o aviso sai sem o campo.
 const currentVersion=(await db.query('select versao from public.denuncias where id=$1',[reportId])).rows[0].versao;
 await act(aid,asid,'administrador');await db.query("select public.atualizar_status_ocorrencia($1,'resolvida','',$2)",[reportId,currentVersion]);
 await db.exec('reset role');await db.exec('set role service_role');
@@ -245,7 +236,6 @@ assert.equal(await finish(plainJobs[0],'provider-plain-id',null),true);
 await db.exec('reset role');
 console.log('PASS: aviso de status leva a observação quando existe e sai sem o campo quando não existe.');
 
-// O vínculo exige o segredo e a sessão atual. A projeção operacional continua sem identidade.
 const anonymousId='abababab-abab-4bab-8bab-abababababab';
 const anonymousKey='cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd';
 const claimSecret='a'.repeat(64);
@@ -330,7 +320,6 @@ await db.exec('reset role');
 assert.equal((await db.query(
   "select to_regprocedure('public.enfileirar_mensagem_denuncia(uuid,uuid,text)') is null as removida"
 )).rows[0].removida,true);
-// O envio antigo guarda a chave derivada sem receber o segredo.
 const legacySecret='b'.repeat(64);
 const legacyId='bbbbbbbb-2345-4bbb-8bbb-bbbbbbbbbbbb';
 const legacyHash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(legacySecret)))].map(b=>b.toString(16).padStart(2,'0')).join('');
@@ -346,7 +335,6 @@ assert.equal(await claim(legacySecret,id),false);
 await db.exec('reset role');
 console.log('PASS: vínculo com a função de envio anterior exige o segredo, inclusive após login.');
 console.log('PASS: vínculo, isolamento de áudio e validação de município no banco.');
-// As mesmas ocorrências geram sinais distintos de risco, volume e localização.
 const alvoTriagem = 'abababab-1111-4111-8111-111111111111';
 const vizinhaTriagem = 'abababab-2222-4222-8222-222222222222';
 const distanteTriagem = 'abababab-3333-4333-8333-333333333333';
@@ -418,7 +406,6 @@ assert.equal(resumo.janelas_rajada_atingidas,1);
 assert.equal(resumo.contas_em_atencao[0].conta,id);
 assert.equal(resumo.contas_em_atencao[0].falhas_recentes,5);
 await db.exec('reset role');
-// Relato pendente e prioritário sai da lista depois de 24 horas.
 await db.exec('begin');
 await db.query("update public.denuncias set criado_em=now()-interval '24 hours 1 second' where id=$1",[alvoTriagem]);
 await act(aid,asid,'administrador');
@@ -507,7 +494,6 @@ const originais=(await db.query('select id,status from public.denuncias where id
 assert.equal(originais.length,2);
 assert.ok(originais.every(relato=>relato.status==='recebida'));
 console.log('PASS: vínculo operacional simétrico e auditado preserva os relatos e só o administrador pode desfazer.');
-// Integra a função Edge aos contadores, permissões e gravação reais do banco local.
 await db.exec('set role service_role');
 const rpcIntegracao = {
   status_mecanismo_denuncias: [[], ''],
@@ -551,7 +537,6 @@ for (const [indice, vincular] of [false,true,false,true,false].entries()) {
 }
 await db.exec('reset role');
 console.log('PASS: função Edge e banco compartilham a mesma rajada entre denúncias anônimas e logadas.');
-// Fluxo do login no plano Free, com bloqueios e avisos servidos pelo banco.
 const chaveLogin = 'c'.repeat(64);
 const reservaLogin = '12345678-1234-4234-8234-123456789012';
 const reservarLogin = async () => (await db.query(
@@ -611,7 +596,6 @@ assert.equal(alertaLogin.falhas,5);
 assert.equal((await db.query('select public.meu_alerta_login($1) as alerta',[alertaLogin.id])).rows[0].alerta,null);
 await db.exec('reset role');
 console.log('PASS: bloqueio progressivo, reserva concorrente, aviso privado e visibilidade administrativa.');
-// As notificações de uma mudança de grupo seguem o histórico individual.
 await db.query('update public.perfis set notif_email=true where id in ($1,$2)',[id,other]);
 await db.query('update public.denuncias set latitude=$2,longitude=$3 where id=$1',[legacyId,coordenadas.latitude,coordenadas.longitude]);
 await act(oid,osid,'operador');

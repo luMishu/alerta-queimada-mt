@@ -1,5 +1,3 @@
-// Mensagens em HTML do Telegram. Tudo que vem do banco (protocolo, observação) passa por esc():
-// nada que a equipe escreve vira formatação, link ou botão.
 export const esc = value => String(value ?? '').replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const STATUS = {
   recebida: ['📥', 'Recebida', 'Sua denúncia chegou e está na fila da equipe.'],

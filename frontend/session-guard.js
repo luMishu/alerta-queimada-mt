@@ -1,4 +1,3 @@
-/* Verifica a identidade no servidor antes de executar páginas protegidas. */
 (function () {
   'use strict';
   const segmento = location.pathname.split('/').pop() || 'index';
@@ -11,8 +10,6 @@
     return painel && somentePainel.has(page) && page !== painel ? painel : null;
   }
   const formularioPublico = ['index.html', 'denuncia.html'].includes(page);
-  // O cache de perfil serve aqui só para impedir o uso do formulário por
-  // uma conta operacional conhecida. A autorização online segue no servidor.
   const perfilOffline = () => {
     if (localStorage.getItem('admin') || localStorage.getItem('operador')) {
       throw Error('Conecte-se para acessar o painel da sua conta.');
@@ -36,7 +33,6 @@
     }
     return profile;
   });
-  // Evita rejeição não tratada enquanto os scripts do body ainda carregam.
   AQ.authReady.catch(() => {});
   if (roles[page]) {
     let checking = false;

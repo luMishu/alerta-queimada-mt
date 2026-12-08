@@ -1,4 +1,3 @@
-/* ACESSIBILIDADE */
 .skip-link {
   position: fixed;
   top: 8px;
@@ -152,7 +151,6 @@ html[data-theme="light"] body .btn-primary:hover {
   display: none;
 }
 
-/* RELATORIOS */
 .report-dialog {
   width: min(960px, calc(100% - 24px));
   max-height: 90dvh;
@@ -303,8 +301,6 @@ html[data-theme="light"] body .btn-primary:hover {
   }
 }
 
-/* AJUSTES */
-/* Acabamento pontual, mantendo as cores e os componentes do projeto. */
 .audio-card {
   padding: 16px;
   border: 1px solid var(--input-border);
@@ -451,8 +447,6 @@ html[data-theme="light"] body .btn-primary:hover {
   }
 }
 
-/* EXPLORADOR */
-/* Um espaço de análise, com ênfase em dados e território. Paleta original preservada. */
 .admin-explorer {
   --analysis-line: var(--border);
   --analysis-ink: var(--text);
@@ -1346,8 +1340,6 @@ html[data-theme="light"] body .btn-primary:hover {
   }
 }
 
-/* MAPA-OCORRENCIAS */
-/* Google Maps + camada própria de calor */
 #heatmap {
   position: relative;
   display: block;
@@ -1527,8 +1519,6 @@ html[data-theme="dark"] #heatmap {
   max-height: none;
 }
 
-/* RESPONSIVO */
-/* Ajustes compartilhados; não alteram controles internos do Google Maps. */
 main,
 .page,
 .form-card,
@@ -1780,7 +1770,6 @@ main,
   }
 }
 
-/* As tabelas rolam dentro do painel; as abas continuam acessíveis pelo toque. */
 .admin-tabs {
   max-width: 100%;
   overflow-x: auto;
@@ -1822,7 +1811,6 @@ main,
   }
 }
 
-/* Barra administrativa: nunca formar uma segunda coluna por falta de altura. */
 @media (min-width: 761px) {
   .admin-explorer .page > header {
     flex-wrap: nowrap;
@@ -1867,7 +1855,6 @@ main,
   .admin-explorer .aq-chev {
     flex-shrink: 0;
   }
-  /* O menu aberto participa da rolagem, sem ser cortado pela lateral. */
   .admin-explorer .aq-um-wrap .aq-menu {
     display: none;
     position: static;
@@ -1881,7 +1868,6 @@ main,
   }
 }
 
-/* Território: leitura de distribuição sem grade cartográfica abstrata. */
 .territory-intro h2 {
   font-size: clamp(26px, 3vw, 36px);
   letter-spacing: -0.8px;
@@ -2026,8 +2012,6 @@ main,
   }
 }
 
-/* INCLUSAO */
-/* Carregado após os estilos das páginas. Mantém a identidade com tons legíveis. */
 html[data-theme="light"] {
   --muted: #665b4e;
   --orange: #af4019;
@@ -2399,7 +2383,6 @@ html[data-theme="dark"] .page :is(.aq-avatar-ini, .aq-av) {
   color: #16120d !important;
 }
 
-/* EXPERIENCIA */
 .data-problem,
 .connection-notice,
 .form-error-summary {
@@ -2499,7 +2482,6 @@ html[data-theme="dark"] .page :is(.aq-avatar-ini, .aq-av) {
     border-color: Highlight;
   }
 }
-/* WCAG 2.2: alvos confortáveis e margem para foco não ficar sob controles fixos. */
 .page button:not(:where(#map *, #heatmap *)),
 .page .text-action {
   min-height: 44px;
@@ -2517,7 +2499,6 @@ html {
     display: none !important;
   }
 }
-/* Checkbox nativo visível: foco e área de ativação não ficam em um input de 0 px. */
 .checkbox-row {
   min-height: 44px;
 }
@@ -2542,7 +2523,6 @@ html[data-theme="light"] {
 .page :is(.group-error, .field-error-msg, .error-banner) {
   color: var(--danger);
 }
-/* Indicadores mantêm o desenho discreto com uma área real de toque de 44 px. */
 .carousel-dots {
   bottom: 4px;
   gap: 0;
@@ -2577,8 +2557,6 @@ html[data-theme="light"] {
   right: 12px;
 }
 
-/* MUNICIPIOS */
-/* Lista pesquisável compartilhada por denúncia, cadastro, perfil e território. */
 .municipio-combo {
   position: relative;
   min-width: 0;
@@ -2670,8 +2648,6 @@ html[data-theme="light"] {
   bottom: calc(100% + 4px);
 }
 
-/* COMPONENTES */
-/* Ajustes de alinhamento sem alterar o tema ou os controles do mapa. */
 .grid-2,
 .field-row,
 .report-filters {
@@ -2887,7 +2863,6 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
   box-sizing: border-box;
   min-height: 46px;
 }
-/* ADMINISTRADOR: menu simples, abas visíveis e listas legíveis no celular. */
 .admin-explorer {
   --largura-menu: clamp(220px, 19vw, 268px);
 }
@@ -3176,7 +3151,6 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
   }
 }
 
-/* O painel conserva a barra lateral e centraliza as abas e seus painéis no mesmo eixo. */
 @media (min-width: 1025px) {
   .admin-explorer main {
     width: min(1320px, calc(100% - 2 * var(--largura-menu) - 32px));
@@ -3197,7 +3171,6 @@ html[data-a11y-contrast="true"] button.inclusion-trigger {
   }
 }
 
-/* A orientação do seletor fica abaixo dos filtros e não desloca os controles. */
 .admin-explorer .territory-toolbar {
   display: grid;
   gap: 8px;

@@ -1,5 +1,3 @@
-/* ACESSIBILIDADE */
-/* Melhorias compartilhadas de navegação, formulários e avisos de urgência. */
 (() => {
   const main = document.querySelector("main");
   if (main) {
@@ -73,7 +71,6 @@
     });
   });
   document.querySelectorAll(".check-item").forEach((itemAtual) => {
-    // Itens sem checkbox nativo usam o comportamento de checkbox acessível.
     if (itemAtual.querySelector("input")) return;
     itemAtual.tabIndex = 0;
     itemAtual.setAttribute("role", "checkbox");
@@ -111,7 +108,6 @@
   });
   document.querySelectorAll("form").forEach((formulario) =>
     formulario.addEventListener("submit", () => {
-      // Os validadores existentes exibem os erros durante o mesmo evento.
       queueMicrotask(() => {
         const primeiro = formulario.querySelector(
           ".field.error input,.field.error select,.field.error textarea,.radio-group.error button,.chips.error button",
@@ -170,11 +166,8 @@
     });
   }
 })();
-/* NAVEGACAO ACESSIVEL */
-/* Sem alterar as regras de envio ou o armazenamento da aplicação. */
 (() => {
   const $ = (selector) => document.querySelector(selector);
-  // Telas que não carregam um controlador legado de menu usam a navegação compartilhada.
   const standaloneNav =
     document.body.classList.contains("citizen-workspace") ||
     location.pathname.split("/").pop() === "acompanhar.html";
@@ -283,13 +276,10 @@
       primeiro.focus();
     }
   });
-  // Marcas e ícones decorativos não repetem os textos dos controles.
   document
     .querySelectorAll("[data-lucide]")
     .forEach((el) => el.setAttribute("aria-hidden", "true"));
 })();
-/* INCLUSAO */
-/* Preferências locais de acessibilidade e integração oficial do VLibras. */
 (() => {
   "use strict";
 
@@ -495,7 +485,6 @@
     aplicar(true);
   };
   aplicar();
-  // Aplica o tamanho também aos elementos adicionados depois que a página abre.
   window.addEventListener("resize", () => {
     if (preferencias.scale === 100) return;
     clearTimeout(resizeTimer);

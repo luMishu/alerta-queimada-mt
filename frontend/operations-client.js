@@ -13,7 +13,6 @@
     return Error('Não foi possível concluir no servidor. Tente novamente.');
   }
   async function requireRole(adminOnly=false){
-    // A abertura do painel pede ocorrências, contas e auditoria em paralelo.
     verificacaoEmCurso ??= AQ.auth.refresh().finally(() => { verificacaoEmCurso = null; });
     const p=await verificacaoEmCurso;
     if(!p||!(adminOnly?['admin']:['admin','bombeiro']).includes(p.perfil))throw Error('Entre com uma conta autorizada para continuar.');
@@ -67,7 +66,6 @@
     async users(){
       await requireRole(true);
       const users = await rpc('listar_usuarios_painel');
-      // Projetos com a RPC anterior ainda podem ler município e UF pela política de administração.
       const incomplete = users.filter(user => !Object.hasOwn(user, 'cidade') || !Object.hasOwn(user, 'uf'));
       const locations = new Map();
       for (let offset = 0; offset < incomplete.length; offset += 100) {
@@ -114,10 +112,18 @@
           && !l.conta_anterior && l.conta_nova && l.ator_id === l.conta_nova;
         const numero = l.numero || l.numero_anterior;
         const referencia = l.entidade === 'denuncias' && numero ? 'QMD-' + String(numero).padStart(6,'0') : l.registro_id;
-        const acao = vinculoCidadao ? 'Vinculou denúncia à conta' : relacao ? ({ INSERT:'Vinculou relatos', DELETE:'Desfez vínculo de relatos' }[l.acao] || l.acao) : l.acao;
+        const acoes = relacao
+          ? { INSERT:'Vinculou relatos', DELETE:'Desfez vínculo de relatos' }
+          : { INSERT:'Criação', UPDATE:'Alteração', DELETE:'Exclusão' };
+        const acao = vinculoCidadao ? 'Vinculou denúncia à conta' : acoes[l.acao] || l.acao;
+        const entidades = {
+          denuncias:'Denúncia', perfis:'Perfil', midias_denuncia:'Anexo',
+          validacoes_denuncia:'Validação', atribuicoes_denuncia:'Atribuição',
+          vinculos_operacionais:'Relação operacional', mensagens_denuncia:'Mensagem'
+        };
         return {
           id: l.id, quando: Date.parse(l.criado_em), usuario: l.ator_id || 'Serviço do sistema', acao,
-          detalhe: `${relacao ? 'Relação operacional' : l.entidade} · ${referencia || ''}${relacao && l.justificativa ? ' · ' + l.justificativa : ''}`
+          detalhe: `${entidades[l.entidade] || l.entidade} · ${referencia || ''}${relacao && l.justificativa ? ' · ' + l.justificativa : ''}`
         };
       });
     },
@@ -147,7 +153,6 @@
       await requireRole(true);await rpc('editar_usuario_painel',{p_id:id,p_nome:updates.nome,p_papel:dbRoles[updates.perfil],p_ativo:updates.ativo});
       if(id===AQ.auth.current?.id)await AQ.auth.refresh();
     },
-    // Campos que o cidadão preenche e a equipe precisa ver no detalhe (o contato só chega ao admin).
     detailsHtml(record){
       const opt={ativo:'Fogo ativo',controlado:'Controlado',extinto:'Extinto',sim:'Sim',nao:'Não','nao-sei':'Não sei'};
       const near={vegetacao:'Vegetação',casa:'Casas',estrada:'Estrada',comercio:'Comércio',escola:'Escola','area-rural':'Área rural'};

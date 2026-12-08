@@ -29,7 +29,6 @@ html[data-theme="light"] body .btn-primary:hover{background:#963811}
 .initial-location-status:empty{display:none}
 
 
-/* Áreas maiores para toque, ponteiros adaptados e controle por movimento. */
 html[data-a11y-alvos="true"] :is(button, .btn, .chip, .radio-pill, .check-item, .aq-item, summary) {
   min-block-size: 44px;
   min-inline-size: 44px;

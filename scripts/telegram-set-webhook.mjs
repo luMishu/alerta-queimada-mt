@@ -1,7 +1,3 @@
-// Registra (ou remove) o webhook do bot no Telegram. Lê os valores do ambiente, nunca de argumentos:
-//   TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET e, opcionalmente, TELEGRAM_WEBHOOK_URL.
-// Uso: node scripts/telegram-set-webhook.mjs [set|info|delete|perfil]
-//   perfil: grava a descrição do bot (tela antes do "Iniciar"), a descrição curta e o menu de comandos.
 const token = process.env.TELEGRAM_BOT_TOKEN, secret = process.env.TELEGRAM_WEBHOOK_SECRET;
 const url = process.env.TELEGRAM_WEBHOOK_URL || 'https://gzvkfxjrvxioclgxrldq.supabase.co/functions/v1/telegram-webhook';
 const action = process.argv[2] || 'set';
@@ -23,5 +19,4 @@ if (action === 'perfil') {
 const result = action === 'delete' ? await call('deleteWebhook', { drop_pending_updates: true })
   : action === 'info' ? await call('getWebhookInfo')
   : await call('setWebhook', { url, secret_token: secret, allowed_updates: ['message'], drop_pending_updates: true });
-// Nunca imprime o token nem o segredo.
 console.log(JSON.stringify(result.result && typeof result.result === 'object' ? { ok: result.ok, url: result.result.url, pendentes: result.result.pending_update_count, ultimo_erro: result.result.last_error_message } : { ok: result.ok, descricao: result.description || result.result }, null, 2));
