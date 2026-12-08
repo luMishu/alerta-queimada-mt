@@ -139,6 +139,9 @@
     },
   });
   if ($("audioRecord")) {
+    $("audioPlayer").addEventListener("error", () => {
+      if (blob) situacao("O navegador não conseguiu reproduzir a gravação. Tente gravar novamente ou escreva o relato.");
+    });
     let shouldRestore = false;
     try {
       shouldRestore = !!sessionStorage.getItem("denuncia_draft");
@@ -187,12 +190,9 @@
           return;
         }
         fluxoAudio = acquired;
-        const formatosAceitos = [
-          "audio/webm;codecs=opus",
-          "audio/webm",
-          "audio/mp4",
-          "audio/ogg;codecs=opus",
-        ];
+        const formatosAceitos = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus"];
+        if (navigator.vendor?.startsWith("Apple")) formatosAceitos.unshift("audio/mp4");
+        else formatosAceitos.push("audio/mp4");
         let tipoSolicitado;
         let erroAoIniciar;
         for (const tipo of [...formatosAceitos, null]) {

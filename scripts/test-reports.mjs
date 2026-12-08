@@ -107,10 +107,14 @@ Object.defineProperty(movel.navigator,'mediaDevices',{value:{
     return {getTracks:()=>[{stop(){}}]};
   }
 }});
+Object.defineProperty(movel.navigator,'vendor',{value:'Apple Computer, Inc.'});
+let outroFormatoDisponivel = false;
+const formatosTentados = [];
 movel.MediaRecorder = class {
-  static isTypeSupported(tipo) { return tipo === 'audio/mp4'; }
+  static isTypeSupported(tipo) { return tipo === 'audio/mp4' || outroFormatoDisponivel; }
   constructor(_fluxo, opcoes) {
-    if (opcoes) throw new movel.DOMException('Formato explícito recusado','NotSupportedError');
+    formatosTentados.push(opcoes?.mimeType);
+    if (opcoes && !outroFormatoDisponivel) throw new movel.DOMException('Formato explícito recusado','NotSupportedError');
     this.mimeType = 'video/mp4';
   }
   start(...args) {
@@ -132,6 +136,14 @@ assert.equal(movel.FFAudio.isRecording(),true);
 gravarMovel.click();
 assert.equal(movel.FFAudio.file().type,'audio/mp4');
 assert.equal(movel.FFAudio.file().name,'relato.m4a');
+assert.deepEqual(formatosTentados,['audio/mp4',undefined]);
+outroFormatoDisponivel = true;
+movel.confirm = () => true;
+gravarMovel.click();
+await new Promise(r=>setImmediate(r));
+assert.equal(formatosTentados.at(-1),'audio/mp4');
+gravarMovel.click();
+assert.equal(movel.FFAudio.file().type,'audio/mp4');
 audioMovel.window.close();
 console.log('PASS: a gravação usa o formato padrão quando o navegador recusa a opção explícita e normaliza o contêiner MP4.');
 
