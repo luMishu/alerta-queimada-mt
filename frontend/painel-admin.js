@@ -411,7 +411,7 @@ function confirmToggleUser(id){
 
 const camposAuditoria = {
   status:"Situação", prioridade:"Prioridade", municipio:"Município", estado:"UF",
-  nome:"Nome", papel:"Perfil", ativo:"Conta ativa", tipo_midia:"Tipo de mídia",
+  nome:"Nome", papel:"Perfil", email_confirmado:"E-mail confirmado", ativo:"Conta ativa", tipo_midia:"Tipo de mídia",
   resultado:"Resultado", confianca:"Confiança", ativa:"Atribuição ativa",
   encerrado_em:"Encerrada em", justificativa:"Justificativa", conta_vinculada:"Conta vinculada"
 };

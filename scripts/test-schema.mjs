@@ -657,4 +657,30 @@ for (const perfil of [[oid,osid,'operador'],[id,sid,'cidadao']]) {
 await db.exec('reset role; set role anon');
 await assert.rejects(db.query('select * from public.detalhar_auditoria($1)',[logAuditoria]), /permission denied/);
 console.log('PASS: auditoria mostra apenas o campo alterado, aceita registros antigos e restringe o comparativo à administração.');
+await db.exec("reset role; select set_config('request.jwt.claim.sub','',false)");
+const novaConta = '99999999-9999-4999-8999-999999999999';
+await db.query(
+  "insert into auth.users(id,email,raw_user_meta_data,email_confirmed_at) values ($1,'cadastro@example.invalid',$2,null)",
+  [novaConta,JSON.stringify({nome:'Cadastro Teste',cpf:'12345678909',telefone:'65912345678'})]
+);
+const eventosCadastro = async () => (await db.query(
+  'select id,acao,ator_id,dados_novos from public.logs_auditoria where registro_id=$1 order by acao',[novaConta]
+)).rows;
+let registrosCadastro = await eventosCadastro();
+assert.deepEqual(registrosCadastro.map(({acao,ator_id,dados_novos})=>({acao,ator_id,dados_novos})), [
+  {acao:'INSERT',ator_id:null,dados_novos:{evento:'conta_criada',nome:'Cadastro Teste',papel:'cidadao'}}
+]);
+await db.query('update auth.users set email_confirmed_at=now() where id=$1',[novaConta]);
+await db.query("update auth.users set email_confirmed_at=now()+interval '1 second' where id=$1",[novaConta]);
+registrosCadastro = await eventosCadastro();
+assert.deepEqual(registrosCadastro.map(r=>r.acao),['INSERT','UPDATE']);
+const confirmacao = registrosCadastro[1];
+assert.deepEqual(confirmacao.dados_novos,{evento:'email_confirmado',nome:'Cadastro Teste',email_confirmado:true});
+await act(aid,asid,'administrador');
+assert.deepEqual((await db.query('select * from public.detalhar_auditoria($1)',[confirmacao.id])).rows, [
+  {campo:'email_confirmado',anterior:false,novo:true,anterior_registrado:true,novo_registrado:true}
+]);
+await act(id,sid,'cidadao');
+assert.deepEqual(await eventosCadastro(),[]);
+console.log('PASS: cadastro e confirmação geram eventos administrativos distintos sem CPF ou telefone.');
 await db.close();

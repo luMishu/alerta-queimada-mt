@@ -81,7 +81,7 @@
     async logs(periodo){
       await requireRole(true);
       const consultar = () => client.from('logs_auditoria')
-        .select('id,ator_id,acao,entidade,registro_id,numero:dados_novos->>numero_operacional,numero_anterior:dados_anteriores->>numero_operacional,conta_anterior:dados_anteriores->>denunciante_id,conta_nova:dados_novos->>denunciante_id,justificativa:dados_novos->>justificativa,criado_em')
+        .select('id,ator_id,acao,entidade,registro_id,evento:dados_novos->>evento,nome_conta:dados_novos->>nome,numero:dados_novos->>numero_operacional,numero_anterior:dados_anteriores->>numero_operacional,conta_anterior:dados_anteriores->>denunciante_id,conta_nova:dados_novos->>denunciante_id,justificativa:dados_novos->>justificativa,criado_em')
         .order('criado_em',{ascending:false});
       let data;
       if (!periodo) {
@@ -111,18 +111,21 @@
         const vinculoCidadao = l.entidade === 'denuncias' && l.acao === 'UPDATE'
           && !l.conta_anterior && l.conta_nova && l.ator_id === l.conta_nova;
         const numero = l.numero || l.numero_anterior;
-        const referencia = l.entidade === 'denuncias' && numero ? 'QMD-' + String(numero).padStart(6,'0') : l.registro_id;
+        const eventoConta = l.entidade === 'perfis' && ['conta_criada','email_confirmado'].includes(l.evento);
+        const referencia = l.entidade === 'denuncias' && numero
+          ? 'QMD-' + String(numero).padStart(6,'0') : eventoConta && l.nome_conta ? l.nome_conta : l.registro_id;
         const acoes = relacao
           ? { INSERT:'Vinculou relatos', DELETE:'Desfez vínculo de relatos' }
           : { INSERT:'Criação', UPDATE:'Alteração', DELETE:'Exclusão' };
-        const acao = vinculoCidadao ? 'Vinculou denúncia à conta' : acoes[l.acao] || l.acao;
+        const eventosConta = {conta_criada:'Conta criada',email_confirmado:'E-mail confirmado'};
+        const acao = vinculoCidadao ? 'Vinculou denúncia à conta' : (eventoConta && eventosConta[l.evento]) || acoes[l.acao] || l.acao;
         const entidades = {
           denuncias:'Denúncia', perfis:'Perfil', midias_denuncia:'Anexo',
           validacoes_denuncia:'Validação', atribuicoes_denuncia:'Atribuição',
           vinculos_operacionais:'Relação operacional', mensagens_denuncia:'Mensagem'
         };
         return {
-          id: l.id, quando: Date.parse(l.criado_em), usuario: l.ator_id || 'Serviço do sistema', acao,
+          id: l.id, quando: Date.parse(l.criado_em), usuario: l.ator_id || (eventoConta && l.evento === 'conta_criada' ? 'Cadastro pelo sistema' : 'Serviço do sistema'), acao,
           detalhe: `${entidades[l.entidade] || l.entidade} · ${referencia || ''}${relacao && l.justificativa ? ' · ' + l.justificativa : ''}`
         };
       });

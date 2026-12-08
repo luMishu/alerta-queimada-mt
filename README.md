@@ -34,7 +34,8 @@ que permanece sem vínculo continua anônimo.
 
 ### Auditoria e relatórios
 
-Em **Auditoria → Ver alterações**, o administrador consulta o campo alterado
+A aba **Auditoria** registra a criação de contas e a confirmação de e-mail.
+Em **Ver alterações**, o administrador consulta o campo alterado
 e os valores anterior e novo, quando registrados. A auditoria identifica quem
 confirmou o vínculo e mantém o evento do envio original no histórico.
 Em **Exportar auditoria**, selecione o período no horário de Cuiabá e exporte
